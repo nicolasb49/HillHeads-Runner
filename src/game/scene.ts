@@ -1,0 +1,139 @@
+import Phaser from 'phaser'
+import { Alps, flurries } from '../art/alps'
+import { drawMenu, type Outfit } from '../art/menu'
+import { TrackingView } from '../art/run'
+import { RunPhysics, Terrain, type RunEvent } from './physics'
+import { GameSound } from './sound'
+import type { Profile } from './profiles'
+
+const STEP = 1 / 120
+type Hooks = {
+  ready: () => void
+  hud: (physics: RunPhysics) => void
+  perfect: (combo: number) => void
+  finish: (physics: RunPhysics, maxSpeed: number) => void
+}
+
+// Phaser owns the display list, frame clock and canvas. A single Canvas game
+// object draws the continuous vector terrain without uploading per-frame textures.
+class Panorama extends Phaser.GameObjects.GameObject {
+  private alps = new Alps()
+  private gameScene: HillScene
+
+  constructor(scene: HillScene) {
+    super(scene, 'Panorama')
+    this.gameScene = scene
+  }
+
+  renderCanvas(renderer: Phaser.Renderer.Canvas.CanvasRenderer) {
+    const c = renderer.currentContext
+    const scene = this.gameScene
+    const { w, h, ratio, t, outfit, run } = scene
+    c.save()
+    c.scale(ratio, ratio)
+    this.alps.draw(c, w, h, ratio, run?.x ?? 0, t, !run)
+    if (run) scene.view.draw(c, w, h, t, run, outfit)
+    else drawMenu(c, w, h, t, outfit)
+    flurries(c, w, h, t, run?.x ?? 0)
+    c.restore()
+  }
+}
+
+export class HillScene extends Phaser.Scene {
+  w = 1
+  h = 1
+  ratio = 1
+  t = 0
+  run?: RunPhysics
+  outfit: Outfit = { style: 'sunset' }
+  view = new TrackingView()
+  audioFx = new GameSound()
+  paused = false
+  held = false
+  private hooks: Hooks
+  private elapsed = 0
+  private maxSpeed = 0
+
+  constructor(hooks: Hooks) {
+    super({ key: 'HillHeads' })
+    this.hooks = hooks
+  }
+
+  create() {
+    this.add.existing(new Panorama(this))
+    const container = document.getElementById('game')!
+    const resize = () => {
+      this.w = container.clientWidth || 1
+      this.h = container.clientHeight || 1
+      this.ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4_000_000 / (this.w * this.h)))
+      this.scale.resize(Math.round(this.w * this.ratio), Math.round(this.h * this.ratio))
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(container)
+    this.events.once('shutdown', () => observer.disconnect())
+    this.hooks.ready()
+  }
+
+  select(profile: Profile) {
+    const outfit: Outfit = { style: profile.style }
+    this.outfit = outfit
+    if (profile.face) {
+      const img = new Image()
+      img.onload = () => {
+        outfit.face = img
+      }
+      img.src = profile.face
+    }
+  }
+
+  startRun() {
+    this.run = new RunPhysics(new Terrain(Math.floor(Math.random() * 2 ** 31)))
+    this.view = new TrackingView()
+    this.elapsed = 0
+    this.maxSpeed = 0
+    this.paused = false
+    this.held = false
+    this.audioFx.cue('start')
+    this.hooks.hud(this.run)
+  }
+
+  freeze() {
+    this.paused = true
+    this.held = false
+    this.audioFx.ride(0, false, false)
+  }
+
+  home() {
+    this.freeze()
+    this.run = undefined
+    this.paused = false
+  }
+
+  private effect(event: RunEvent, run: RunPhysics) {
+    this.view.event(event, run)
+    this.audioFx.cue(event)
+    if (event === 'perfect') this.hooks.perfect(run.combo)
+  }
+
+  update(_time: number, delta: number) {
+    if (this.paused) return
+    const dt = Math.min(0.09, delta / 1000)
+    this.t += dt
+    const p = this.run
+    if (!p) return
+    this.elapsed += dt
+    while (this.elapsed >= STEP && !p.over) {
+      const event = p.step(STEP, this.held)
+      this.maxSpeed = Math.max(p.speed, this.maxSpeed)
+      if (event) this.effect(event, p)
+      this.elapsed -= STEP
+    }
+    this.view.update(p, dt, this.held)
+    this.hooks.hud(p)
+    if (p.over) {
+      this.freeze()
+      this.hooks.finish(p, this.maxSpeed)
+    } else this.audioFx.ride(Math.min(1, p.speed / 1000), p.grounded, this.held)
+  }
+}

@@ -1,0 +1,252 @@
+import Phaser from 'phaser'
+import './ui/game.css'
+import { HillScene } from './game/scene'
+import { kmh } from './game/physics'
+import { Profiles } from './game/profiles'
+import { paintLogo } from './art/menu'
+import { icon } from './ui/icons'
+import { meters, paintAvatar, Panels } from './ui/panels'
+
+const byId = (id: string) => document.getElementById(id)!
+const profiles = new Profiles()
+const panels = new Panels(profiles, refresh)
+const panel = document.querySelector<HTMLDialogElement>('#panel')!
+const home = byId('home'),
+  hud = byId('hud')
+const game = byId('game')
+const toast = byId('toast')
+const advice = byId('advice'),
+  feedback = byId('feedback')
+const pointers = new Set<number>()
+let space = false
+let tip = ''
+let timer = 0
+
+document.querySelectorAll<HTMLElement>('[data-icon]').forEach((el) => {
+  el.innerHTML = icon(el.dataset.icon as Parameters<typeof icon>[0])
+})
+
+function message(el: HTMLElement, value: string) {
+  if (el.textContent !== value) el.textContent = value
+}
+
+function syncAudio() {
+  const button = home.querySelector('button[data-action=sound]')!
+  const label = profiles.sound ? 'Ton ausschalten' : 'Ton einschalten'
+  button.setAttribute('aria-label', label)
+  button.setAttribute('title', label)
+  button.innerHTML = icon(profiles.sound ? 'sound' : 'muted')
+}
+
+function refresh() {
+  scene.select(profiles.current)
+  paintAvatar(byId('portrait') as HTMLCanvasElement, profiles.current)
+  message(byId('best'), meters(profiles.best))
+}
+
+profiles.onStorageError = () => {
+  // A failed write can coincide with a dialog replacing all its children.
+  queueMicrotask(() => (panels.open ? panel : byId('stage')).appendChild(toast))
+  toast.hidden = false
+  toast.textContent = 'Der Browserspeicher ist voll oder gesperrt. Änderungen gelten nur bis zum Neuladen.'
+  clearTimeout(timer)
+  timer = window.setTimeout(() => {
+    toast.hidden = true
+    byId('stage').appendChild(toast)
+  }, 4500)
+}
+
+const scene = new HillScene({
+  ready() {
+    scene.audioFx.enabled = profiles.sound
+    refresh()
+    syncAudio()
+    home.hidden = false
+  },
+  hud(p) {
+    message(byId('distance'), meters(p.distance))
+    message(byId('speed'), kmh(p.speed) + ' km/h')
+    message(byId('perfect'), String(p.perfect))
+    message(byId('seconds'), String(Math.ceil(p.timeLeft)))
+    byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
+    byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
+    const hint =
+      p.distance > 90
+        ? ''
+        : !p.grounded
+          ? p.vy >= 0
+            ? 'Drücken zum Sinken'
+            : ''
+          : p.vy < 0 || p.terrain.sample(p.x + 138).slope < 0
+            ? 'Loslassen zum Springen'
+            : 'Bergab gedrückt halten'
+    if (hint !== tip) {
+      tip = hint
+      advice.innerHTML = hint ? icon(hint.startsWith('Los') ? 'uphill' : 'downhill') + hint : ''
+    }
+  },
+  perfect(combo) {
+    message(feedback, 'Perfekt! ' + (combo > 1 ? '×' + combo + ' ' : '') + '+2 s')
+    feedback.getAnimations().forEach((a) => a.cancel())
+    feedback.animate(
+      [
+        { opacity: 0, translate: '0 18px', scale: 0.78 },
+        { opacity: 1, translate: '0 0', scale: 1.04, offset: 0.12 },
+        { opacity: 1, translate: '0 -3px', scale: 1, offset: 0.7 },
+        { opacity: 0, translate: '0 -18px', scale: 1 },
+      ],
+      { duration: 1060, easing: 'ease-out', fill: 'forwards' },
+    )
+  },
+  finish(p, speed) {
+    clearControls()
+    const result = {
+      rider: profiles.current.id,
+      distance: Math.floor(p.distance),
+      speed: kmh(speed),
+      perfect: p.perfect,
+    }
+    const record = result.distance > profiles.best
+    scene.audioFx.cue(record ? 'record' : 'over')
+    profiles.save(result)
+    message(byId('best'), meters(profiles.best))
+    panels.result(result, record)
+  },
+})
+
+function clearControls() {
+  pointers.clear()
+  space = false
+  scene.held = false
+}
+
+function start() {
+  panels.hide()
+  clearControls()
+  home.hidden = true
+  hud.hidden = false
+  feedback.textContent = ''
+  scene.startRun()
+  scene.cameras.main.flash(240, 255, 255, 255)
+}
+
+function pause() {
+  if (!scene.run || scene.paused) return
+  clearControls()
+  scene.freeze()
+  panels.pause(profiles.sound)
+}
+
+function resume() {
+  clearControls()
+  scene.paused = false
+  panels.hide()
+}
+
+function menu() {
+  clearControls()
+  scene.home()
+  panels.hide()
+  home.hidden = false
+  hud.hidden = true
+}
+
+panel.addEventListener('cancel', (e) => {
+  if (!scene.run) return
+  e.preventDefault()
+  if (scene.run.over) menu()
+  else resume()
+})
+panel.addEventListener('close', () => {
+  if (panels.open || !scene.run || !scene.paused) return
+  if (scene.run.over) menu()
+  else resume()
+})
+
+document.addEventListener('click', (e) => {
+  const button = (e.target as Element).closest<HTMLElement>('[data-action]')
+  if (!button) return
+  const action = button.dataset.action!
+  scene.audioFx.unlock()
+  if (action !== 'start') scene.audioFx.cue('click')
+  switch (action) {
+    case 'sound':
+      profiles.toggleAudio()
+      scene.audioFx.setEnabled(profiles.sound)
+      syncAudio()
+      if (panels.open) panels.pause(profiles.sound)
+      if (profiles.sound) scene.audioFx.cue('click')
+      break
+    case 'start':
+      start()
+      break
+    case 'pause':
+      pause()
+      break
+    case 'resume':
+      resume()
+      break
+    case 'home':
+      menu()
+      break
+    default:
+      panels.handle(action, button)
+  }
+})
+
+window.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    e.preventDefault()
+    if (!e.repeat) pause()
+    return
+  }
+  if (e.code !== 'Space' || (e.target instanceof HTMLButtonElement && !scene.run)) return
+  e.preventDefault()
+  if (e.repeat) return
+  scene.audioFx.unlock()
+  if (!scene.run && !home.hidden) start()
+  if (scene.run && !scene.paused) {
+    space = true
+    scene.held = true
+  }
+})
+window.addEventListener('keyup', (e) => {
+  if (e.code !== 'Space') return
+  space = false
+  scene.held = !!pointers.size
+})
+
+game.addEventListener('pointerdown', (e) => {
+  if (!scene.run || scene.paused || e.button !== 0) return
+  e.preventDefault()
+  game.setPointerCapture(e.pointerId)
+  pointers.add(e.pointerId)
+  scene.held = true
+})
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+  game.addEventListener(type, (e) => {
+    pointers.delete(e.pointerId)
+    scene.held = space || !!pointers.size
+  })
+}
+game.addEventListener('contextmenu', (e) => e.preventDefault())
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause()
+})
+window.addEventListener('blur', pause)
+
+document.fonts.load('280px "Lilita One"').finally(() => paintLogo(byId('logo') as HTMLCanvasElement))
+new Phaser.Game({
+  type: Phaser.CANVAS,
+  parent: 'game',
+  scene: [scene],
+  backgroundColor: '#64ccff',
+  width: window.innerWidth,
+  height: window.innerHeight,
+  scale: { mode: Phaser.Scale.NONE },
+  banner: false,
+  audio: { noAudio: true },
+  input: { keyboard: false, mouse: false, touch: false },
+  render: { clearBeforeRender: false, antialias: true },
+})

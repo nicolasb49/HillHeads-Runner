@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#47bdf8" />
+    <meta
+      name="description"
+      content="Surfe mit deinem eigenen Gesicht über endlose Schneehügel und knacke den Distanzrekord."
+    />
+    <link rel="icon" href="/icon.svg" />
+    <title>HillHeads</title>
+  </head>
+  <body>
+    <main id="stage" aria-label="HillHeads">
+      <div id="game"></div>
+      <section id="home" hidden>
+        <h1 aria-label="HillHeads">
+          <canvas width="1600" height="484" aria-hidden="true" id="logo"></canvas>
+        </h1>
+        <div class="top">
+          <div class="record badge">
+            <span data-icon="cup"></span>
+            <div>Rekord<strong id="best">0 m</strong></div>
+          </div>
+          <div class="tools">
+            <button data-action="sound" class="round"></button>
+            <button
+              data-action="help"
+              class="round"
+              title="Spielanleitung"
+              aria-label="Spielanleitung"
+              data-icon="help"
+            ></button>
+          </div>
+        </div>
+        <nav class="actions" aria-label="Hauptmenü">
+          <button data-action="start" class="primary start"><span data-icon="play"></span>Spielen</button>
+          <div class="secondary">
+            <button data-action="riders" class="pill">
+              <canvas id="portrait" width="100" height="100"></canvas>Figuren
+            </button>
+            <button data-action="scores" class="pill"><span data-icon="cup"></span>Bestenliste</button>
+          </div>
+        </nav>
+        <div class="instructions">
+          <span class="desktop"><kbd>Leertaste</kbd> / <span data-icon="mouse"></span></span>
+          <span data-icon="touch" class="mobile"></span>
+          <span>Halten zum Beschleunigen</span><i></i><span>Loslassen zum Springen</span>
+        </div>
+      </section>
+      <section id="hud" hidden aria-label="Rundenstatistik">
+        <div class="top">
+          <div class="metrics badge">
+            <div><strong id="distance">0 m</strong><span id="speed">0 km/h</span></div>
+            <span class="landings"><span data-icon="star"></span><b id="perfect">0</b></span>
+          </div>
+          <div class="timer badge">
+            <span data-icon="clock"></span><span id="seconds">50</span>
+            <div><i id="progress"></i></div>
+          </div>
+          <button
+            class="round"
+            data-action="pause"
+            data-icon="pause"
+            aria-label="Pause"
+            title="Pause (Esc)"
+          ></button>
+        </div>
+        <div id="advice"></div>
+        <div id="feedback"></div>
+      </section>
+      <dialog id="panel" aria-labelledby="heading"></dialog>
+      <input id="upload" type="file" accept="image/*" hidden />
+      <div id="toast" role="status" hidden></div>
+      <noscript>Bitte aktiviere JavaScript, um HillHeads zu spielen.</noscript>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

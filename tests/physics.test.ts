@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { RunPhysics, Terrain } from '../src/game/physics.ts'
+
+const dt = 1 / 120
+
+test('a seed recreates the same course after sampling distant terrain', () => {
+  const terrain = new Terrain(123)
+  const points = [-1_234, 0, 400, 900, 1_234_567]
+  const original = points.map((x) => terrain.sample(x))
+  for (let x = 0; x < 100_000; x += 200) terrain.sample(x)
+  assert.deepEqual(
+    points.map((x) => terrain.sample(x)),
+    original,
+  )
+  assert.deepEqual(new Terrain(123).sample(900), terrain.sample(900))
+  assert.notDeepEqual(new Terrain(124).sample(900), terrain.sample(900))
+})
+
+test('the analytic slope and curvature match the rendered hill profile', () => {
+  const terrain = new Terrain(42)
+  const h = 0.001
+  for (let x = -500; x < 60_000; x += 17) {
+    const a = terrain.sample(x - h)
+    const b = terrain.sample(x + h)
+    const { slope, curvature } = terrain.sample(x)
+    assert.ok(Math.abs((b.y - a.y) / (2 * h) - slope) < 1e-5)
+    const d2y = (b.slope - a.slope) / (2 * h)
+    assert.ok(Math.abs(d2y / (1 + slope * slope) ** 1.5 - curvature) < 1e-5)
+  }
+})
+
+test('holding accelerates downhill, releasing launches and holding in flight dives', () => {
+  const terrain = new Terrain(42)
+  const coast = new RunPhysics(terrain)
+  const ride = new RunPhysics(terrain)
+  const dive = new RunPhysics(terrain)
+  for (let frame = 0; frame < 72; frame++) {
+    coast.step(dt, false)
+    ride.step(dt, true)
+    dive.step(dt, true)
+  }
+  assert.ok(ride.speed > coast.speed)
+  assert.ok(ride.x > coast.x)
+  for (let frame = 0; frame < 60 && ride.grounded; frame++) {
+    ride.step(dt, false)
+    dive.step(dt, false)
+  }
+  assert.ok(!ride.grounded && ride.vy < 0)
+  const launchVx = ride.vx
+  for (let frame = 0; frame < 15; frame++) {
+    ride.step(dt, false)
+    dive.step(dt, true)
+  }
+  assert.equal(ride.vx, launchVx)
+  assert.ok(ride.y < dive.y && dive.y < terrain.sample(dive.x).y)
+})
+
+test('a clean landing rewards time and a rough landing breaks the combo', () => {
+  const run = new RunPhysics(new Terrain(1))
+  run.timeLeft = 30
+  for (let frame = 0; frame < 1200; frame++) {
+    const before = run.timeLeft
+    const event = run.step(dt, run.vy > 0)
+    if (event === 'perfect') {
+      assert.equal(run.timeLeft, before - dt + 2)
+      assert.equal(run.combo, run.perfect)
+    }
+    if (event === 'land') {
+      assert.ok(run.perfect > 0)
+      assert.equal(run.combo, 0)
+      return
+    }
+  }
+  assert.fail('Expected a rough landing on this course')
+})
+
+test('the clock expires without input and the final distance stays fixed', () => {
+  const run = new RunPhysics(new Terrain(42))
+  for (let i = 0; i < 50 * 120; i++) run.step(dt, false)
+  assert.ok(run.over)
+  const distance = run.distance
+  assert.ok(distance > 0)
+  assert.equal(run.step(dt, true), null)
+  assert.equal(run.distance, distance)
+})
+
+test('timed descents beat holding continuously across varied courses', () => {
+  for (const seed of [0, 1, 123, 12345, -1]) {
+    const terrain = new Terrain(seed)
+    const timed = new RunPhysics(terrain)
+    const held = new RunPhysics(terrain)
+    for (let i = 0; i < 50 * 120; i++) {
+      held.step(dt, true)
+      const previousX = timed.x
+      timed.step(dt, timed.vy > 0)
+      assert.ok(timed.x > previousX)
+      assert.ok(timed.y <= terrain.sample(timed.x).y)
+      assert.ok(timed.timeLeft <= timed.maxTime)
+    }
+    assert.ok(timed.distance > held.distance)
+    assert.ok(timed.perfect > 0)
+  }
+})
