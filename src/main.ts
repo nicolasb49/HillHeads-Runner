@@ -39,8 +39,9 @@ function syncAudio() {
 }
 
 function refresh() {
-  scene.select(profiles.current)
-  paintAvatar(byId('portrait') as HTMLCanvasElement, profiles.current)
+  scene.select(profiles.current, profiles.gear)
+  message(byId('wallet'), String(profiles.coins))
+  paintAvatar(byId('portrait') as HTMLCanvasElement, profiles.current, false, profiles.gear)
   message(byId('best'), meters(profiles.best))
 }
 
@@ -163,6 +164,7 @@ function resume() {
 function menu() {
   clearControls()
   scene.home()
+  refresh()
   panels.hide()
   home.hidden = false
   hud.hidden = true
@@ -277,6 +279,7 @@ if (import.meta.env.DEV) {
         mode: panel.open ? panel.className : p ? 'run' : 'home',
         coordinates: 'world px, right and down',
         wallet: profiles.coins,
+        gear: profiles.gear,
         pickups: p?.pickups.filter((c) => c.x < p.x + 1800),
         rider: p && {
           coins: p.coins,
@@ -298,7 +301,8 @@ if (import.meta.env.DEV) {
       scene.game.loop.sleep()
       for (let left = ms; left > 0; left -= 1000 / 60) {
         const dt = Math.min(left, 1000 / 60)
-        scene.game.step(scene.t * 1000, dt)
+        if (left > 1000 / 60) scene.update(0, dt)
+        else scene.game.step(scene.t * 1000, dt)
       }
     },
   })

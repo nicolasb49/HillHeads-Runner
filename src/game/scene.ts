@@ -1,4 +1,4 @@
-import type { Gear } from './gear'
+import { appearance, type Gear } from './gear'
 import Phaser from 'phaser'
 import { Alps, flurries } from '../art/alps'
 import { drawMenu, type Outfit } from '../art/menu'
@@ -80,8 +80,8 @@ export class HillScene extends Phaser.Scene {
     this.hooks.ready()
   }
 
-  select(profile: Profile) {
-    const outfit: Outfit = { style: profile.style }
+  select(profile: Profile, gear: Gear) {
+    const outfit: Outfit = { style: profile.style, ...appearance(gear) }
     this.outfit = outfit
     if (profile.face) {
       const img = new Image()

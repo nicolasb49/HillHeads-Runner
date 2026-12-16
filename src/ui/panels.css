@@ -452,3 +452,21 @@ dialog :is(input, button):focus-visible {
     margin-top: 0;
   }
 }
+.shop .tabs,.shop b,.upgrade,.shop .swatches{display:flex;align-items:center;gap:7px}
+.shop .tabs{margin-bottom:14px}
+.shop .tabs button{padding:9px 12px;border-radius:22px}
+.shop [aria-pressed=true]{background:#ffffff20;color:#ffda99}
+.shop b{margin-left:auto;color:#ffda99}
+.upgrade{width:100%;text-align:left;border-top:1px solid var(--hairline);padding:13px 0;font-weight:650}
+.upgrade small{color:var(--muted);font-weight:450}
+.upgrade small:last-child{display:block;font-size:12px}
+.upgrade b{background:#ffdfa7;color:#193046;padding:7px 12px;border-radius:22px}
+.shop button:disabled{cursor:default}
+.shop :disabled b,.shop .primary:disabled{background:#ffffff12;color:var(--muted)}
+.shop .try canvas{display:block;width:100%;border-radius:14px}
+.shop .swatches{margin:12px 0 18px;gap:2px}
+.shop .swatches button{display:block;flex:1;font-size:clamp(10px,2.7vw,12px);padding:9px 0;border-radius:10px}
+.shop .swatches i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 6px}
+.shop .primary{margin-top:12px}
+.shop .note{margin:16px 0 0}
+.shop button:enabled:hover{filter:brightness(1.15)}

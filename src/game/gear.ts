@@ -24,6 +24,11 @@ export type Gear = {
   suit: Skin | null
   board: Skin | null
 }
+export function appearance(g: Gear, preview?: Skin) {
+  const suit = preview && skins[preview].slot === 'suit' ? preview : g.suit
+  const board = preview && skins[preview].slot === 'board' ? preview : g.board
+  return { skin: suit ?? undefined, boardColor: board ? skins[board].color : undefined }
+}
 export function validGear(g: Gear) {
   return (
     !!g &&

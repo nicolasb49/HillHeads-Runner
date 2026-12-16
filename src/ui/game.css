@@ -96,3 +96,5 @@ kbd{font:inherit;border:1px solid #fff7;border-radius:4px;padding:.18em .65em}
 .gold{display:inline-block;width:1em;height:1em;border-radius:50%;border:2px solid #fff0a2;background:#efaa36;box-shadow:0 1px 2px #8d501c;flex:none}
 .loot{color:#ffdc94}
 @media(max-width:540px){#hud .timer{left:66%}.timer>div{display:none}.landings{gap:4px}}
+.shop-link{gap:7px;background:#10293e66;border:1px solid #fff5;border-radius:32px;height:44px;padding:0 15px;font-size:15px}
+@media(max-width:480px){.shop-link{font-size:12px;padding:0 9px;gap:4px}#home .round{width:36px;height:36px}.record{gap:5px}.record strong{font-size:15px}.record [data-icon]{display:none}}

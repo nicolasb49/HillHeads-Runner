@@ -7,6 +7,8 @@ export const faceOutline = 'M-7-5Q3-8 15-8L17-1Q18 15 8 16L0 15Q-7 12-7-5Z'
 
 export interface RiderOptions {
   size: number
+  skin?: string
+  boardColor?: string
   style: RiderStyle
   face?: HTMLImageElement
   /** Elapsed seconds. Crouch, air and speed are normalized to 0 … 1. */
@@ -22,6 +24,8 @@ export interface RiderOptions {
 
 type Ctx = CanvasRenderingContext2D
 const suits = {
+  aurora: { coat: '#238edf', light: '#7effec', dark: '#3442a3', shade: '#242546', scarf: '#61ffcb' },
+  solar: { coat: '#f6a723', light: '#fff099', dark: '#b44420', shade: '#553443', scarf: '#fa3855' },
   sunset: { coat: '#c85b3e', light: '#f39961', dark: '#8a3934', shade: '#572b32', scarf: '#ed643b' },
   mint: { coat: '#337e7c', light: '#9dcfb9', dark: '#24545d', shade: '#163747', scarf: '#dca459' },
   berry: { coat: '#805275', light: '#d59b98', dark: '#573754', shade: '#362d45', scarf: '#d95f67' },
@@ -30,7 +34,7 @@ type Suit = (typeof suits)[RiderStyle] & { rim: string }
 const ink = '#142634'
 const navy = '#203849'
 
-function outfit(style: RiderStyle, light: Light): Suit {
+function outfit(style: keyof typeof suits, light: Light): Suit {
   const s = suits[style]
   const rim = mix(light.glow, light.rim, 0.6)
   // Keep the scarf visible against dark pines as the shell falls into shade.
@@ -105,9 +109,13 @@ function helmet(c: Ctx, s: Suit, light: Light, face?: HTMLImageElement) {
   paint(c, s.scarf, 'M-13 12Q0 18 16 13L14 17 9 17 3 21Z')
 }
 
-function board(c: Ctx, s: Suit) {
+function board(c: Ctx, s: Suit, color?: string) {
   paint(c, ink, 'M-94-11Q-78-4-55-5L61-5Q85-5 97-15 101-15 98-11 89 0 66 0H-63Q-87 0-94-9Z')
   paint(c, s.light, 'M-92-10Q-80-4-53-5L-28-5-42-3Q-81-2-92-10ZM45-5H60Q85-5 97-15 94-8 77-5L56-3Z')
+  if (color) {
+    paint(c, color, 'M-94-12Q-78-5-55-6L61-6Q85-6 97-16Q92 1 62 1H-63Q-87 1-94-12Z')
+    paint(c, ink, 'M-17-6H-8L-14 1H-23ZM-3-6H6L0 1H-9ZM11-6H20L14 1H5Z')
+  }
   for (const x of [-32, 30]) {
     c.save()
     c.translate(x, -5)
@@ -204,7 +212,7 @@ function ribbon(c: Ctx, s: Suit, t: number, wind: number) {
 /** The local origin stays on the board's edge for every pose. */
 export function drawRider(c: Ctx, options: RiderOptions) {
   const { size, style, face, time, crouch, air, speed, portrait, angle = 0, light = titleLight } = options
-  const s = outfit(style, light)
+  const s = outfit(options.skin === 'aurora' || options.skin === 'solar' ? options.skin : style, light)
   c.save()
   c.scale(size / 200, size / 200)
   if (portrait) {
@@ -219,7 +227,7 @@ export function drawRider(c: Ctx, options: RiderOptions) {
     const lean = Math.min(1.05, 0.22 + 0.15 * speed + 0.43 * bend - 0.61 * pitch)
     const x = -5 - 10 * bend - 3 * pitch
     const y = -93 + 24 * bend
-    board(c, s)
+    board(c, s, options.boardColor)
     const edge = mix('#435461', light.rim, light.night * 0.6)
     leg(c, x + 8, y, bend, true, edge)
     leg(c, x - 8, y, bend, false, edge)

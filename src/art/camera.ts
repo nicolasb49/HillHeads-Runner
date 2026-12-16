@@ -74,7 +74,7 @@ export class RideCamera {
     const target = 0.24 * relief + 0.13 * near.relief + 0.09 * ahead.relief
     this.elevation = this.height.follow(Math.min(relief + 158, target), 6.5, dt)
     // Look down the mountain, so the rider sits above the middle of the screen.
-    this.focusY = this.elevation + FALL * (this.x + LOOK_AHEAD)
+    this.focusY = Math.min(this.y + 305, this.elevation + FALL * (this.x + LOOK_AHEAD))
     this.anchor = this.lead.follow(0.34 - speed * 0.08 - clearance * 0.03, 5, dt)
     this.zoom = this.scale.follow(1 - 0.24 * speed - clearance * 0.12, 2.8, dt)
 
