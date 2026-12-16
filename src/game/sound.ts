@@ -1,4 +1,18 @@
-type Cue = 'coin' | 'click' | 'start' | 'jump' | 'perfect' | 'land' | 'over' | 'record'
+type Cue =
+  | 'trick'
+  | 'turn'
+  | 'release'
+  | 'bell'
+  | 'pass'
+  | 'bump'
+  | 'coin'
+  | 'click'
+  | 'start'
+  | 'jump'
+  | 'perfect'
+  | 'land'
+  | 'over'
+  | 'record'
 
 const melodies = {
   start: [392, 523.25, 659.25, 784],
@@ -31,6 +45,8 @@ function startNoise(buffer: AudioBuffer, output: GainNode) {
 
 export class GameSound {
   enabled = true
+  private pickedAt = -1
+  private picked = 0
   private audio?: AudioContext
   private output?: GainNode
   private noise?: AudioBuffer
@@ -66,7 +82,26 @@ export class GameSound {
     }
   }
 
-  cue(event: Cue) {
+  // A low open fifth anchors each landing. Chained landings climb a pentatonic scale.
+  chord(streak: number, rich: boolean) {
+    if (!this.enabled || !this.audio || !this.output) return
+    const audio = this.audio
+    const base = [130.81, 146.83, 164.81, 196, 220, 261.63][Math.min(5, streak - 1)]
+    for (const [i, ratio] of (rich ? [1, 1.5, 2, 3] : [1, 1.5]).entries()) {
+      const at = audio.currentTime + i * 0.045
+      const tone = audio.createOscillator()
+      const gain = audio.createGain()
+      tone.frequency.value = base * ratio
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(0.085 / (i + 1), at + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.35)
+      tone.connect(gain).connect(this.output)
+      tone.start(at)
+      tone.stop(at + 1.4)
+    }
+  }
+
+  cue(event: Cue, step = 0) {
     if (!this.enabled || !this.audio || !this.output) return
     const audio = this.audio
     const output = this.output
@@ -86,13 +121,35 @@ export class GameSound {
       osc.stop(t + duration)
     }
 
-    if (event === 'coin') return note(1175, 0, 0.12, 0.034, 1760)
+    if (event === 'trick') {
+      const pitch = [392, 494, 587, 784][step]
+      note(pitch, 0, 0.23, 0.061, pitch * 1.01)
+      return note(pitch * 2, 0.018, 0.36, 0.022)
+    }
+    if (event === 'bell') {
+      note(784, 0, 1.2, 0.09)
+      note(1568, 0.01, 1.6, 0.035)
+      return note(1175, 0.12, 0.9, 0.052)
+    }
+    if (event === 'pass') return note(660, 0, 0.26, 0.048, 988)
+    if (event === 'bump') return note(122, 0, 0.32, 0.14, 35)
+    if (event === 'release') {
+      note(1174.66, 0, 0.35, 0.043)
+      return note(1760, 0.028, 0.42, 0.018)
+    }
+    if (event === 'turn') return note(165, 0, 0.32, 0.045, 494)
+    if (event === 'coin') {
+      const scale = [784, 880, 988, 1175, 1319, 1568]
+      this.picked = now - this.pickedAt < 0.34 ? Math.min(scale.length - 1, this.picked + 1) : 0
+      this.pickedAt = now
+      return note(scale[this.picked], 0, 0.22, 0.043)
+    }
     if (event === 'click') return note(720, 0, 0.1, 0.07, 530)
     if (event === 'jump') return note(253, 0, 0.25, 0.06, 800)
     if (event === 'land') return note(144, 0, 0.18, 0.13, 53)
     if (event === 'perfect') {
       note(176, 0, 0.24, 0.14, 56)
-      note(330, 0.025, 0.5, 0.064, 329.63)
+      note(330, 0.025, 0.5, 0.026, 329.63)
     }
     const interval = event === 'over' ? 0.16 : event === 'perfect' ? 0.055 : 0.085
     melodies[event].forEach((hz, i, sequence) => {
@@ -103,7 +160,7 @@ export class GameSound {
   }
 
   /** Speed is normalized. Stop the source completely on pause and on the menu. */
-  ride(speed: number, grounded: boolean, held: boolean, pressure = 0) {
+  ride(speed: number, grounded: boolean, held: boolean, pressure = 0, rumbleGain = 0.72) {
     if (!this.audio || !this.output || !this.noise) return
     const now = this.audio.currentTime
     if (!this.enabled || speed <= 0) {
@@ -117,7 +174,7 @@ export class GameSound {
       return
     }
     const { wind, board, rumble } = (this.loop ??= startNoise(this.noise, this.output))
-    rumble.volume.setTargetAtTime(pressure ** 2 * 0.72, now, 0.24)
+    rumble.volume.setTargetAtTime(pressure ** 2 * rumbleGain, now, 0.24)
     wind.frequency.setTargetAtTime(240 + speed * 930, now, 0.12)
     wind.volume.setTargetAtTime(speed * speed * (grounded ? 0.055 : 0.095), now, 0.08)
     board.frequency.setTargetAtTime(900 + speed * 1450, now, 0.08)

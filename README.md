@@ -17,24 +17,41 @@ pnpm dev
 
 Öffne die von Vite ausgegebene Adresse, normalerweise [localhost:5173](http://localhost:5173/). Für den Test auf einem Smartphone im selben vertrauenswürdigen WLAN starte Vite mit `pnpm dev --host` und öffne die angezeigte Netzwerkadresse auf dem Telefon.
 
-## Erste Abfahrt
+## Spielmodus wechseln
 
-1. Wähle **Spielen** oder starte mit der Leertaste.
-2. **Lass das Board laufen.** Es beschleunigt von allein. Drücke an einer ansteigenden Kuppe die Leertaste, klicke oder tippe auf die Piste. Du springst sofort.
-3. **Halte weiter gedrückt**, um einen Rückwärtssalto einzuleiten. Lass beim grünen Ring los. Für eine zweite Drehung hältst du bis zum nächsten grünen Signal.
-4. **Lande von oben auf einer Rail.** Spring erneut ab oder fahre bis ans Ende. Erst die Schneelandung sichert die Trickpunkte. Jeder Salto und jede neue aktiv genutzte Rail erhöhen den Multiplikator. Längere Grinds bringen mehr Punkte.
+Oben im Startmenü wechselst du zwischen **Freestyle** und **Ein Finger**. Freestyle ist auf der Startseite vorausgewählt. Figuren, Guthaben, Outfits und Boards kannst du in beiden Modi nutzen. Jeder Modus hat seine eigene Bestenliste. Frühere Rekorde bleiben unter **Ein Finger** gespeichert.
 
-**Schwung holen** · Halte bergab die Pfeiltaste ↓, die rechte Maustaste oder den Doppelpfeil unten links. Lass in der Mulde los. Das Board federt am Gegenhang nach oben. In der Luft kannst du mit derselben Taste schneller zur Piste zurückkehren.
+**Ein Finger** ist auch direkt unter `/klassik/` erreichbar. Halte die Piste, die Maustaste oder die Leertaste bergab gedrückt und lass bei den goldenen Pfeilen in der Mulde los. Drücke im Flug, um schneller zu sinken. Auf hohen Sprüngen dreht sich die Figur automatisch. Am meisten Zeit holst du heraus, wenn du im passenden Winkel auf dem nächsten Abhang landest. Die [Fahrtests](docs/balance.md) beschreiben die Ein-Finger-Physik.
+
+## Erste Abfahrt in Freestyle
+
+1. Wähle **Abfahrt**. Das Board fährt sofort los. Tippe auf die Piste, klicke mit der linken Maustaste oder drücke die Leertaste, um zu springen.
+2. **Halte für einen Salto gedrückt.** Die Figur zieht die Beine an und greift ans Board. Lass los, sobald der Bogen um die Figur gold aufleuchtet. Ein heller Ton markiert das gleiche Zeitfenster.
+3. **Entscheide in der Luft.** Weiterhalten führt direkt in die nächste Drehung. Zu früh losgelassen? Drücke erneut, solange die Höhe für eine Korrektur reicht. Bei einer verdrehten Landung stürzt du.
+4. **Kombiniere Tricks.** Drücke im Flug die Pfeiltasten oder tippe auf die Pfeile unten rechts. Versuche beim ersten Sprung erst ←, dann →. Nach einer sicheren Landung bringen dir beide Grabs zusammen 260 Punkte, zwei Bonusmünzen und einen Temposchub.
+5. **Nutze die Mulden.** Halte bergab ↓, den Doppelpfeil oder die rechte Maustaste und lass am Fuß des Hangs los. So duckst du dich auch unter Toren. Nutze im Flug den Doppelpfeil oder die rechte Maustaste, um schneller zu sinken.
+6. **Wähle deine Linie.** Überspringe Felsen und Holzstapel. Eis beschleunigt dich, Schanzen lassen dich abheben und Glocken bringen fünf Münzen. Lande auf einem Wimpelseil und spring wieder ab oder fliege mit einem Trick durch den leuchtenden Ring darüber. Die Schneelandung sichert die Trickpunkte und die Münzprämie für Saltos.
+
+| Pfeil | Im Flug | Auf der Piste |
+| --- | --- | --- |
+| ← | Tail Grab | Absprung mit Tail Grab |
+| ↑ | Method | Absprung mit Method |
+| ↓ | Rocket | Ducken und Schwung holen |
+| → | Nose Grab | Absprung mit Nose Grab |
+
+Jede Richtung zählt pro Kombo einmal. Grabs lassen sich während eines Saltos ausführen. Die Leertaste steuert weiterhin die Drehung. Die bebilderte Übersicht findest du im Menü unter **?**.
+
+![Backflip mit Method und Zeitgewinn](docs/landing.png)
 
 **Strecke und Zeitdruck** · Alle 200 Meter beginnt ein anderes Gebiet. Auf Alpenglühen folgen Eisfjord, Polarlicht und Goldgrat. Unter zwölf Sekunden Restzeit kommt die Lawine näher. Ein Zeitbonus verschafft dir wieder Abstand.
 
 Der [Mechanikvergleich](docs/mechanics.md) erklärt die Steuerung und die Unterschiede zur Referenz.
 
-Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
+Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Mit guten Kombinationen kannst du bis zu 216 km/h erreichen. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
 
 **Shop** · Sammle Münzen entlang der Piste und in der Luft. Jeder gelandete Salto bringt drei weitere Münzen. Unter „Upgrades“ verbesserst du Drehung, Balance, Sprungkraft, Wachs und Magnet in jeweils drei Stufen. Unter „Styles“ kannst du Outfits und Boards anprobieren, kaufen und wieder ablegen. Guthaben und Ausrüstung gelten für alle Figuren im selben Browserprofil.
 
-Mit **Esc**, **P** oder der Pausentaste hältst du an. Beim Fensterwechsel pausiert das Spiel automatisch. Nur zu Ende gefahrene Runden zählen für die Bestenliste. Sie zeigt die zehn längsten Abfahrten und die Zahl der perfekten Landungen.
+Mit **F** schaltest du auf unterstützten Geräten den Vollbildmodus um. Mit **Esc**, **P** oder der Pausentaste hältst du an. Beim Fensterwechsel pausiert das Spiel automatisch. Nur zu Ende gefahrene Runden zählen für die Bestenliste. Sie zeigt die zehn längsten Abfahrten und die Zahl der perfekten Landungen.
 
 ## Eigene Figuren
 
@@ -54,7 +71,7 @@ Münzen, Käufe, Figuren, Ton und Rekorde liegen in `localStorage` im jeweiligen
 | `pnpm offline` | Eigenständige Datei `dist/HillHeads.html` mit eingebetteten Schriften und Spielcode |
 | `pnpm format` | Formatiert den Quellcode mit Prettier |
 
-Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränken den dauerhaften Speicher bei lokalen Dateien. Wenn du beide Varianten erzeugen möchtest, führe zuerst `pnpm build` und danach `pnpm offline` aus. Der Web-Build leert das Ausgabeverzeichnis.
+Die Offline-Datei enthält Freestyle und lässt sich direkt im Browser öffnen. Manche Browser beschränken den dauerhaften Speicher bei lokalen Dateien. Wenn du beide Varianten erzeugen möchtest, führe zuerst `pnpm build` und danach `pnpm offline` aus. Der Web-Build leert das Ausgabeverzeichnis.
 
 ## Aufbau
 
@@ -64,7 +81,7 @@ Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränk
 - [Grafik](src/art/) enthält die gezeichnete Figur, Schneepartikel, die Piste und zwischengespeicherte Parallax-Ebenen. Die Landschaft wechselt mit der zurückgelegten Strecke.
 - [Oberfläche](src/ui/) enthält Menüs und Fotoeditor. [Profile](src/game/profiles.ts) verwaltet die lokalen Daten. [Sound](src/game/sound.ts) erzeugt die Geräusche über die Web Audio API.
 
-HillHeads verwendet Phaser 3, TypeScript und Vite. Die Schrift Manrope ist über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.
+HillHeads verwendet Phaser 3, TypeScript und Vite. Manrope und Fraunces sind über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.
 
 ## Entwicklung und Veröffentlichung
 

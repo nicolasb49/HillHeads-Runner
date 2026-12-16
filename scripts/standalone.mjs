@@ -17,12 +17,13 @@ const file = (suffix) => {
   return part.type === 'chunk' ? part.code : part.source
 }
 const licenses = await Promise.all(
-  ['phaser/LICENSE.md', '@fontsource-variable/manrope/LICENSE'].map((path) =>
-    readFile('node_modules/' + path, 'utf8'),
+  ['phaser/LICENSE.md', '@fontsource-variable/manrope/LICENSE', '@fontsource-variable/fraunces/LICENSE'].map(
+    (path) => readFile('node_modules/' + path, 'utf8'),
   ),
 )
 const icon = await readFile('public/icon.svg', 'base64')
 const html = file('index.html')
+  .replace(/<div class="modes"[^>]*>[\s\S]*?<\/div>/, '')
   .replace('</body>', () => '<!--\n' + licenses.join('\n') + '\n-->\n</body>')
   .replace('/icon.svg', 'data:image/svg+xml;base64,' + icon)
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + file('.css') + '</style>')

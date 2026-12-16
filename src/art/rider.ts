@@ -1,3 +1,4 @@
+import type { Pose } from '../game/tricks.ts'
 import { type Light, mix, titleLight } from './light.ts'
 
 export type RiderStyle = 'sunset' | 'mint' | 'berry'
@@ -20,13 +21,16 @@ export interface RiderOptions {
   angle?: number
   light?: Light
   portrait?: boolean
+  grab?: number
+  turns?: number
+  pose?: Pose
 }
 
 type Ctx = CanvasRenderingContext2D
 const suits = {
   aurora: { coat: '#238edf', light: '#7effec', dark: '#3442a3', shade: '#242546', scarf: '#61ffcb' },
   solar: { coat: '#f6a723', light: '#fff099', dark: '#b44420', shade: '#553443', scarf: '#fa3855' },
-  sunset: { coat: '#c85b3e', light: '#f39961', dark: '#8a3934', shade: '#572b32', scarf: '#ed643b' },
+  sunset: { coat: '#c85b3e', light: '#f39961', dark: '#8a3934', shade: '#572b32', scarf: '#ff4933' },
   mint: { coat: '#337e7c', light: '#9dcfb9', dark: '#24545d', shade: '#163747', scarf: '#dca459' },
   berry: { coat: '#805275', light: '#d59b98', dark: '#573754', shade: '#362d45', scarf: '#d95f67' },
 }
@@ -128,10 +132,10 @@ function board(c: Ctx, s: Suit, color?: string) {
 
 // Work down each leg from hip to knee, then from knee to the fixed binding.
 // The apparent length of each section changes as the knee angles toward us.
-function leg(c: Ctx, x: number, y: number, bend: number, front: boolean, edge: string) {
+function leg(c: Ctx, x: number, y: number, bend: number, front: boolean, edge: string, tuck: number) {
   const ankle = front ? 30 : -32
-  const kneeX = front ? 36 + 8 * bend : -24 + 9 * bend
-  const kneeY = y * 0.51 - 8 - (front ? 4 : -1)
+  const kneeX = front ? 36 + 8 * bend + tuck * 15 : -24 + 9 * bend - tuck * 18
+  const kneeY = y * 0.51 - 8 - (front ? 4 : -1) - 14 * tuck
   const base = front ? ink : navy
 
   function segment(x0: number, y0: number, x1: number, y1: number) {
@@ -187,10 +191,16 @@ function arm(c: Ctx, s: Suit, reach: number, elbow: number, front: boolean) {
   c.restore()
 }
 
-function ribbon(c: Ctx, s: Suit, t: number, wind: number) {
-  const length = 102 + 52 * wind
+function ribbon(c: Ctx, s: Suit, t: number, wind: number, rotation: number) {
+  const length = 140 + 114 * wind
   const wave = (u: number) =>
-    u * (12 - 46 * wind) + Math.sin(u * 7 - t * 5) * (2 + 11 * u) + Math.sin(u * 13 - t * 7) * u * 5
+    u * (12 - 33 * wind) +
+    Math.sin(u * 7 - t * 5) * (2 + 11 * u) +
+    Math.sin(u * 13 - t * 7) * u * 5 +
+    42 *
+      (Math.cos(rotation) - Math.cos(rotation - u * 2.3)) *
+      Math.min(1, Math.abs(rotation)) *
+      Math.sin(rotation * 0.5) ** 2
   const band = (lengthRatio: number, top: number, bottom: number, color: string) => {
     const point = (u: number, edge: number) => {
       const drape = u * (1 - lengthRatio) * (22 + Math.sin(9 * u - 4 * t) * 13)
@@ -209,7 +219,47 @@ function ribbon(c: Ctx, s: Suit, t: number, wind: number) {
   band(1, -6, -4.4, s.rim)
 }
 
-/** The local origin stays on the board's edge for every pose. */
+// Two articulated sleeves with a fixed binding target in deck space.
+// Solve both joints at full extension, then ease the angles in with the hips.
+function grabArm(
+  c: Ctx,
+  suit: Suit,
+  front: boolean,
+  lean: number,
+  x: number,
+  y: number,
+  reach: number,
+  elbow: number,
+  weight: number,
+  target: number,
+) {
+  const sx = front ? 9 : -9
+  const sy = -54
+  c.save()
+  c.translate(sx, sy)
+  if (weight > 0.001) {
+    const dx = target - x - sx * Math.cos(lean) + sy * Math.sin(lean)
+    const dy = -7 - y - sy * Math.cos(lean) - sx * Math.sin(lean)
+    const radius = Math.hypot(dx, dy)
+    const half = Math.acos(Math.min(1, radius / 66)) * (front ? -1 : 1)
+    const aim = Math.atan2(dy, dx) - half
+    reach += (aim - reach) * weight
+    elbow += (2 * half - elbow) * weight
+    const stretch = 1 + weight * Math.max(0, Math.min(0.23, radius / 66 - 1))
+    c.scale(stretch, stretch)
+  }
+  arm(c, suit, reach - lean, elbow, front)
+  c.restore()
+}
+
+// Shared by the deck and the trail emitter, in the rider's 200-unit frame.
+export function deckPose(pose?: Pose) {
+  const { tail = 0, nose = 0, method = 0, rocket = 0 } = pose ?? {}
+  const strength = tail + nose + method + rocket
+  const tip = 0.62 * tail - 0.62 * nose + 1.15 * method - 1.03 * rocket
+  return { strength, tip, pivot: 64, lift: 17 * strength }
+}
+
 export function drawRider(c: Ctx, options: RiderOptions) {
   const { size, style, face, time, crouch, air, speed, portrait, angle = 0, light = titleLight } = options
   const s = outfit(options.skin === 'aurora' || options.skin === 'solar' ? options.skin : style, light)
@@ -223,41 +273,72 @@ export function drawRider(c: Ctx, options: RiderOptions) {
   } else {
     const pitch = Math.max(-1, Math.min(1, angle))
     const motion = Math.sin(time * 2.6)
-    const bend = 0.73 * crouch + 0.38 * air + 0.04 * motion
-    const lean = Math.min(1.05, 0.22 + 0.15 * speed + 0.43 * bend - 0.61 * pitch)
-    const x = -5 - 10 * bend - 3 * pitch
-    const y = -93 + 24 * bend
+    const { tail = 0, nose = 0, method = 0, rocket = 0 } = options.pose ?? {}
+    const { strength, tip, pivot, lift } = deckPose(options.pose)
+    const rest = 1 - strength
+    const bend = (0.73 * crouch + 0.38 * air + 0.04 * motion) * rest + 0.94 * strength
+    const grab = (options.grab ?? 0) * rest
+    // Tip the deck around the pelvis. Counter-rotate the shoulders, so
+    // each trick has a different silhouette even within a full backflip.
+    const lean =
+      rest * Math.min(1.05, 0.22 + 0.15 * speed + 0.43 * bend - 0.61 * pitch) -
+      0.96 * tail +
+      1.02 * nose -
+      0.52 * method +
+      1.36 * rocket
+    const x = (-5 - 10 * bend - 3 * pitch) * rest - 19 * tail + 16 * nose - 3 * method + 9 * rocket
+    const y = (-93 + 24 * bend) * rest + grab * 19 - 45 * (tail + nose) - 35 * method - 60 * rocket
+    c.translate(0, -pivot)
+    c.rotate(tip)
+    c.translate(0, pivot - lift)
     board(c, s, options.boardColor)
     const edge = mix('#435461', light.rim, light.night * 0.6)
-    leg(c, x + 8, y, bend, true, edge)
-    leg(c, x - 8, y, bend, false, edge)
+    leg(c, x + 8, y, bend, true, edge, nose + method - rocket * 0.8)
+    leg(c, x - 8, y, bend, false, edge, tail + method - rocket * 0.8)
 
     c.translate(x, y)
     c.rotate(lean)
     c.save()
     c.translate(-6, -66)
-    c.rotate(-lean - 0.57 * pitch)
-    ribbon(c, s, time, speed)
+    // Keep the loose end in the slipstream as the neck circles the hips.
+    const rotation = (options.turns ?? 0) * 2 * Math.PI
+    c.rotate(rotation - lean - tip - (0.57 + 0.39 * air) * pitch)
+    ribbon(c, s, time, speed, rotation)
     c.restore()
-    // The far arm reaches toward the nose. On takeoff both arms open out.
     const spread = air * (1 - 0.72 * crouch)
-    c.save()
-    c.translate(9, -54)
-    arm(
+    grabArm(
       c,
       s,
-      1.1 + 0.27 * crouch - 0.55 * spread - lean - 0.11 * pitch,
-      -0.71 - 0.12 * motion - 0.26 * crouch,
       true,
+      lean,
+      x,
+      y,
+      1.1 + 0.27 * crouch - 0.55 * spread - 0.11 * pitch - tail * 1.5 - method * 1.62,
+      -0.71 - 0.12 * motion - 0.26 * crouch,
+      nose + rocket,
+      84,
+    )
+    jacket(c, s)
+    const reach = 2.48 + 0.29 * spread + 0.05 * motion - 0.49 * pitch
+    const elbow = 0.26 + 0.24 * crouch
+    const hand = tail + method + rocket
+    c.save()
+    c.scale(1 + grab * 0.26, 1 + grab * 0.26)
+    grabArm(
+      c,
+      s,
+      false,
+      lean,
+      x,
+      y,
+      reach * (1 - grab) + 1.55 * grab + 1.32 * nose,
+      elbow * (1 - grab) + 0.61 * grab,
+      hand,
+      (-84 * tail - 28 * method + 74 * rocket) / Math.max(0.001, hand),
     )
     c.restore()
-    jacket(c, s)
-    c.save()
-    c.translate(-9, -53)
-    arm(c, s, 2.48 + 0.29 * spread + 0.05 * motion - lean - 0.49 * pitch, 0.26 + 0.24 * crouch, false)
-    c.restore()
     c.translate(5, -78)
-    c.rotate(-lean - 0.67 * pitch + 0.14 * bend + 0.02 * motion)
+    c.rotate(-lean - 0.81 * tip - 0.67 * pitch + 0.14 * bend + 0.02 * motion)
     helmet(c, s, light, face)
   }
   c.restore()

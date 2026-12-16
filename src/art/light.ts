@@ -1,21 +1,21 @@
 // The sky, exposed rock, forests and snow share the same light cycle.
 // Colours are in sRGB, ordered from the zenith to the closest snow shadows.
 const day = {
-  zenith: '#52649a',
-  sky: '#f39489',
-  horizon: '#ffe6ad',
-  glow: '#ffb162',
-  distant: '#e69d8c',
-  ridge: '#ba7d92',
-  rock: '#74638c',
-  sunlit: '#ffdbaf',
-  foothill: '#554878',
-  forest: '#37395e',
-  tree: '#252840',
-  rim: '#fff3d4',
-  snow: '#e8cad4',
-  shade: '#a494c1',
-  deep: '#514d81',
+  zenith: '#293562',
+  sky: '#fc9692',
+  horizon: '#fff2b6',
+  glow: '#ff9250',
+  distant: '#e48785',
+  ridge: '#aa7190',
+  rock: '#565483',
+  sunlit: '#ffdfb8',
+  foothill: '#384370',
+  forest: '#262f59',
+  tree: '#161d3b',
+  rim: '#fff6db',
+  snow: '#ffc8c2',
+  shade: '#9e9ccb',
+  deep: '#364e81',
 }
 const glacier = {
   zenith: '#1d5778',
@@ -70,15 +70,23 @@ const gold = {
 }
 export const titleLight = {
   ...day,
-  zenith: '#343b70',
-  sky: '#ec8386',
-  horizon: '#ffda96',
-  snow: '#a69bc4',
-  shade: '#57558b',
-  deep: '#202445',
-  tree: '#191d39',
+  zenith: '#182b55',
+  sky: '#ec8186',
+  horizon: '#ffd9a3',
+  glow: '#ff783b',
+  distant: '#dd7882',
+  ridge: '#966284',
+  rock: '#454974',
+  sunlit: '#ffcca5',
+  foothill: '#393862',
+  forest: '#282749',
+  tree: '#151c39',
+  rim: '#fff0d3',
+  snow: '#ffe1db',
+  shade: '#979bc5',
+  deep: '#28375c',
   night: 0,
-  warmth: 0.84,
+  warmth: 0.94,
   ice: 0,
   balloons: 0,
 }
@@ -101,13 +109,18 @@ export function regionIndex(meters: number) {
   return Math.floor(Math.max(0, meters) / regionLength) % regions.length
 }
 
-export function daylight(meters: number): Light {
+export function transition(meters: number) {
   const phase = Math.max(0, meters) / regionLength
   const i = regionIndex(meters)
   const j = (i + 1) % regions.length
   // Hold a distinct palette, then crossfade over the last 50 metres.
   const t = Math.max(0, (phase - Math.floor(phase)) * 4 - 3)
   const blend = t * t * (3 - 2 * t)
+  return { i, j, blend }
+}
+
+export function daylight(meters: number): Light {
+  const { i, j, blend } = transition(meters)
   const weight = (k: number) => (i === k ? 1 - blend : j === k ? blend : 0)
   const light = {
     night: weight(2),

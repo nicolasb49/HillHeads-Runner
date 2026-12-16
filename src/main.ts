@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import './ui/game.css'
 import { HillScene } from './game/scene'
 import { regionIndex, regions } from './art/light'
+import { directions, moves, type Trick } from './game/tricks'
 import { kmh } from './game/physics'
 import { Profiles } from './game/profiles'
 import { icon } from './ui/icons'
@@ -21,6 +22,38 @@ const pointers = new Set<number>()
 const pumps = new Set<number>()
 let down = false
 const pumpButton = byId('pump')
+const sequence = byId('sequence')
+const moveKeys = directions.map((move) => {
+  const button = document.createElement('button')
+  const { arrow, name } = moves[move]
+  button.type = 'button'
+  button.title = arrow + ' ' + name
+  button.innerHTML = '<kbd>' + arrow + '</kbd><span>' + name + '</span>'
+  byId('moves').append(button)
+  button.addEventListener('pointerdown', (event) => {
+    if (!scene.run || scene.paused || event.button !== 0) return
+    event.preventDefault()
+    button.setPointerCapture(event.pointerId)
+    if (move === 'rocket' && scene.run.grounded) {
+      pumps.add(event.pointerId)
+      syncPump()
+    } else scene.move = move
+  })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    button.addEventListener(type, (event) => {
+      if (pumps.delete(event.pointerId)) syncPump()
+    })
+  }
+  button.addEventListener('click', (event) => {
+    if (!event.detail && scene.run && !scene.paused) scene.move = move
+  })
+  return { move, button }
+})
+
+function moveNames(line: Trick[]) {
+  return line.map((move) => moves[move].name)
+}
+
 function syncPump() {
   scene.pumping = down || pumps.size > 0
   pumpButton.classList.toggle('active', scene.pumping)
@@ -76,12 +109,28 @@ const scene = new HillScene({
     if (p.coins > banked) {
       profiles.earn(p.coins - banked)
       banked = p.coins
-      scene.audioFx.cue('coin')
+      byId('coins').animate([{ scale: 1.26 }, { scale: 1 }], { duration: 170 })
     }
+    const line = p.line
+    for (const { button, move } of moveKeys) {
+      button.classList.toggle('active', line.active === move || (move === 'rocket' && scene.pumping))
+      button.classList.toggle('done', line.pending.includes(move))
+      if (move === 'rocket') {
+        const name = p.grounded ? 'Ducken' : moves.rocket.name
+        message(button.lastElementChild as HTMLElement, name)
+        if (button.title !== '↓ ' + name) button.title = '↓ ' + name
+      }
+    }
+    const current = line.active ?? line.pending.at(-1)
+    const multiplier =
+      line.pending.length + p.pendingFlips + p.grinds + line.rings + Math.floor(p.turns + p.landingTolerance)
+    message(sequence, current ? moves[current].name + (multiplier > 1 ? '  ×' + multiplier : '') : '')
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
-    message(byId('speed'), kmh(p.speed) + ' km/h')
-    byId('speed').classList.toggle('boost', p.boostLeft > 0)
+    message(byId('speed'), String(kmh(p.speed)))
+    const thrust = byId('thrust')
+    thrust.parentElement!.classList.toggle('boost', p.boostLeft > 0)
+    thrust.style.transform = 'scaleX(' + Math.min(1, p.boostLeft / 3) + ')'
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
@@ -89,68 +138,93 @@ const scene = new HillScene({
     clock.classList.toggle('low', p.avalanche > 0)
     clock.classList.toggle('urgent', p.timeLeft <= 5)
     message(byId('region'), regions[regionIndex(p.distance)])
-    const release = Math.round(p.releaseTurns)
-    const ready = p.releaseReady
     pumpButton.style.setProperty('--charge', p.pump * 360 + 'deg')
-    const ring = byId('rotation')
-    ring.hidden = p.grounded || p.turns < 0.015
-    if (!ring.hidden) {
-      ring.classList.toggle('ready', ready)
-      ring.style.setProperty('--turn', (ready ? 1 : p.releaseTurns % 1) * 360 + 'deg')
-      message(ring.firstElementChild as HTMLElement, (ready ? release : Math.ceil(p.releaseTurns)) + '×')
-    }
-    const hint = scene.pumping
-      ? p.pump > 0.5 && p.terrain.sample(p.x + 100).slope < 0.24
-        ? 'Jetzt loslassen'
-        : ''
-      : p.grinding
-        ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') +
-          'Grind · ' +
-          Math.floor(p.grindMeters) +
-          ' m'
-        : !p.grounded
-          ? ready
-            ? scene.held
-              ? 'Jetzt loslassen'
-              : release + '× Backflip'
-            : p.turns > 0.15
-              ? 'Weiterdrehen'
-              : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
-                ? 'Halten für Salto'
-                : ''
-          : p.distance > 64
-            ? ''
-            : p.terrain.sample(p.x + 32).slope < -0.07
-              ? 'Jetzt springen'
-              : p.distance < 15
-                ? '↓ halten für Schwung'
-                : 'Tippen zum Springen'
-    byId('guide').hidden = !hint && ring.hidden
+    const next = p.course.items.find((o) => o.x > p.x && o.x - p.x < Math.max(340, p.vx * 1.15))
+    const blocked = next?.kind === 'stone' || next?.kind === 'logs'
+    byId('guide').classList.toggle('go', p.sweetSpot || !!p.releaseTurn)
+    let hint = ''
+    if (p.grinding) hint = 'Grind · ' + Math.floor(p.grindMeters) + ' m'
+    else if (p.releaseTurn && !p.totalFlips) hint = 'Jetzt loslassen'
+    else if (p.grounded && p.sweetSpot) hint = 'Loslassen'
+    else if (p.grounded && next?.kind === 'gate' && !p.boostLeft && !scene.pumping) hint = 'Mit ↓ ducken'
+    else if (p.grounded && blocked && !p.boostLeft && p.distance < 90) hint = 'Tippen zum Springen'
+    else if (p.grounded && p.distance < 23 && !scene.pumping) hint = 'Tippen zum Springen · Halten für Salto'
+    else if (p.rotating && !p.totalFlips && p.turns < 0.8) hint = 'Bei Gold loslassen'
+    else if (
+      !p.grounded &&
+      !p.rotating &&
+      !line.active &&
+      p.distance < 230 &&
+      p.ringX > p.x &&
+      p.ringX - p.x < p.vx * 0.85 &&
+      p.airtimeLeft > 0.3
+    )
+      hint = 'Mit Trick durch den Ring'
+    else if (!p.grounded && p.airtimeLeft > 0.4 && !p.rotating && !current && !p.trickScore)
+      hint = 'Pfeile für Tricks'
+    byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
-      advice.innerHTML =
-        hint && (!p.grounded || p.grinding)
-          ? hint
-          : hint
-            ? icon(hint.startsWith('Jetzt') ? 'uphill' : 'downhill') + hint
-            : ''
+      message(advice, hint)
     }
   },
+  crossing(p) {
+    const item = p.encounter
+    const label = byId('crossing')
+    const hit = item?.result === 'hit'
+    label.classList.toggle('hit', hit)
+    const awards = {
+      ice: 'Eisspur',
+      spring: 'Schanze',
+      bell: 'Glocke  +5',
+      gate: 'Tor',
+      logs: 'Holzstapel',
+      stone: 'Fels',
+    }
+    if (item && !hit && (item.kind === 'stone' || item.kind === 'logs') && item.result !== 'smash') return
+    label.textContent = !item
+      ? 'Trickring  +100 × Kombo'
+      : hit
+        ? 'Treffer  −1,5 s'
+        : item.result === 'smash'
+          ? 'Durchbruch'
+          : awards[item.kind]
+    label.getAnimations().forEach((a) => a.cancel())
+    label.animate(
+      [
+        { opacity: 0, translate: '0 8px' },
+        { opacity: 1, translate: '0 0', offset: 0.18 },
+        { opacity: 1, offset: 0.67 },
+        { opacity: 0, translate: '0 -12px' },
+      ],
+      { duration: 930, fill: 'forwards' },
+    )
+  },
   landing(p, crash) {
+    const tricks = []
+    if (p.flips) tricks.push((p.flips > 1 ? p.flips + '× ' : '') + 'Backflip')
+    if (p.landedMoves.length) tricks.push(...moveNames(p.landedMoves))
+    else if (p.grabbed) tricks.push('Indy')
+    if (p.landedGrinds) tricks.push('Grind')
     const trick =
-      (p.landedGrinds ? 'Grind' + (p.flips ? ' + ' : '') : '') +
-      (p.flips
-        ? (p.flips > 1 ? p.flips + '× ' : '') + 'Backflip'
-        : p.landedGrinds
-          ? ''
-          : p.hills >= 2
-            ? p.hills + ' Hügel'
-            : 'Perfekt')
+      (p.landedRings ? 'Ringkombo' : tricks.length > 2 ? tricks.length + ' Tricks' : tricks.join(' + ')) ||
+      (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
+    feedback.classList.toggle('multi', tricks.length > 1)
     if (!crash) {
+      byId('seconds').animate([{ color: '#fcbe43', scale: 1.22 }, { scale: 1 }], {
+        duration: 580,
+        easing: 'ease-out',
+      })
       const reward = document.createElement('span')
-      const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
-      reward.textContent = '+' + Number(p.bonus.toFixed(1)).toLocaleString('de-DE') + ' s' + chain
+      const bonus = Number(p.bonus.toFixed(1))
+      reward.textContent = [
+        p.landedScore ? p.landedScore + ' Punkte' : '',
+        bonus ? '+' + bonus.toLocaleString('de-DE') + ' s' : 'Tempo +',
+        p.combo > 1 ? 'Serie ' + p.combo : '',
+      ]
+        .filter(Boolean)
+        .join('  ·  ')
       feedback.append(reward)
     }
     feedback.getAnimations().forEach((a) => a.cancel())
@@ -176,11 +250,22 @@ const scene = new HillScene({
     scene.audioFx.cue(record && !p.crashed ? 'record' : 'over')
     profiles.save(result)
     message(byId('best'), meters(profiles.best))
-    panels.result(result, record, p.coins, p.totalFlips, p.crashed, p.trickScore, p.bestTrick)
+    panels.result(
+      result,
+      record,
+      p.coins,
+      p.totalFlips,
+      p.crashed ? p.turns : 0,
+      p.trickScore,
+      p.bestTrick,
+      p.passed,
+      p.hits,
+    )
   },
 })
 
 function clearControls() {
+  scene.run?.cancelInput()
   pointers.clear()
   pumps.clear()
   down = false
@@ -195,6 +280,7 @@ function start() {
   home.hidden = true
   hud.hidden = false
   feedback.textContent = ''
+  byId('crossing').textContent = ''
   banked = 0
   scene.startRun(profiles.gear.levels)
 }
@@ -266,12 +352,29 @@ document.addEventListener('click', (e) => {
 })
 
 window.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return
-  if (e.code === 'ArrowDown' && scene.run && !scene.paused) {
+  if (panel.open) {
+    if (scene.run?.over && e.code === 'Space' && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      start()
+    }
+    return
+  }
+  if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else
+      void byId('stage')
+        .requestFullscreen?.()
+        .catch(() => {})
+    return
+  }
+  const move = directions.find((m) => e.code === moves[m].key)
+  if (move && scene.run && !scene.paused && !e.metaKey && !e.ctrlKey && !e.altKey) {
     e.preventDefault()
     if (!e.repeat) {
-      down = true
-      syncPump()
+      if (move === 'rocket' && scene.run.grounded && !space) {
+        down = true
+        syncPump()
+      } else scene.move = move
     }
     return
   }
@@ -343,6 +446,9 @@ new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   scale: { mode: Phaser.Scale.NONE },
+  // We own the fixed-step accumulator. Phaser's startup smoothing would
+  // otherwise stretch the first descent on displays below its target rate.
+  fps: { smoothStep: false },
   banner: false,
   audio: { noAudio: true },
   input: { keyboard: false, mouse: false, touch: false },
@@ -359,21 +465,37 @@ if (import.meta.env.DEV) {
         coordinates: 'world px, right and down',
         wallet: profiles.coins,
         gear: profiles.gear,
+        obstacles: p?.course.items.filter((o) => o.x > p.x - 100 && o.x < p.x + 2200),
         pickups: p?.pickups.filter((c) => c.x < p.x + 1800),
         rider: p && {
+          releaseTurn: p.releaseTurn,
           coins: p.coins,
           x: p.x,
           y: p.y,
           vx: p.vx,
           vy: p.vy,
           grounded: p.grounded,
+          passed: p.passed,
+          hits: p.hits,
           turns: p.turns,
           crashed: p.crashed,
           spinRate: p.spinRate,
           boostLeft: p.boostLeft,
           pump: p.pump,
           zoom: scene.view.camera.zoom,
-          ready: p.releaseReady,
+          ready: p.canFlip,
+          sweetSpot: p.sweetSpot,
+          airtimeLeft: p.airtimeLeft,
+          grab: p.grab,
+          speedKmh: kmh(p.speed),
+          activeTrick: p.line.active ?? null,
+          pose: p.line.pose,
+          moves: p.line.pending,
+          landedMoves: p.landedMoves,
+          pendingScore: p.pendingScore,
+          ring: { x: p.ringX, y: p.ringY },
+          rings: p.line.rings,
+          landedRings: p.landedRings,
           avalanche: p.avalanche,
           region: regions[regionIndex(p.distance)],
           grinding: p.grinding,

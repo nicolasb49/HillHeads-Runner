@@ -1,0 +1,196 @@
+import { appearance, type Gear } from '../../game/gear'
+import Phaser from 'phaser'
+import { Alps, flurries } from '../art/alps'
+import { drawMenu, type Outfit } from '../art/menu'
+import { daylight, titleLight } from '../art/light'
+import { TrackingView } from '../art/run'
+import { Descent } from './descent'
+import { Terrain, type RunEvent } from './physics'
+import { GameSound } from '../../game/sound'
+import type { Profile } from '../../game/profiles'
+
+const STEP = 1 / 120
+type Hooks = {
+  ready: () => void
+  hud: (physics: Descent) => void
+  landing: (run: Descent) => void
+  crossing: (run: Descent) => void
+  finish: (physics: Descent, maxSpeed: number) => void
+}
+
+// Phaser owns the display list, frame clock and canvas. A single Canvas game
+// object draws the continuous vector terrain without uploading per-frame textures.
+class Panorama extends Phaser.GameObjects.GameObject {
+  private alps = new Alps()
+  private gameScene: HillScene
+
+  constructor(scene: HillScene) {
+    super(scene, 'Panorama')
+    this.gameScene = scene
+  }
+
+  renderCanvas(renderer: Phaser.Renderer.Canvas.CanvasRenderer) {
+    const c = renderer.currentContext
+    const scene = this.gameScene
+    const { w, h, ratio, t, outfit, run } = scene
+    c.save()
+    c.scale(ratio, ratio)
+    const travel = run ? scene.view.camera.x : 0
+    const elevation = run ? scene.view.camera.elevation : 0
+    const light = run ? daylight(run.distance) : titleLight
+    this.alps.draw(c, w, h, travel, elevation, t, light, !run)
+    if (run) scene.view.draw(c, w, h, t, run, outfit, light)
+    else drawMenu(c, w, h, t, outfit)
+    flurries(c, w, h, t, travel)
+    c.restore()
+  }
+}
+
+export class HillScene extends Phaser.Scene {
+  w = 1
+  h = 1
+  ratio = 1
+  private resolution = 1
+  private frameCost = 0
+  private frames = 0
+  t = 0
+  run?: Descent
+  outfit: Outfit = { style: 'sunset' }
+  view = new TrackingView()
+  audioFx = new GameSound()
+  waiting = false
+  paused = false
+  held = false
+  private pressed = false
+  press() {
+    if (!this.held) this.pressed = true
+    this.held = true
+  }
+  private hooks: Hooks
+  private elapsed = 0
+  private maxSpeed = 0
+
+  constructor(hooks: Hooks) {
+    super({ key: 'HillHeads' })
+    this.hooks = hooks
+  }
+
+  create() {
+    this.add.existing(new Panorama(this))
+    const container = document.getElementById('game')!
+    const resize = () => {
+      this.w = container.clientWidth || 1
+      this.h = container.clientHeight || 1
+      this.resizeCanvas()
+    }
+    resize()
+    // Only lower the resolution of the artwork, never the DOM or the
+    // physics tick. Measure sustained frame cost, not one expensive frame.
+    this.events.on('preupdate', (_t: number, delta: number) => {
+      if (!this.run || this.waiting || this.paused || delta > 100 || delta <= 0) return
+      this.frameCost += delta
+      if (++this.frames < 45) return
+      const average = this.frameCost / this.frames
+      this.frameCost = this.frames = 0
+      if (average > 24 && this.resolution > 0.76) {
+        this.resolution = Math.max(0.76, this.resolution - 0.12)
+        this.resizeCanvas()
+      }
+    })
+    const observer = new ResizeObserver(resize)
+    observer.observe(container)
+    this.events.once('shutdown', () => observer.disconnect())
+    this.hooks.ready()
+  }
+
+  private resizeCanvas() {
+    const scale = this.run ? this.resolution : 1
+    this.ratio = scale * Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4_000_000 / (this.w * this.h)))
+    this.scale.resize(Math.round(this.w * this.ratio), Math.round(this.h * this.ratio))
+  }
+
+  select(profile: Profile, gear: Gear) {
+    const outfit: Outfit = { style: profile.style, ...appearance(gear) }
+    this.outfit = outfit
+    if (profile.face) {
+      const img = new Image()
+      img.onload = () => {
+        outfit.face = img
+      }
+      img.src = profile.face
+    }
+  }
+
+  startRun() {
+    this.frameCost = this.frames = 0
+    this.waiting = true
+    const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null
+    this.run = new Descent(new Terrain(seed === null ? Math.floor(Math.random() * 2 ** 31) : Number(seed)))
+    this.view = new TrackingView(this.run)
+    if (this.resolution !== 1) this.resizeCanvas()
+    this.elapsed = 0
+    this.maxSpeed = 0
+    this.paused = false
+    this.pressed = this.held = false
+    this.audioFx.cue('start')
+    this.hooks.hud(this.run)
+  }
+
+  freeze() {
+    this.paused = true
+    this.pressed = this.held = false
+    this.audioFx.ride(0, false, false)
+  }
+
+  home() {
+    this.freeze()
+    this.run = undefined
+    if (this.resolution !== 1) this.resizeCanvas()
+    this.paused = false
+  }
+
+  private effect(event: RunEvent, run: Descent) {
+    this.view.event(event, run)
+    this.audioFx.cue(event)
+    if (event === 'perfect') {
+      this.audioFx.chord(run.combo, run.combo >= 3)
+      this.hooks.landing(run)
+    }
+  }
+
+  update(_time: number, delta: number) {
+    if (this.paused) return
+    const dt = Math.min(0.09, delta / 1000)
+    this.t += dt
+    const p = this.run
+    if (!p) return
+    if (this.waiting) {
+      if (!this.pressed) {
+        this.view.camera.update(p, 1, dt)
+        return
+      }
+      this.waiting = false
+    }
+    this.elapsed += dt
+    while (this.elapsed >= STEP && !p.over) {
+      this.view.camera.beforeStep(p)
+      const event = p.step(STEP, this.held || this.pressed)
+      for (const coin of p.collected) this.view.coin(coin.x, coin.y)
+      if (p.collected.length) this.audioFx.cue('coin')
+      this.pressed = false
+      this.maxSpeed = Math.max(p.speed, this.maxSpeed)
+      if (event) this.effect(event, p)
+      if (p.encounter) {
+        this.hooks.crossing(p)
+        this.audioFx.cue(p.encounter.kind === 'bell' ? 'bell' : 'pass')
+      }
+      this.elapsed -= STEP
+    }
+    this.view.update(p, dt, this.held, p.over ? 1 : this.elapsed / STEP)
+    this.hooks.hud(p)
+    if (p.over) {
+      this.freeze()
+      this.hooks.finish(p, this.maxSpeed)
+    } else this.audioFx.ride(Math.min(1, p.speed / 1000), p.grounded, this.held, p.avalanche, 0.12)
+  }
+}

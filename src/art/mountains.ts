@@ -37,29 +37,82 @@ function face(p: Path2D, points: Point[]) {
 
 const skyline: Point[][] = [
   [
-    [0, 432], [0.09, 341], [0.15, 397], [0.18, 364], [0.24, 416], [0.29, 379],
-    [0.39, 494], [0.43, 456], [0.47, 477], [0.55, 403], [0.59, 433], [0.63, 414],
-    [0.7, 464], [0.77, 401], [0.82, 422], [0.87, 361], [0.96, 454], [1, 432],
+    [0, 455],
+    [0.042, 390],
+    [0.105, 456],
+    [0.17, 431],
+    [0.27, 505],
+    [0.34, 452],
+    [0.401, 481],
+    [0.433, 440],
+    [0.49, 492],
+    [0.548, 390],
+    [0.563, 407],
+    [0.58, 392],
+    [0.626, 455],
+    [0.72, 373],
+    [0.85, 428],
+    [0.92, 368],
+    [1, 455],
   ],
   [
-    [0, 453], [0.138, 308], [0.179, 368], [0.205, 353], [0.244, 406], [0.279, 435],
-    [0.309, 399], [0.352, 462], [0.395, 502], [0.413, 490], [0.458, 518], [0.5, 463],
-    [0.531, 491], [0.565, 448], [0.634, 521], [0.718, 503], [0.755, 447], [0.792, 453],
-    [0.856, 329], [0.889, 347], [0.926, 295], [1, 453],
+    [0, 514],
+    [0.092, 470],
+    [0.185, 528],
+    [0.264, 502],
+    [0.343, 582],
+    [0.422, 528],
+    [0.47, 469],
+    [0.495, 489],
+    [0.55, 430],
+    [0.578, 443],
+    [0.642, 387],
+    [0.708, 473],
+    [0.751, 402],
+    [0.795, 449],
+    [0.85, 399],
+    [0.91, 354],
+    [0.962, 401],
+    [1, 514],
   ],
   [
-    [0, 359], [0.025, 312], [0.065, 374], [0.086, 396], [0.11, 361], [0.182, 483],
-    [0.205, 450], [0.263, 523], [0.33, 583], [0.43, 622], [0.52, 540], [0.555, 576],
-    [0.607, 550], [0.642, 494], [0.67, 521], [0.73, 440], [0.745, 402], [0.758, 416],
-    [0.814, 305], [0.828, 330], [0.839, 328], [0.872, 390], [0.898, 412], [0.924, 368],
-    [0.966, 436], [1, 359],
+    [0, 452],
+    [0.055, 539],
+    [0.125, 495],
+    [0.162, 541],
+    [0.178, 526],
+    [0.258, 579],
+    [0.304, 546],
+    [0.401, 611],
+    [0.458, 548],
+    [0.471, 558],
+    [0.506, 529],
+    [0.528, 488],
+    [0.545, 502],
+    [0.57, 473],
+    [0.612, 524],
+    [0.677, 563],
+    [0.719, 482],
+    [0.736, 445],
+    [0.748, 456],
+    [0.791, 361],
+    [0.799, 372],
+    [0.823, 302],
+    [0.845, 281],
+    [0.868, 212],
+    [0.88, 239],
+    [0.899, 333],
+    [0.922, 401],
+    [0.951, 367],
+    [0.983, 444],
+    [1, 452],
   ],
 ]
 
 export function mountains(width: number, layer: number): Ridge {
   const rand = random(5645 + 392 * layer)
   const points: Point[] = skyline[layer].map(([u, y]) => [u * width, y])
-  const profile = crags(points, 0.32, rand)
+  const profile = crags(points, 0.23, rand)
   const outline = new Path2D()
   const shadow = new Path2D()
   const rock = new Path2D()
@@ -72,7 +125,7 @@ export function mountains(width: number, layer: number): Ridge {
   for (let i = 1; i < points.length; i++) {
     const [x0, y0] = points[i - 1]
     const [x1, y1] = points[i]
-    const sunny = (x0 + x1 < width * 1.34) === (y0 < y1)
+    const sunny = x0 + x1 < width * 1.34 === y0 < y1
     const lean = x0 + x1 < width * 1.34 ? -1 : 1
     const foot: Point = [(x0 + x1) / 2 + lean * (rand() * 150 + 28), Math.max(y0, y1) + 145 + rand() * 170]
     face(sunny ? rock : shadow, [points[i - 1], points[i], foot])
@@ -98,8 +151,10 @@ export function mountains(width: number, layer: number): Ridge {
       face(exposure ? snow : rock, spur)
       if (exposure) {
         face(glint, [
-          ...edge.slice(first, k + 1), [ex + dx * 0.21, ey + dy * 0.28],
-          [x + dx * 0.15 + 3, y + dy * 0.14], [x + dx * 0.64, y + dy * 0.65],
+          ...edge.slice(first, k + 1),
+          [ex + dx * 0.21, ey + dy * 0.28],
+          [x + dx * 0.15 + 3, y + dy * 0.14],
+          [x + dx * 0.64, y + dy * 0.65],
         ])
       }
       k++
@@ -112,21 +167,21 @@ export function paintMountains(c: Ctx, ridge: Ridge, layer: number, light: Light
   const { distant, rock, ridge: mid, sunlit, horizon } = light
   const base = [distant, mid, rock][layer]
   const foot = mix(base, horizon, [0.68, 0.57, 0.44][layer])
-  const snow = mix(base, sunlit, layer === 1 ? 0.38 : 0.54)
+  const snow = mix(base, sunlit, layer === 1 ? 0.42 : 0.73)
   c.save()
   c.clip(ridge.outline)
   c.fillStyle = gradient(c, 315, 700, base, foot)
   c.fillRect(0, 0, 10000, 1100)
-  c.fillStyle = gradient(c, 320, 675, mix(base, rock, 0.45), foot)
+  c.fillStyle = gradient(c, 320, 675, mix(base, light.foothill, layer === 2 ? 0.35 : 0.1), foot)
   c.fill(ridge.shadow)
   c.fillStyle = gradient(c, 315, 630, mix(base, sunlit, 0.36), foot)
-  c.globalAlpha=0.23
+  c.globalAlpha = 0.18
   c.fill(ridge.rock)
-  c.globalAlpha=0.86
+  c.globalAlpha = 0.7
   c.fillStyle = gradient(c, 310, 585, snow, foot)
   c.fill(ridge.snow)
   c.fillStyle = gradient(c, 340, 540, sunlit, mix(foot, snow, 0.16))
-  c.globalAlpha=0.36
+  c.globalAlpha = 0.36
   c.fill(ridge.glint)
   c.restore()
 }

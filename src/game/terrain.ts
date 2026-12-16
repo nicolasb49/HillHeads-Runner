@@ -17,7 +17,7 @@ function random(seed: number) {
   }
 }
 
-const BLOCK = 7_800
+const BLOCK = 9_600
 const START = -66
 type Feature = 'runout' | 'rollers' | 'bowl' | 'shelf' | 'kicker' | 'flow'
 type Knot = { x: number; y: number; bend: number }
@@ -64,8 +64,10 @@ export class Terrain {
   private readonly seed: number
   private readonly blocks: Block[] = []
 
-  constructor(seed: number) {
-    this.seed = Math.imul(seed, 0x85ebca6b)
+  readonly courseSeed: number
+  constructor(courseSeed: number) {
+    this.courseSeed = courseSeed
+    this.seed = Math.imul(this.courseSeed, 0x85ebca6b)
   }
 
   // Both adjacent blocks derive this crest from the same key. Its offset
@@ -86,8 +88,8 @@ export class Terrain {
     // sections. Only the first descent and launch have fixed dimensions.
     const features: Feature[] = ['runout', 'rollers', 'bowl', 'shelf', 'kicker']
     if (index === 0) {
-      knots.push({ x: 620, y: 105, bend: 5 }, { x: 1_130, y: -85, bend: 4 })
-    } else if (end.x - start.x > pick(6_900, 8_300)) {
+      knots.push({ x: 650, y: 74, bend: 4 }, { x: 1_300, y: -65, bend: 5 })
+    } else if (end.x - start.x > pick(8_500, 10_400)) {
       features.push('flow')
     }
     for (let i = features.length - 1; i > 0; i--) {
@@ -109,7 +111,11 @@ export class Terrain {
         // Reserve enough room for the height change before distributing spare
         // length. Ramps may be steeper than descents, kickers steepest of all.
         const climb = y < previous.y
-        const ratio = !climb ? 2.9 - 0.4 * level : feature === 'kicker' ? 2.1 - 0.3 * level : 2.7 - 0.3 * level
+        const ratio = !climb
+          ? 2.9 - 0.4 * level
+          : feature === 'kicker'
+            ? 2.1 - 0.3 * level
+            : 3.45 - 0.45 * level
         const width = Math.max(climb ? 280 : 340, Math.abs(y - previous.y) * ratio)
         pending.push({ y, bend, width, weight: weight * pick(0.62, 1.38) })
       }
@@ -122,7 +128,7 @@ export class Terrain {
         case 'rollers': {
           const offset = pick(-42, 48)
           add(offset + pick(58, 95), 0.65)
-          add(offset - pick(54, 82 + 24 * level), 0.55)
+          add(offset - pick(54, 82 + 24 * level), 0.3)
           add(pick(65, 110), 0.85)
           add(peak, 0.7, lip)
           break
@@ -140,7 +146,7 @@ export class Terrain {
         }
         case 'kicker':
           add(pick(76, 110 + 18 * level), 1.5, pick(2, 4))
-          add(peak, 0.25, lip)
+          add(peak, 0.15, lip)
           break
         case 'flow':
           add(pick(73, 132), 1.4)

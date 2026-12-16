@@ -30,44 +30,77 @@ test('the analytic slope and curvature match the rendered hill profile', () => {
   }
 })
 
-test('press launches immediately and only a sustained hold rotates', () => {
+function launch(seed = 42, frames = 200) {
+  const r = new RunPhysics(new Terrain(seed))
+  for (let i = 0; i < frames; i++) r.step(dt, false)
+  assert.equal(r.step(dt, true), 'jump')
+  assert.ok(!r.grounded && r.vy < 0)
+  return r
+}
+
+test('even a short tap jumps immediately and releasing does not start a flip', () => {
   const tap = new RunPhysics(new Terrain(42))
-  const spin = new RunPhysics(new Terrain(42))
   assert.equal(tap.step(dt, false, true), 'jump')
-  assert.equal(spin.step(dt, true), 'jump')
+  const hold = launch(42, 0)
   for (let i = 0; i < 15; i++) {
     tap.step(dt, false)
-    spin.step(dt, true)
+    hold.step(dt, true)
+    assert.equal(hold.y, tap.y)
   }
-  assert.equal(spin.turns, 0)
-  for (let i = 0; i < 20; i++) {
-    tap.step(dt, false)
-    spin.step(dt, true)
+  hold.cancelInput()
+  while (!hold.grounded) hold.step(dt, false)
+  assert.equal(hold.turns, 0)
+  assert.ok(!hold.crashed && !hold.totalFlips)
+})
+
+test('releasing mid-flip brakes, and pressing again can recover before contact', () => {
+  for (const recover of [false, true]) {
+    const r = launch()
+    for (let i = 0; i < 76; i++) r.step(dt, true)
+    const velocity = r.spinRate
+    for (let i = 0; i < 24; i++) r.step(dt, false)
+    assert.ok(r.spinRate < velocity / 10 && r.turns > 0.4 && r.turns < 0.65)
+    let held = recover
+    while (!r.grounded && !r.over) {
+      if (r.releaseTurn) held = false
+      r.step(dt, held)
+    }
+    assert.equal(r.crashed, !recover)
+    assert.equal(r.totalFlips, recover ? 1 : 0)
   }
-  assert.equal(tap.turns, 0)
-  assert.ok(spin.turns > 0)
-  assert.equal(tap.y, spin.y)
+})
+
+test('pressing just ahead of contact jumps once and cancelling drops the buffered input', () => {
+  for (const cancel of [true, false]) {
+    const r = launch()
+    while (r.airtimeLeft > 0.06) r.step(dt, false)
+    r.step(dt, false, true)
+    if (cancel) r.cancelInput()
+    while (!r.grounded) r.step(dt, false)
+    assert.equal(r.step(dt, false), cancel ? null : 'jump')
+    assert.equal(r.step(dt, false), null)
+  }
 })
 
 test('a clean landing rewards time and a rough landing breaks the combo', () => {
-  const run = new RunPhysics(new Terrain(42))
+  const run = launch()
   run.timeLeft = 30
-  let held = false
-  for (let frame = 0; frame < 6000; frame++) {
+  for (let frame = 0; !run.grounded; frame++) {
     const before = run.timeLeft
-    if (frame % 12 === 0) held = run.grounded && run.vy < -0.2 * run.vx
-    const event = run.step(dt, held)
-    if (event === 'perfect') {
+    if (run.step(dt, frame < 140) === 'perfect') {
       assert.equal(run.timeLeft, before - dt + run.bonus)
-      assert.equal(run.combo, run.perfect)
-    }
-    if (event === 'land') {
-      if (!run.perfect) continue
-      assert.equal(run.combo, 0)
-      return
+      assert.ok(run.bonus > 0)
     }
   }
-  assert.fail('Expected a rough landing on this course')
+  assert.equal(run.combo, 1)
+  // Approach the same patch steeply, with no pending tricks.
+  run.grounded = false
+  run.y -= 1
+  run.vx = 180
+  run.vy = 820
+  run.hills = 0
+  assert.equal(run.step(dt, false), 'land')
+  assert.equal(run.combo, 0)
 })
 
 test('the clock expires without input and the final distance stays fixed', () => {
@@ -80,31 +113,19 @@ test('the clock expires without input and the final distance stays fixed', () =>
   assert.equal(run.distance, distance)
 })
 
-test('timing the first kicker creates airtime for a double on every course', () => {
-  for (const seed of [0, 1, 123, 12345, -1]) {
-    const terrain = new Terrain(seed)
-    const timed = new RunPhysics(terrain)
-    for (let i = 0; i < 200; i++) timed.step(dt, false)
-    assert.equal(timed.step(dt, true), 'jump')
-    while (!timed.grounded && !timed.over) timed.step(dt, false)
-    assert.ok(timed.airTime > 2)
-    assert.ok(timed.hills >= 1)
-  }
-})
-
-test('ground rows are collected once and a double adds six coins on landing', () => {
-  const r = new RunPhysics(new Terrain(42))
-  assert.deepEqual(r.pickups, new RunPhysics(new Terrain(42)).pickups)
-  for (let i = 0; i < 200; i++) r.step(dt, false)
-  assert.equal(r.coins, 5)
-  assert.equal(r.step(dt, true), 'jump')
-  for (let i = 0; i < 314; i++) r.step(dt, true)
+test('a held input continues through the first turn and can land a double on a long descent', () => {
+  const r = launch(42, 160)
+  let held = true
+  const windows = new Set<number>()
   while (!r.grounded && !r.over) {
-    const before = r.coins
-    if (r.step(dt, false) === 'perfect') assert.ok(r.coins >= before + 6)
+    if (r.releaseTurn) windows.add(r.releaseTurn)
+    if (r.releaseTurn === 2) held = false
+    r.step(dt, held)
   }
+  assert.deepEqual([...windows], [1, 2])
   assert.equal(r.totalFlips, 2)
-  assert.equal(r.combo, 1)
+  assert.equal(r.trickScore, 490)
+  assert.ok(r.combo && r.coins >= 6 && r.boostLeft > 0)
 })
 
 test('each upgrade changes the relevant part of a run', () => {
@@ -121,27 +142,27 @@ test('each upgrade changes the relevant part of a run', () => {
   }
   assert.ok(tuned.turns > stock.turns && tuned.vy < stock.vy)
   for (const r of [stock, tuned]) {
-    r.y = r.terrain.sample(r.x).y - 1
-    r.vy = 1500
-    r.turns = 0.8
-    assert.equal(r.step(dt, true), r === stock ? 'crash' : 'perfect')
+    // Isolate balance from rotation speed with a fresh midair pose.
+    const landing = new RunPhysics(new Terrain(1), {
+      spin: 0,
+      wax: 0,
+      magnet: 0,
+      pop: 0,
+      balance: r === stock ? 0 : 3,
+    })
+    landing.grounded = false
+    landing.y -= 1
+    landing.vy = 1500
+    landing.turns = 0.8
+    assert.equal(landing.step(dt, false), r === stock ? 'crash' : 'perfect')
   }
 })
 
-test('opening out slows a flip without unwinding it, even with full balance', () => {
-  const r = new RunPhysics(new Terrain(42), { spin: 0, wax: 0, magnet: 0, pop: 0, balance: 3 })
-  for (let i = 0; i < 200; i++) r.step(dt, false)
-  r.step(dt, true)
-  for (let i = 0; i < 70; i++) r.step(dt, true)
-  const expected = r.releaseTurns
-  while (!r.grounded && !r.over) {
-    const turns = r.turns,
-      rate = r.spinRate
-    r.step(dt, false)
-    assert.ok(r.turns >= turns && r.spinRate <= rate)
-  }
-  assert.ok(Math.abs(r.turns - expected) < 1e-6)
-  assert.ok(r.crashed && r.totalFlips === 0)
+test('a late flip still crashes and loses the unbanked grab', () => {
+  const r = launch()
+  while (r.airtimeLeft > 0.64) r.step(dt, false)
+  while (!r.over && !r.grounded) r.step(dt, true)
+  assert.ok(r.crashed && !r.totalFlips && !r.trickScore)
 })
 
 test('apex acceleration follows the same gravity in world units', () => {
@@ -167,7 +188,7 @@ test('rail defers a flip until the snow landing and allows a second takeoff', ()
     assert.equal(r.totalFlips, 0)
     assert.equal(r.pendingFlips, 1)
     assert.equal(r.coins, 0)
-    assert.equal(r.step(dt, true), 'jump')
+    assert.equal(r.step(dt, false, true), 'jump')
     if (miss) r.turns = 0.5
     while (!r.grounded && !r.over) r.step(dt, false)
     assert.equal(r.crashed, miss)
@@ -189,17 +210,17 @@ test('riding underneath a rail never snaps the board onto it', () => {
   assert.ok(!r.grinding && r.y > r.railY(r.x))
 })
 
-test('the starting kicker accepts both early and late releases without over-rotating', () => {
-  for (const seconds of [1.18, 1.3, 1.45, 1.6, 1.7]) {
-    const r = new RunPhysics(new Terrain(42))
-    for (let i = 0; i < 200; i++) r.step(dt, false)
-    for (let i = 0; i < Math.round(seconds / dt); i++) r.step(dt, true)
-    assert.ok(r.releaseReady)
-    while (!r.over && !r.grounded) r.step(dt, false)
+test('opening the body either side of level banks one flip without a second jump', () => {
+  for (const frames of [128, 138, 150, 160]) {
+    const r = launch()
+    for (let i = 0; !r.grounded && !r.over; i++) r.step(dt, i < frames)
     assert.equal(r.totalFlips, 1)
+    assert.ok(r.grabbed && r.trickScore === 145)
     assert.ok(r.boostLeft > 0 && !r.crashed)
+    assert.notEqual(r.step(dt, false), 'jump')
   }
 })
+
 test('pumping the descent and releasing in the bowl launches faster than coasting', () => {
   const r = new RunPhysics(new Terrain(42)),
     coast = new RunPhysics(new Terrain(42))
@@ -212,17 +233,86 @@ test('pumping the descent and releasing in the bowl launches faster than coastin
   assert.ok(!r.grounded && r.vy < 0 && r.pump === 0)
 })
 
-test('holding through a landed double does not start a flip on the next bump', () => {
-  const r = new RunPhysics(new Terrain(42))
-  for (let i = 0; i < 200; i++) r.step(dt, false)
-  for (let i = 0; i < 600 && !r.over && !r.totalFlips; i++) r.step(dt, true)
-  assert.equal(r.totalFlips, 2)
-  let airborne = false
-  for (let i = 0; i < 900; i++) {
-    const event = r.step(dt, true)
-    if (event === 'lift') airborne = true
-    assert.equal(r.turns, 0)
-    if (airborne && r.grounded) return
+test('a brief air tap keeps the same flight path as a held flip but earns no trick', () => {
+  const tap = launch(),
+    flip = launch()
+  for (let i = 0; !flip.grounded && !flip.over; i++) {
+    tap.step(dt, i === 36)
+    flip.step(dt, i < 139)
+    assert.equal(tap.y, flip.y)
+    assert.equal(tap.x, flip.x)
   }
-  assert.fail('expected a passive hop after the double')
+  assert.equal(flip.totalFlips, 1)
+  assert.equal(tap.totalFlips, 0)
+  assert.equal(tap.trickScore, 0)
+  assert.ok(flip.bonus > tap.bonus)
+})
+
+test('landing compresses into the snow without blocking a deliberate jump', () => {
+  for (const manual of [true, false]) {
+    const r = launch()
+    while (!r.grounded && !r.over) r.step(dt, false)
+    if (manual) assert.equal(r.step(dt, false, true), 'jump')
+    else
+      for (let i = 0; i < 35; i++) {
+        r.step(dt, false)
+        assert.ok(r.grounded)
+      }
+  }
+})
+
+test('a first jump anywhere on the approach gives enough time to land a single', () => {
+  for (const seed of [0, 1, 42, 123, 1234, -1]) {
+    for (let i = 0; i <= 275; i += 5) {
+      const r = launch(seed, i)
+      for (let j = 0; !r.grounded && !r.over; j++) r.step(dt, j < 140)
+      assert.equal(r.totalFlips, 1, 'seed ' + seed + ', frame ' + i)
+    }
+  }
+})
+
+test('a centered launch can collect the entire first coin arc before landing', () => {
+  for (const seed of [0, 1, 42, 123, 1234, -1]) {
+    const r = launch(seed)
+    const arc = r.pickups.filter((c) => c.x < 2400)
+    assert.equal(arc.length, 9)
+    let count = 0
+    while (!r.grounded && !r.over) {
+      r.step(dt, false)
+      count += r.collected.length
+    }
+    assert.equal(count, arc.length)
+  }
+})
+
+test('even the fastest spin upgrade gives at least a quarter second to react and brake', () => {
+  for (const spin of [0, 1, 2, 3]) {
+    const gear = { wax: 0, pop: 0, balance: 0, magnet: 0, spin }
+    const start = () => {
+      const r = new RunPhysics(new Terrain(42), gear)
+      for (let i = 0; i < 200; i++) r.step(dt, false)
+      r.step(dt, true)
+      return r
+    }
+    const probe = start()
+    const window: number[] = []
+    for (let i = 1; !probe.grounded; i++) {
+      probe.step(dt, true)
+      if (probe.releaseTurn === 1) window.push(i)
+    }
+    assert.ok((window.at(-1)! - window[0]) * dt >= 0.25)
+    for (const until of window) {
+      const r = start()
+      for (let i = 1; !r.grounded; i++) r.step(dt, i <= until)
+      assert.equal(r.totalFlips, 1, 'spin ' + spin + ', release tick ' + until)
+    }
+  }
+})
+
+test('continuing well past the first window can still over-rotate and lose the trick', () => {
+  const r = launch()
+  for (let i = 0; !r.grounded; i++) r.step(dt, i < 188)
+  assert.ok(r.crashed && r.turns > 1 && r.turns < 2)
+  assert.equal(r.trickScore, 0)
+  assert.equal(r.boostLeft, 0)
 })

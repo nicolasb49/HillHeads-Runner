@@ -19,13 +19,19 @@ function read<T>(name: string, fallback: T, isValid: (value: T) => boolean): T {
   }
 }
 
+function readGear(): Gear {
+  const fresh = { coins: 0, levels: { ...baseLevels }, owned: [], suit: null, board: null }
+  // The cosmetic shop stored the same wallet without a levels field.
+  // Supply only that missing field and still validate every purchase.
+  const stored = read<Gear>('.gear', fresh, (g) =>
+    validGear(g && g.levels === undefined ? { ...g, levels: fresh.levels } : g),
+  )
+  return { ...stored, levels: stored.levels ?? fresh.levels }
+}
+
 // Keep runs separate from pictures. A full photo store must not prevent a new record.
 export class Profiles {
-  readonly gear = read<Gear>(
-    '.gear',
-    { coins: 0, levels: { ...baseLevels }, owned: [], suit: null, board: null },
-    validGear,
-  )
+  readonly gear = readGear()
   get coins() {
     return this.gear.coins
   }
@@ -66,15 +72,23 @@ export class Profiles {
       ),
   )
   current = this.find(read('.selected', 'sunset', (id) => typeof id === 'string')) ?? defaults[0]
-  scores = read<Score[]>(
-    '.scores',
-    [],
-    (list) =>
-      Array.isArray(list) &&
-      list.every(
-        (s) => typeof s.rider === 'string' && [s.distance, s.speed, s.perfect].every(Number.isFinite),
-      ),
-  )
+  scores: Score[]
+  private readonly scoresKey: string
+  readonly mode: 'classic' | 'freestyle'
+  constructor(mode: Profiles['mode'] = 'freestyle') {
+    this.mode = mode
+    // Records from the live one-finger game remain with its physics and scoring.
+    this.scoresKey = mode === 'classic' ? '.scores' : '.freestyle.scores'
+    this.scores = read<Score[]>(
+      this.scoresKey,
+      [],
+      (list) =>
+        Array.isArray(list) &&
+        list.every(
+          (s) => typeof s.rider === 'string' && [s.distance, s.speed, s.perfect].every(Number.isFinite),
+        ),
+    )
+  }
   sound = read('.sound', true, (state) => typeof state === 'boolean')
   onStorageError: () => void = () => {}
 
@@ -133,6 +147,6 @@ export class Profiles {
 
   save(score: Score) {
     this.scores = [...this.scores, score].sort((a, b) => b.distance - a.distance).slice(0, 10)
-    this.write('.scores', this.scores)
+    this.write(this.scoresKey, this.scores)
   }
 }
