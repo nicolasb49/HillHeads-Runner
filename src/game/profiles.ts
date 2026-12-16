@@ -19,13 +19,19 @@ function read<T>(name: string, fallback: T, isValid: (value: T) => boolean): T {
   }
 }
 
+function readGear(): Gear {
+  const fresh = { coins: 0, levels: { ...baseLevels }, owned: [], suit: null, board: null }
+  // The cosmetic shop stored the same wallet without a levels field.
+  // Supply only that missing field and still validate every purchase.
+  const stored = read<Gear>('.gear', fresh, (g) =>
+    validGear(g && g.levels === undefined ? { ...g, levels: fresh.levels } : g),
+  )
+  return { ...stored, levels: stored.levels ?? fresh.levels }
+}
+
 // Keep runs separate from pictures. A full photo store must not prevent a new record.
 export class Profiles {
-  readonly gear = read<Gear>(
-    '.gear',
-    { coins: 0, levels: { ...baseLevels }, owned: [], suit: null, board: null },
-    validGear,
-  )
+  readonly gear = readGear()
   get coins() {
     return this.gear.coins
   }
