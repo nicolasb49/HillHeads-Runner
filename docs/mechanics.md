@@ -2,21 +2,27 @@
 
 ## Grundlage des Vergleichs
 
-Auf dem Mac war *Alto’s Adventure – The Spirit of the Mountain* installiert. Nach der Einleitung war das Fenster für die UI-Steuerung nicht mehr erreichbar. Damit fehlen direkte Messungen von Flugzeit, Beschleunigung, Kamerabewegung und Landetoleranz im Original. Alle Zahlen unten beschreiben HillHeads.
+In der laufenden Mac-Fassung von *Alto’s Adventure – The Spirit of the Mountain* war die erste Abfahrt sichtbar. Die Figur fuhr ohne aktive Beschleunigung links im Bild, mit viel freier Strecke vor sich. Der Zugriff auf das Spielfenster brach beim erneuten Start ab. Aus dieser Beobachtung lassen sich keine exakten Flugzeiten, Drehgeschwindigkeiten oder Kräfte ableiten. Alle Werte hier gelten für HillHeads.
 
 [Team Alto](https://altosadventure.com/press/spiritofthemountain/) beschreibt für die Arcade-Fassung eine endlose Fahrt, prozedurales Gelände, Ein-Tasten-Tricks, miteinander kombinierbare Aktionen und Figuren mit unterschiedlichen Fähigkeiten. Der [Spielguide von iMore](https://www.imore.com/altos-adventure-tips-tricks-and-pointers-get-you-past-triple-backflip-and-more) erklärt Sprünge, Grinds, Multiplikatoren und Temposchübe im ursprünglichen Spiel. Einzelheiten des Guides können in der Mac-Fassung abweichen.
 
 ## Die Abfahrt in HillHeads
 
-Der Takt eines Hügels bestimmt die Eingabe. In der Abfahrt baut Druck auf das Board Tempo auf. Das Loslassen in der Mulde löst den Sprung aus. Ein kurzer Tipp genügt für ein kleines Hindernis. Am Boden gibt es keinen getrennten Sprungknopf. Die Figur duckt sich auch dann, wenn du ein niedriges Tor durchfährst.
+Die Fahrt beginnt mit der Auswahl von „Abfahrt“. Beim Drücken springt das Board sofort ab. Ein kurzer Tipp reicht für einen Sprung über Holzstapel und Steine. Eine Eingabe bis zu 90 ms vor dem Aufsetzen kann den nächsten Sprung auslösen, wenn die Figur schon passend zur Landung ausgerichtet ist. Eine durchgehaltene Taste löst keinen zweiten Sprung aus.
 
-Die Hangneigung liefert Energie. Die Simulation berücksichtigt Schneereibung, Anpresskraft und quadratischen Luftwiderstand. Auf schnellen, engen Rampen kann sich die Streckbewegung beim Absprung um bis zu 240 ms verlängern. Das verhindert, dass das Board sofort an der Kante hängen bleibt. Beim Landen federn die Beine bis zu 380 ms ein. Du kannst direkt wieder abspringen. Die Physik läuft mit 120 Schritten pro Sekunde, die Kamera interpoliert dazwischen.
+Der Höhenverlust treibt das Board an. Der Hang ist weitgehend befahrbar, ohne dass jede kleine Kuppe einen Sprung auslöst. Nur an schnellen, steilen Kanten lässt der Anpressdruck so weit nach, dass die Figur von selbst abhebt. Beim aktiven Sprung bestimmen Tempo, Neigung und die Form der nächsten Kante den Absprungwinkel. An einer steilen Wand lenkt die Figur einen Teil ihres Schwungs nach oben. Die Physik läuft in 120 Schritten pro Sekunde.
+
+Für zusätzlichen Schwung hältst du den Doppelpfeil, ↓ oder die rechte Maustaste bergab und lässt in der Mulde los. Dieselbe Eingabe duckt die Figur unter einem Tor. Im Flug erhöht sie die Fallbeschleunigung auf das 1,85-Fache.
 
 ### Tricks
 
-Eine Eingabe in der Luft startet einen Salto. Die Figur zieht die Beine an, dreht in der Mitte schneller und öffnet sich vor der Landung. Beim Standardboard dauert das 1,16 Sekunden. Weiterhalten fügt einen Indy Grab hinzu. Ein zusätzlicher Tipp im letzten Viertel der Drehung merkt einen weiteren Salto vor. Damit entscheidest du bewusst, ob du das Risiko eingehen willst. Mit dem Drehupgrade steigt die Drehgeschwindigkeit um 15 Prozent pro Stufe.
+Während der ersten 145 ms nach dem Absprung kannst du die Taste für einen einfachen Sprung loslassen. Hältst du sie weiter gedrückt, zieht die Figur die Beine an und dreht schneller, wenn sie kopfüber ist. Bleibt die Taste gedrückt, greift sie ans Board und dreht nach dem ersten Salto weiter.
 
-Der goldene Hinweis für einen Salto folgt einer vorausberechneten Flugbahn bis zum Kontakt mit Schnee, Seil oder einem Hindernis. Der Hinweis gilt für die aktuelle Flugbahn. Drückst du beim Fliegen ↓, steigt die Fallbeschleunigung auf das 1,85-Fache und die Vorhersage ändert sich. Eine unvollständige Drehung außerhalb der Toleranz von rund 56° beendet den Lauf. Jede Balance-Stufe erweitert die Toleranz um 9°.
+Lässt du los, öffnet sich die Figur und bremst die Rotation. Ein erneuter Druck setzt sie fort. Nur ein annähernd ausgerichtetes Board stabilisiert sich selbst. Beim Aufsetzen beträgt der Spielraum rund 56° in beide Richtungen. Jede Stufe Balance erhöht ihn um 9°. Eine verfehlte Drehung beendet die Abfahrt auch dann, wenn noch Zeit übrig ist.
+
+Ein [Lichtbogen am Board](release.png) und ein hoher Ton markieren den Moment zum Loslassen. Das Spiel prüft, ob der aktuelle Winkel und die bis zum Stillstand erwartete Restdrehung in den Landebereich passen. Der Hinweis gilt für die laufende Drehung. Ob Zeit für eine weitere bleibt, hängt von Flugbahn, Hindernissen und Seilen ab.
+
+Das Drehupgrade erhöht die Drehgeschwindigkeit um 15 Prozent pro Stufe. Die Figur öffnet sich auch schneller und drosselt die Rotation stärker, wenn die Füße unter den Körper kommen. Beim ersten Testsprung liegt das Zeitfenster ohne Upgrades bei rund 0,32 Sekunden und mit maximalem Drehupgrade ohne zusätzliche Balance bei rund 0,26 Sekunden.
 
 Ein Salto zählt 100 Punkte. Ein Indy Grab bringt einmal pro Trickkette 45 Punkte. Ein aktiv genutztes Seil zählt 50 Punkte plus vier pro vollem Grind-Meter. Die Summe wird mit der Anzahl der Saltos und aktiven Seile multipliziert. Ein Doppelsalto mit Grab ergibt 490 Punkte. Landest du auf einem Seil, bleibt die Kette bis zum nächsten Schneekontakt offen. Bei einem Sturz verfällt die offene Kette.
 
@@ -28,6 +34,12 @@ Die Lawine zeigt die letzten zwölf Sekunden an. Alle 200 Meter beginnt ein ande
 
 ### Reproduzierbare Testfahrt
 
-Starte im Entwicklungsserver mit `/?seed=42`. Wähle „Abfahrt“, halte die erste Abfahrt ungefähr 1,25 Sekunden und lass los. Drücke nach rund 0,1 Sekunden Flugzeit für eine halbe Sekunde, um den ersten Salto mit Grab zu machen. Tippe ungefähr 1,2 Sekunden nach Beginn des ersten Saltos noch einmal. Das Board landet nach zwei Drehungen. Ein erster Salto erst 0,6 Sekunden vor Bodenkontakt führt dagegen zum Sturz.
+Öffne im Entwicklungsserver `/?seed=42` mit der Grundausrüstung. Die Zeiten beginnen mit der Auswahl von „Abfahrt“.
 
-Die automatisierten Tests prüfen das gesamte angezeigte Absprungfenster der ersten Mulde auf sechs Strecken, die Münzlinie, verfehlte Drehungen, Seilenden, Tore, Schanzen und das Verhalten bei Abbrüchen. Die zusätzliche Streckenauswahl über die URL steht nur im Entwicklungsmodus zur Verfügung.
+| Start des Sprungs | Gedrückt halten | Ergebnis |
+| --- | --- | --- |
+| 1,66 s | 1,135 s | Ein Salto mit Grab, 145 Punkte und alle neun Münzen des ersten Bogens |
+| 1,35 s | 2,15 s | Zwei Saltos mit Grab und 490 Punkte |
+| 1,60 s | 0,71 s | Drehung auf halber Strecke abgebrochen, Sturz bei der Landung |
+
+Die Tests prüfen unter anderem das Loslassen in jedem Simulationsschritt des ersten angezeigten Fensters für alle Drehstufen, eine Korrektur mitten im Sprung, Überdrehen, Landungen auf Wimpelseilen und komplette Fahrten bis zum Ablauf der Zeit. Die Streckenauswahl über die URL steht nur im Entwicklungsmodus zur Verfügung.

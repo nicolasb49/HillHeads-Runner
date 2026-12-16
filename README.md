@@ -19,13 +19,13 @@ pnpm dev
 
 ## Erste Abfahrt
 
-1. Wähle **Abfahrt**. Erst wenn du auf der Piste gedrückt hältst, startet die Uhr. Touch, linke Maustaste und Leertaste funktionieren gleich.
-2. **Halte bergab gedrückt.** Lass los, wenn in der Mulde die goldenen Pfeile aufleuchten. Triffst du den richtigen Moment, führt der erste Sprung durch einen Bogen aus neun Münzen.
-3. **Tippe in der Luft einmal pro Salto.** Halte beim Salto weiter gedrückt, um nach dem Board zu greifen. Für einen zweiten Salto tippst du erneut. Achte auf den goldenen Hinweis zur verbleibenden Flugzeit.
-4. **Wähle deine Linie.** Ein kurzer Tipp am Boden springt über Felsen und Holzstapel. Ducke dich unter Toren. Eis beschleunigt dich, Schanzen lassen dich abheben und Glocken bringen fünf Münzen. Mit dem Doppelpfeil, ↓ oder der rechten Maustaste sinkst du im Flug schneller. Das verkürzt auch die Zeit für deinen Trick.
-5. **Lande von oben auf einem Wimpelseil.** Spring erneut ab oder fahre bis ans Ende. Erst die Schneelandung sichert die Trickpunkte und die Münzprämie für Saltos.
+1. Wähle **Abfahrt**. Das Board fährt sofort los. Tippe auf die Piste, klicke mit der linken Maustaste oder drücke die Leertaste, um zu springen.
+2. **Halte für einen Salto gedrückt.** Die Figur zieht die Beine an und greift ans Board. Lass los, sobald der Bogen um die Figur gold aufleuchtet. Ein heller Ton markiert das gleiche Zeitfenster.
+3. **Entscheide in der Luft.** Weiterhalten führt direkt in die nächste Drehung. Zu früh losgelassen? Drücke erneut, solange die Höhe für eine Korrektur reicht. Bei einer verdrehten Landung stürzt du.
+4. **Nutze die Mulden.** Halte bergab zusätzlich den Doppelpfeil, ↓ oder die rechte Maustaste und lass am Fuß des Hangs los. Mit dieser Taste duckst du dich auch unter Toren. Im Flug verkürzt sie die Flugzeit.
+5. **Wähle deine Linie.** Überspringe Felsen und Holzstapel. Eis beschleunigt dich, Schanzen lassen dich abheben und Glocken bringen fünf Münzen. Lande auf einem Wimpelseil und spring wieder ab. Die Schneelandung sichert die Trickpunkte und die Münzprämie für Saltos.
 
-![Doppelsalto mit Indy Grab und Zeitgewinn](docs/landing.png)
+![Backflip mit Indy Grab und Zeitgewinn](docs/landing.png)
 
 **Strecke und Zeitdruck** · Alle 200 Meter beginnt ein anderes Gebiet. Auf Alpenglühen folgen Eisfjord, Polarlicht und Goldgrat. Unter zwölf Sekunden Restzeit kommt die Lawine näher. Ein Zeitbonus verschafft dir wieder Abstand.
 
