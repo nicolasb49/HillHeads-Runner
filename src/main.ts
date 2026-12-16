@@ -139,8 +139,13 @@ const scene = new HillScene({
           : p.hills >= 2
             ? p.hills + ' Hügel'
             : 'Perfekt')
-    const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
-    message(feedback, crash ? 'Sturz' : trick + chain + '  +' + p.bonus.toFixed(1).replace('.', ',') + ' s')
+    feedback.replaceChildren(crash ? 'Sturz' : trick)
+    if (!crash) {
+      const reward = document.createElement('span')
+      const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
+      reward.textContent = '+' + Number(p.bonus.toFixed(1)).toLocaleString('de-DE') + ' s' + chain
+      feedback.append(reward)
+    }
     feedback.getAnimations().forEach((a) => a.cancel())
     feedback.animate(
       [
@@ -149,7 +154,7 @@ const scene = new HillScene({
         { opacity: 1, translate: '0 -3px', scale: 1, offset: 0.7 },
         { opacity: 0, translate: '0 -18px', scale: 1 },
       ],
-      { duration: 1060, easing: 'ease-out', fill: 'forwards' },
+      { duration: 1280, easing: 'ease-out', fill: 'forwards' },
     )
   },
   finish(p, speed) {

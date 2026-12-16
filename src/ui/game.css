@@ -70,6 +70,7 @@ kbd{font:inherit;border:1px solid #fff7;border-radius:4px;padding:.18em .65em}
 #advice svg{color:#ffdbad}
 #advice:empty,#feedback:empty{display:none}
 #feedback{top:15%;font-size:clamp(20px,3.4vmin,34px);font-weight:750;letter-spacing:-.02em;text-shadow:0 2px 12px #291947b0}
+#feedback span{display:table;margin:.35em auto 0;padding:.22em .92em;border-radius:20px;font-weight:700;font-size:.62em;letter-spacing:0;background:#163246c9;color:#a6ffe4;text-shadow:none}
 #toast{white-space:normal;z-index:20;width:min(92vw,480px);border-radius:12px}
 @media (pointer:coarse),(max-width:660px){.instructions .desktop{display:none}.instructions .mobile{display:block}}
 @media(max-aspect-ratio:96/100){

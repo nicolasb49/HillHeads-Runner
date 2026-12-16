@@ -1,6 +1,6 @@
 import { FALL, PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
 import { drawRider } from './rider'
-import { type Ctx, line, oval, polygon, random } from './shapes'
+import { type Ctx, line, oval, polygon, random, sparkle } from './shapes'
 import type { Outfit } from './menu'
 import { type Light, mix } from './light'
 import { avalanche, serac } from './weather'
@@ -87,6 +87,34 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
   c.restore()
 }
 
+type Burst = { x: number; y: number; angle: number; age: number; flips: number }
+const burstLife = 0.56
+
+// The rings stay on the contact patch while the board accelerates away.
+function touchdown(c: Ctx, burst: Burst) {
+  const u = burst.age / burstLife
+  const rand = random(121)
+  c.save()
+  c.translate(burst.x, burst.y)
+  c.rotate(burst.angle)
+  c.globalAlpha = (1 - u) ** 1.5
+  c.strokeStyle = '#fff9ce'
+  c.lineWidth = 4
+  for (const size of [1, 0.68]) {
+    const radius = size * (30 + 146 * (1 - (1 - u) ** 3))
+    c.beginPath()
+    c.ellipse(0, 0, radius, radius * 0.16, 0, 0, Math.PI * 2)
+    c.stroke()
+  }
+  for (let i = 0; i < 10 + burst.flips * 10; i++) {
+    const vx = (rand() - 0.34) * 360
+    const vy = (0.32 + rand()) * (burst.flips ? 240 : 135)
+    const size = (3 + rand() * 8) * (1 - u)
+    sparkle(c, vx * u, -vy * u + 100 * u * u, size, i % 3 ? '#fff' : '#ffe076')
+  }
+  c.restore()
+}
+
 export class TrackingView {
   readonly camera: RideCamera
   private crouch = 0
@@ -94,6 +122,7 @@ export class TrackingView {
   private trail: Particle[] = []
   private emission = 0
   private impact = 0
+  private burst?: Burst
 
   constructor(run?: RunPhysics) {
     this.camera = new RideCamera(run)
@@ -102,7 +131,7 @@ export class TrackingView {
   private puff(p: RunPhysics, count: number, burst = false) {
     for (let i = 0; i < count; i++) {
       const offset = burst ? Math.random() * 45 - 22 : -22 - Math.random() * 18
-      const x = this.camera.x + offset
+      const x = (burst ? p.x : this.camera.x) + offset
       this.trail.push({
         x,
         y: p.terrain.sample(x).y - 2,
@@ -118,7 +147,8 @@ export class TrackingView {
     if (event === 'touch' || event === 'grind' || p.y < p.terrain.sample(p.x).y - 10) return
     const leaving = event === 'jump' || event === 'lift'
     this.puff(p, leaving ? 16 : 34, true)
-    if (!leaving) this.impact = event === 'perfect' ? 0.4 : 0.85
+    if (!leaving) this.impact = event === 'perfect' ? 0.66 : 0.85
+    if (event === 'perfect') this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips, age: 0 }
   }
 
   update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
@@ -131,6 +161,10 @@ export class TrackingView {
     )
     this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
     this.impact *= Math.exp(-8 * dt)
+    if (this.burst) {
+      this.burst.age += dt
+      if (this.burst.age >= burstLife) this.burst = undefined
+    }
     if (p.grounded && !p.grinding) {
       this.emission += dt * p.speed * (held ? 0.19 : 0.12)
       this.puff(p, Math.floor(this.emission))
@@ -206,15 +240,27 @@ export class TrackingView {
       oval(c, light.rim, f.x, f.y, f.r * 1.4, f.r)
     }
     c.globalAlpha = 1
+    if (this.burst) touchdown(c, this.burst)
     if (p.boostLeft > 0) {
+      c.save()
+      c.translate(x, y)
+      c.rotate(angle)
+      const length = Math.min(290, p.speed * 0.27)
       c.globalAlpha = Math.min(1, p.boostLeft * 3)
-      for (let j = 0; j < 3; j++) {
-        const d = 42 + j * 14
-        const length = 65 + Math.min(p.speed / 10, 115) + 22 * Math.sin(t * 9 + j)
-        const tail = Math.min(p.terrain.sample(x - length).y - 8, y - d - length * Math.sin(angle))
-        line(c, '#fff5c3aa', 2.4, x - 21, y - d, x - length, tail)
+      const glow = c.createLinearGradient(-length, 0, 0, 0)
+      glow.addColorStop(0, '#ffb74700')
+      glow.addColorStop(1, '#fff6b8eb')
+      c.fillStyle = glow
+      for (let j = 0; j < 4; j++) {
+        const d = -4 - j * 9
+        const reach = length * (1 - j * 0.15 + 0.12 * Math.sin(t * 9 + j))
+        c.beginPath()
+        c.moveTo(-14, d + 4)
+        c.quadraticCurveTo(-reach * 0.5, d, -reach, d - 12 - j * 6)
+        c.quadraticCurveTo(-reach * 0.5, d - 9, -14, d - 4)
+        c.fill()
       }
-      c.globalAlpha = 1
+      c.restore()
     }
     c.translate(x, y - 1)
     c.rotate(angle)

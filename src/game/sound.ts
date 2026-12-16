@@ -90,6 +90,10 @@ export class GameSound {
     if (event === 'click') return note(720, 0, 0.1, 0.07, 530)
     if (event === 'jump') return note(253, 0, 0.25, 0.06, 800)
     if (event === 'land') return note(144, 0, 0.18, 0.13, 53)
+    if (event === 'perfect') {
+      note(176, 0, 0.24, 0.14, 56)
+      note(330, 0.025, 0.5, 0.064, 329.63)
+    }
     const interval = event === 'over' ? 0.16 : event === 'perfect' ? 0.055 : 0.085
     melodies[event].forEach((hz, i, sequence) => {
       const duration = i === sequence.length - 1 ? 0.68 : 0.33
