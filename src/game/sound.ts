@@ -1,5 +1,6 @@
 type Cue =
   | 'turn'
+  | 'release'
   | 'bell'
   | 'pass'
   | 'bump'
@@ -126,6 +127,10 @@ export class GameSound {
     }
     if (event === 'pass') return note(660, 0, 0.26, 0.048, 988)
     if (event === 'bump') return note(122, 0, 0.32, 0.14, 35)
+    if (event === 'release') {
+      note(1174.66, 0, 0.35, 0.043)
+      return note(1760, 0.028, 0.42, 0.018)
+    }
     if (event === 'turn') return note(165, 0, 0.32, 0.045, 494)
     if (event === 'coin') {
       const scale = [784, 880, 988, 1175, 1319, 1568]

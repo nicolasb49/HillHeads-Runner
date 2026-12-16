@@ -90,20 +90,18 @@ const scene = new HillScene({
     clock.classList.toggle('urgent', p.timeLeft <= 5)
     message(byId('region'), regions[regionIndex(p.distance)])
     pumpButton.style.setProperty('--charge', p.pump * 360 + 'deg')
-    const ring = byId('rotation')
-    ring.hidden = !p.rotating
-    ring.style.setProperty('--turn', (p.turns % 1) * 360 + 'deg')
-    message(ring.firstElementChild as HTMLElement, Math.ceil(p.turns) + '×')
-    const next = p.course.items.find((o) => o.x > p.x && o.x - p.x < Math.max(340, p.vx * 1.1))
+    const next = p.course.items.find((o) => o.x > p.x && o.x - p.x < Math.max(340, p.vx * 1.15))
     const blocked = next?.kind === 'stone' || next?.kind === 'logs'
-    hud.classList.toggle('dark', p.distance % 800 > 205 && p.distance % 800 < 585)
+    hud.classList.toggle('dark', p.distance % 800 > 182 && p.distance % 800 < 578)
     byId('guide').classList.toggle('go', p.sweetSpot || !!p.releaseTurn)
     let hint = ''
     if (p.grinding) hint = 'Grind · ' + Math.floor(p.grindMeters) + ' m'
-    else if (p.rotating && scene.held && p.releaseTurn) hint = 'Loslassen'
+    else if (p.releaseTurn && !p.totalFlips) hint = 'Jetzt loslassen'
     else if (p.grounded && p.sweetSpot) hint = 'Loslassen'
-    else if (p.grounded && blocked && !p.boostLeft && p.distance < 90) hint = 'Zum Springen tippen'
-    else if (p.grounded && p.distance < 20) hint = 'Tippen zum Springen · Halten für Salto'
+    else if (p.grounded && next?.kind === 'gate' && !p.boostLeft && !scene.pumping) hint = 'Mit ↓ ducken'
+    else if (p.grounded && blocked && !p.boostLeft && p.distance < 90) hint = 'Tippen zum Springen'
+    else if (p.grounded && p.distance < 23 && !scene.pumping) hint = 'Tippen zum Springen · Halten für Salto'
+    else if (p.rotating && !p.totalFlips && p.turns < 0.8) hint = 'Bei Gold loslassen'
     byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
@@ -146,13 +144,19 @@ const scene = new HillScene({
       (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
     if (!crash) {
-      byId('seconds').parentElement!.animate([{ backgroundColor: '#287760da', scale: 1.09 }, { scale: 1 }], {
+      byId('seconds').animate([{ color: '#fcbe43', scale: 1.22 }, { scale: 1 }], {
         duration: 580,
         easing: 'ease-out',
       })
       const reward = document.createElement('span')
-      const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
-      reward.textContent = '+' + Number(p.bonus.toFixed(1)).toLocaleString('de-DE') + ' s' + chain
+      const bonus = Number(p.bonus.toFixed(1))
+      reward.textContent = [
+        p.landedScore ? p.landedScore + ' Punkte' : '',
+        bonus ? '+' + bonus.toLocaleString('de-DE') + ' s' : 'Tempo +',
+        p.combo > 1 ? 'Serie ' + p.combo : '',
+      ]
+        .filter(Boolean)
+        .join('  ·  ')
       feedback.append(reward)
     }
     feedback.getAnimations().forEach((a) => a.cancel())
@@ -183,7 +187,7 @@ const scene = new HillScene({
       record,
       p.coins,
       p.totalFlips,
-      p.crashed,
+      p.crashed ? p.turns : 0,
       p.trickScore,
       p.bestTrick,
       p.passed,

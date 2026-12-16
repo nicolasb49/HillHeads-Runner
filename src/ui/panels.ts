@@ -157,9 +157,9 @@ export class Panels {
       `
       <p class="intro">Du startest mit 50 Sekunden. Tricks bringen Zeit und Tempo.</p>
       <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Bergab halten</h3>Halte die Piste, die Maustaste oder die Leertaste gedrückt. Lass in der Mulde los. Kurzes Antippen springt über Felsen und Holzstapel.</div></li>
-        <li>${icon('star')}<div><h3>In der Luft tippen</h3>Ein Tipp pro Salto. Halten fügt einen Indy Grab hinzu. Der goldene Hinweis zeigt, wann noch eine Drehung passt. Kommst du verdreht auf, endet die Fahrt.</div></li>
-        <li>${icon('uphill')}<div><h3>Deine Linie wählen</h3>Halte unter Toren gedrückt. Triff Glocken für fünf Münzen, nutze Eis und Schanzen oder lande auf einem Wimpelseil. Mit ↓ sinkst du schneller.</div></li>
+        <li>${icon('downhill')}<div><h3>Tippen zum Springen</h3>Du fährst von allein los. Tippe auf die Piste, klicke oder drücke die Leertaste. An einer Kuppe fliegst du besonders weit.</div></li>
+        <li>${icon('star')}<div><h3>Halten für einen Salto</h3>Halte nach dem Absprung weiter gedrückt. Lass los, wenn der Bogen am Board gold aufleuchtet. Für einen zweiten Salto hältst du länger. Landest du verdreht, stürzt du.</div></li>
+        <li>${icon('uphill')}<div><h3>Schwung holen</h3>Halte ↓, den Doppelpfeil oder die rechte Maustaste bergab und lass in der Mulde los. Damit duckst du dich auch unter Toren und sinkst im Flug schneller. Wimpelseile verlängern deine Kombo.</div></li>
         <li>${icon('clock')}<div><h3>Der Lawine entkommen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Mit Schub kannst du Hindernisse durchbrechen. Unter zwölf Sekunden holt die Lawine auf.</div></li>
       </ol>
       ${button('start', 'Spielen', 'play', 'primary')}`,
@@ -317,19 +317,26 @@ export class Panels {
     record: boolean,
     coins: number,
     flips: number,
-    crashed: boolean,
+    failedTurns: number,
     score: number,
     best: number,
     passed: number,
     hits: number,
   ) {
+    const crashed = failedTurns > 0
+    const hint =
+      failedTurns % 1 < 0.5
+        ? failedTurns < 1
+          ? 'Für einen kleinen Sprung reicht ein kurzer Tipp.'
+          : 'Du hast zu weit gedreht. Lass beim goldenen Bogen los.'
+        : 'Das Board war noch nicht unten. Starte die Drehung früher oder halte etwas länger.'
     this.show(
       crashed ? 'Salto misslungen' : record ? 'Neuer Rekord' : 'Von der Lawine eingeholt',
       `
-      ${crashed ? `<p>${record ? 'Neuer Rekord · ' : ''}Starte den Salto, solange der goldene Hinweis sichtbar ist.</p>` : ''}
+      ${crashed ? `<p>${record ? 'Neuer Rekord · ' : ''}${hint}</p>` : ''}
       <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
-      <p>${passed} Hindernisse gemeistert · ${hits} Treffer</p>
-      <p class="loot">+${coins} Münzen · ${flips} ${flips === 1 ? 'Backflip' : 'Backflips'}</p>
+      <p>${passed} ${passed === 1 ? 'Hindernis' : 'Hindernisse'} gemeistert · ${hits} Treffer</p>
+      <p class="loot">+${coins} ${coins === 1 ? 'Münze' : 'Münzen'} · ${flips} ${flips === 1 ? 'Backflip' : 'Backflips'}</p>
       ${score ? `<p>${format.format(score)} Trickpunkte · Beste Kombo ${format.format(best)}</p>` : ''}
       <div class="summary"><div><strong>${s.speed} km/h</strong>Höchsttempo</div><div><strong>${s.perfect}</strong>${s.perfect === 1 ? 'Perfekte Landung' : 'Perfekte Landungen'}</div></div>
       ${button('start', 'Nochmal', 'again', 'primary')}

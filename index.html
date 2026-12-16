@@ -59,7 +59,7 @@
       </section>
       <section id="hud" hidden aria-label="Rundenstatistik">
         <div class="top">
-          <div class="metrics badge">
+          <div class="metrics">
             <div><strong id="distance">0 m</strong><span id="speed">0 km/h</span></div>
             <span class="landings"
               ><span data-icon="star"></span><b id="perfect">0</b><i class="gold"></i
@@ -82,7 +82,11 @@
             title="Pause (Esc)"
           ></button>
         </div>
-        <button id="pump" aria-label="Tiefer fliegen" title="Im Flug schneller sinken (↓)">
+        <button
+          id="pump"
+          aria-label="Ducken und Schwung holen"
+          title="Ducken, Schwung holen oder schneller sinken (↓)"
+        >
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -95,7 +99,6 @@
           </svg>
         </button>
         <div id="guide">
-          <div id="rotation" hidden aria-hidden="true"><span></span></div>
           <div id="advice"></div>
         </div>
         <div id="feedback"></div>

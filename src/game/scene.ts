@@ -167,10 +167,12 @@ export class HillScene extends Phaser.Scene {
     while (this.elapsed >= STEP && !p.over) {
       this.view.camera.beforeStep(p)
       const wasTurning = p.rotating
+      const previousWindow = p.releaseTurn
       const event = p.step(STEP, this.held, this.pressed, this.pumping)
       for (const coin of p.collected) this.view.coin(coin.x, coin.y)
       if (p.collected.length) this.audioFx.cue('coin')
       if (!wasTurning && p.rotating) this.audioFx.cue('turn')
+      if (p.releaseTurn && !previousWindow) this.audioFx.cue('release')
       this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
@@ -188,6 +190,6 @@ export class HillScene extends Phaser.Scene {
     if (p.over) {
       this.freeze()
       this.hooks.finish(p, this.maxSpeed)
-    } else this.audioFx.ride(Math.min(1, p.speed / 1_600), p.grounded, this.held, p.avalanche)
+    } else this.audioFx.ride(Math.min(1, p.speed / 1_600), p.grounded, this.pumping, p.avalanche)
   }
 }

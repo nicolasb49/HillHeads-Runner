@@ -89,6 +89,7 @@ export class RunPhysics {
   pendingFlips = 0
   grindMeters = 0
   trickScore = 0
+  landedScore = 0
   bestTrick = 0
   get pendingScore() {
     const count = this.pendingFlips + this.grinds
@@ -486,8 +487,9 @@ export class RunPhysics {
 
     this.pendingFlips += rotations
     rotations = this.pendingFlips
-    this.trickScore += this.pendingScore
-    this.bestTrick = Math.max(this.bestTrick, this.pendingScore)
+    this.landedScore = this.pendingScore
+    this.trickScore += this.landedScore
+    this.bestTrick = Math.max(this.bestTrick, this.landedScore)
     this.grindMeters = 0
     this.landedGrinds = this.grinds
     this.grinds = this.pendingFlips = 0
