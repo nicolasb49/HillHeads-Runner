@@ -211,3 +211,18 @@ test('pumping the descent and releasing in the bowl launches faster than coastin
   for (let i = 0; i < 44 && r.grounded; i++) r.step(dt, false)
   assert.ok(!r.grounded && r.vy < 0 && r.pump === 0)
 })
+
+test('holding through a landed double does not start a flip on the next bump', () => {
+  const r = new RunPhysics(new Terrain(42))
+  for (let i = 0; i < 200; i++) r.step(dt, false)
+  for (let i = 0; i < 600 && !r.over && !r.totalFlips; i++) r.step(dt, true)
+  assert.equal(r.totalFlips, 2)
+  let airborne = false
+  for (let i = 0; i < 900; i++) {
+    const event = r.step(dt, true)
+    if (event === 'lift') airborne = true
+    assert.equal(r.turns, 0)
+    if (airborne && r.grounded) return
+  }
+  assert.fail('expected a passive hop after the double')
+})

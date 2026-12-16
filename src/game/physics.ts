@@ -45,6 +45,7 @@ export class RunPhysics {
   totalFlips = 0
   private manual = false
   private wasHeld = false
+  private waitForRelease = false
   private climbing = false
   perfect = 0
   combo = 0
@@ -110,7 +111,7 @@ export class RunPhysics {
     return Math.max(0, 1 - this.timeLeft / 12)
   }
   get zoomSpeed() {
-    return Math.min(1, Math.max(0, (this.speed - 430) / 850))
+    return Math.min(1, Math.max(0, (this.speed - 430) / 730))
   }
   get over() {
     return this.crashed || this.timeLeft <= 0
@@ -126,6 +127,7 @@ export class RunPhysics {
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
     this.wasHeld = held
+    if (!held || pressed) this.waitForRelease = false
     this.pressTime = held ? (pressed ? dt : this.pressTime + dt) : 0
     this.boostLeft = Math.max(0, this.boostLeft - dt)
     if (this.loading && !pump && this.pump > 0.22 && this.grounded) this.spring = 0.36
@@ -231,7 +233,7 @@ export class RunPhysics {
   private rotate(dt: number, held: boolean) {
     // Give each completed turn a short stable beat, even with faster gear.
     this.rotationPause = Math.max(0, this.rotationPause - dt)
-    const spinning = held && this.pressTime > TAP_WINDOW
+    const spinning = held && !this.waitForRelease && this.pressTime > TAP_WINDOW
     if (spinning) this.settle = undefined
     else if (this.settle === undefined && this.releaseReady) this.settle = Math.round(this.releaseTurns)
     if (this.settle !== undefined) {
@@ -277,6 +279,8 @@ export class RunPhysics {
     const error = Math.abs(this.angle - Math.atan(slope))
     this.y = catchRail ? this.railY(this.x) : ground.y
     this.grounded = true
+    // A held double must not start another flip on the next passive hop.
+    this.waitForRelease = this.wasHeld
 
     let rotations = Math.round(this.turns)
     const miss = Math.abs(this.turns - rotations)
