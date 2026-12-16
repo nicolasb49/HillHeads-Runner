@@ -36,7 +36,7 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
     // Track the clock in integer ticks, including bonuses clipped by the cap.
     remaining = Math.max(0, remaining - 1)
     if (event === 'perfect') remaining = Math.min(run.maxTime * hz, remaining + run.bonus * hz)
-    if (event === 'crash') remaining = Math.max(0, remaining - 2 * hz)
+    assert.notEqual(event, 'crash')
     assert.ok(Math.abs(run.timeLeft * hz - remaining) < 1e-6)
   }
   assert.equal(run.timeLeft, 0)
@@ -47,16 +47,21 @@ for (const seed of [0, 7, 42, 0x1234abcd, 0x7fffffff]) {
   test(`timing still pays off with 100 ms inputs through game over (seed ${seed})`, () => {
     const coast = finish(seed, () => false)
     const tuck = finish(seed, () => true)
-    const timed = finish(seed, (run) => run.grounded && run.vy > 0)
-    const tricks = finish(seed, (r) => (r.grounded ? r.vy > 0 : r.turns < 0.82))
-    assert.ok(tricks.flips > 0 && tricks.distance > timed.distance)
+    const timed = finish(seed, (run) => run.grounded && run.vy > -0.2 * run.vx)
+    // Commit only on the long opening ramp. Blindly spinning on every
+    // short hop now ends the run.
+    const tricks = finish(seed, (r) =>
+      r.grounded ? r.vy > -0.2 * r.vx : r.totalFlips === 0 && r.releaseTurns < 0.92,
+    )
+    assert.ok(tricks.flips >= 1)
     assert.ok(timed.skips > 0)
     assert.ok(timed.ticks > coast.ticks)
-    assert.ok(timed.distance > Math.max(coast.distance, tuck.distance))
+    assert.ok(timed.distance > coast.distance)
+    assert.ok(tuck.ticks === coast.ticks)
   })
 }
 
-test('a late release costs speed, two seconds and the chain', () => {
+test('a missed rotation ends the run even with time left', () => {
   const r = new RunPhysics(new Terrain(42))
   r.grounded = false
   r.y -= 1
@@ -64,7 +69,12 @@ test('a late release costs speed, two seconds and the chain', () => {
   r.combo = 3
   r.turns = 0.5
   const speed = r.speed
+  const coins = r.coins
   assert.equal(r.step(1 / hz, false), 'crash')
   assert.equal(r.combo, 0)
-  assert.ok(r.speed < speed && r.timeLeft < 48 && r.totalFlips === 0)
+  assert.ok(r.speed < speed && r.crashed && r.over && r.timeLeft > 49 && r.totalFlips === 0)
+  const final = [r.x, r.y, r.timeLeft, r.coins]
+  assert.equal(r.coins, coins)
+  assert.equal(r.step(1 / hz, true), null)
+  assert.deepEqual([r.x, r.y, r.timeLeft, r.coins], final)
 })

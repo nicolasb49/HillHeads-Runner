@@ -77,16 +77,23 @@ const scene = new HillScene({
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
     byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
-    const hint =
-      !p.grounded && p.turns >= 0.82
-        ? Math.floor(p.turns + 0.18) + '× Backflip'
-        : !p.grounded && p.distance < 90
-          ? 'Für Salto erneut halten'
-          : p.distance > 90 || !p.grounded
-            ? ''
-            : p.terrain.sample(p.x + 24).reliefSlope < 0
-              ? 'Loslassen zum Springen'
-              : 'Bergab gedrückt halten'
+    const release = Math.round(p.releaseTurns)
+    const ready = release > 0 && Math.abs(release - p.releaseTurns) < 0.1
+    const hint = !p.grounded
+      ? ready
+        ? scene.held
+          ? 'Jetzt loslassen'
+          : release + '× Backflip'
+        : p.turns > 0.15
+          ? 'Weiterdrehen'
+          : p.distance < 90 && p.y + 55 < p.terrain.sample(p.x).y
+            ? 'Für Salto erneut halten'
+            : ''
+      : p.distance > 90
+        ? ''
+        : p.terrain.sample(p.x + 32).slope < -0.07
+          ? 'Loslassen zum Springen'
+          : 'Bergab gedrückt halten'
     if (hint !== tip) {
       tip = hint
       advice.innerHTML =
@@ -100,10 +107,7 @@ const scene = new HillScene({
         ? p.hills + ' Hügel'
         : 'Perfekt'
     const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
-    message(
-      feedback,
-      crash ? 'Sturz −2 s' : trick + chain + '  +' + p.bonus.toFixed(1).replace('.', ',') + ' s',
-    )
+    message(feedback, crash ? 'Sturz' : trick + chain + '  +' + p.bonus.toFixed(1).replace('.', ',') + ' s')
     feedback.getAnimations().forEach((a) => a.cancel())
     feedback.animate(
       [
@@ -124,10 +128,10 @@ const scene = new HillScene({
       perfect: p.perfect,
     }
     const record = result.distance > profiles.best
-    scene.audioFx.cue(record ? 'record' : 'over')
+    scene.audioFx.cue(record && !p.crashed ? 'record' : 'over')
     profiles.save(result)
     message(byId('best'), meters(profiles.best))
-    panels.result(result, record, p.coins, p.totalFlips)
+    panels.result(result, record, p.coins, p.totalFlips, p.crashed)
   },
 })
 
@@ -289,6 +293,8 @@ if (import.meta.env.DEV) {
           vy: p.vy,
           grounded: p.grounded,
           turns: p.turns,
+          crashed: p.crashed,
+          spinRate: p.spinRate,
           charge: p.charge,
           flips: p.totalFlips,
           combo: p.combo,

@@ -7,20 +7,15 @@ export { FALL, Terrain }
 export const PX_PER_METER = 40
 export const kmh = (speed: number) => Math.round((speed / PX_PER_METER) * 3.6)
 
-const GRAVITY = 1_450
-// A floatier arc gives long jumps the time they need to carry over a hill.
-const AIR_GRAVITY = 1_150
-const TUCK_GRAVITY = 800
-const MIN_SPEED = 260
-const START_SPEED = 420
-/** Only a numerical safety net. Air resistance sets the speed in practice. */
-export const MAX_SPEED = 2_400
-const DRAG = 0.0006
-const TUCK_DRAG = 0.0004
-const AIR_DRAG = 0.000095
-// Extra force pinning the board to a crest before the rider takes off.
-const GRIP = 900
-const TUCK_GRIP = 2_600
+const GRAVITY = 9.81 * PX_PER_METER
+// Forward crawl only prevents a stall on the steepest generated kickers.
+const MIN_SPEED = 120
+const START_SPEED = 440
+export const MAX_SPEED = 2400
+const DRAG = 0.00019
+const TUCK_DRAG = 0.000092
+const AIR_DRAG = 0.000085
+const SNOW_FRICTION = 0.038
 const CHARGE_TIME = 0.45
 
 /** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
@@ -39,6 +34,8 @@ export class RunPhysics {
   coins = 0
   readonly pickups: { x: number; y: number }[] = []
   private row = 0
+  crashed = false
+  spinRate = 0
   turns = 0
   flips = 0
   hills = 0
@@ -75,8 +72,12 @@ export class RunPhysics {
   get angle() {
     return Math.atan2(this.vy, this.vx)
   }
+  get releaseTurns() {
+    // Integral of the remaining angular velocity after extending.
+    return this.turns + this.spinRate / 9
+  }
   get over() {
-    return this.timeLeft <= 0
+    return this.crashed || this.timeLeft <= 0
   }
 
   private align(speed: number, slope: number): void {
@@ -89,6 +90,7 @@ export class RunPhysics {
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
     const event = this.grounded ? this.ride(dt, held) : this.fly(dt, held)
+    if (this.crashed) return event
     this.populate()
     for (let i = 0; i < this.pickups.length; i++) {
       const coin = this.pickups[i]
@@ -123,7 +125,12 @@ export class RunPhysics {
     this.manual = this.armed = pop > 0
     this.climbing = this.vy < 0
     this.turns = this.hills = this.flips = this.bonus = 0
-    this.vy -= pop
+    // Push perpendicular to the board, preserving tangential momentum.
+    const speed = this.speed
+    const normalX = this.vy / speed
+    this.vy -= (pop * this.vx) / speed
+    this.vx = Math.max(50, this.vx + pop * normalX)
+    this.spinRate = 0
     this.grounded = false
     this.airTime = 0
     this.charge = 0
@@ -132,15 +139,16 @@ export class RunPhysics {
 
   private ride(dt: number, held: boolean): RunEvent | null {
     const initial = this.speed
-    // Tucking adds weight and cuts through the air. The weight pulls down a
-    // slope but drags on a climb, so momentum comes from pumping the terrain.
-    const gravity = GRAVITY + (held ? TUCK_GRAVITY : 0)
-    const drag = (held ? TUCK_DRAG : DRAG) * (1 - 0.08 * this.levels.wax) * initial * initial
-    const midSpeed = Math.max(MIN_SPEED, initial + ((gravity * this.vy) / initial - drag) * dt * 0.5)
+    const cosine = this.vx / initial
+    const curvature = this.terrain.sample(this.x).curvature
+    const load = Math.max(0, GRAVITY * cosine - curvature * initial * initial)
+    const friction = SNOW_FRICTION * load * (1 - 0.08 * this.levels.wax)
+    const drag = (held ? TUCK_DRAG : DRAG) * initial * initial + friction
+    const midSpeed = Math.max(MIN_SPEED, initial + ((GRAVITY * this.vy) / initial - drag) * dt * 0.5)
     this.x += (this.vx / initial) * midSpeed * dt
     const ground = this.terrain.sample(this.x)
     // Integrate over the actual change of height, even on a tight transition.
-    const speedSquared = initial * initial + 2 * (gravity * (ground.y - this.y) - drag * midSpeed * dt)
+    const speedSquared = initial * initial + 2 * (GRAVITY * (ground.y - this.y) - drag * midSpeed * dt)
     const speed = Math.min(MAX_SPEED, Math.sqrt(Math.max(MIN_SPEED * MIN_SPEED, speedSquared)))
     this.y = ground.y
     this.align(speed, ground.slope)
@@ -153,14 +161,14 @@ export class RunPhysics {
       const jump = !this.carried
       this.tucked = this.carried = false
       if (jump) {
-        this.takeOff((280 + 240 * this.charge) * (1 + 0.07 * this.levels.pop))
+        this.takeOff((76 + 94 * this.charge) * (1 + 0.07 * this.levels.pop))
         return 'jump'
       }
       this.charge = 0
     }
 
     // A convex crest falls away faster than gravity and grip can follow.
-    const support = (GRAVITY * this.vx) / speed + (held ? TUCK_GRIP : GRIP)
+    const support = (GRAVITY * this.vx) / speed
     if (ground.curvature * speed * speed <= support) return null
     this.takeOff(0)
     return 'lift'
@@ -169,18 +177,19 @@ export class RunPhysics {
   private fly(dt: number, held: boolean): RunEvent | null {
     this.airTime += dt
     if (!held) this.armed = true
-    if (held && this.armed) this.turns += dt * 1.28 * (1 + 0.15 * this.levels.spin)
-    else {
-      // Unwind short taps, finish the last fraction of a committed flip.
-      const target = Math.floor(this.turns + 0.18)
-      this.turns += Math.max(-dt * 2, Math.min(dt * 2, target - this.turns))
-    }
+    // Tuck to spin up. Extending slows rotation without reversing it.
+    const spinning = held && this.armed
+    const target = spinning ? 1.12 * (1 + 0.15 * this.levels.spin) : 0
+    const damping = spinning ? 10 : 9
+    const change = (target - this.spinRate) * (1 - Math.exp(-damping * dt))
+    this.turns += target * dt - change / damping
+    this.spinRate += change
     const drag = Math.max(0, 1 - AIR_DRAG * this.speed * dt)
     this.vx *= drag
     this.vy *= drag
     this.x += this.vx * dt
-    this.y += (this.vy + AIR_GRAVITY * dt * 0.5) * dt
-    this.vy += AIR_GRAVITY * dt
+    this.y += (this.vy + GRAVITY * dt * 0.5) * dt
+    this.vy += GRAVITY * dt
     const ground = this.terrain.sample(this.x)
     if (this.climbing && ground.slope >= 0) this.hills++
     this.climbing = ground.slope < 0
@@ -193,13 +202,14 @@ export class RunPhysics {
     this.carried = held
     const rotations = Math.round(this.turns)
     const miss = Math.abs(this.turns - rotations)
-    this.turns = 0
-    if (miss > 0.14 + 0.025 * this.levels.balance) {
+    this.spinRate = 0
+    if (miss > 0.115 + 0.025 * this.levels.balance) {
       this.combo = 0
-      this.timeLeft = Math.max(0, this.timeLeft - 2)
-      this.align(Math.max(MIN_SPEED, this.speed * 0.42), slope)
+      this.crashed = true
+      this.vx = this.vy = 0
       return 'crash'
     }
+    this.turns = 0
 
     this.flips = rotations
     this.totalFlips += rotations
@@ -208,8 +218,11 @@ export class RunPhysics {
     const skip = this.manual && this.hills >= 2
     const scored = rotations > 0 || (this.manual && this.airTime >= 0.4 && (clean || skip))
     const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
-    const retained = Math.max(MIN_SPEED, this.speed * 0.75, tangent)
-    const boost = scored ? 145 + 75 * rotations + 30 * Math.min(this.combo, 4) : 0
+    // Board flex recovers part of the normal energy through a soft landing.
+    const normal = (this.vy - this.vx * slope) / Math.hypot(1, slope)
+    const recovery = Math.max(0, 0.42 - normal / 1800)
+    const retained = Math.max(MIN_SPEED, Math.hypot(Math.max(0, tangent), normal * Math.sqrt(recovery)))
+    const boost = scored ? 30 + 12 * rotations + 6 * Math.min(this.combo, 4) : 0
     this.align(Math.min(MAX_SPEED, retained + boost), slope)
     if (this.airTime < 0.4) return 'touch'
     this.combo = scored ? this.combo + 1 : 0

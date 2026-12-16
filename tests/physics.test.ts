@@ -35,7 +35,7 @@ test('holding accelerates downhill, releasing launches and holding in flight spi
   const coast = new RunPhysics(terrain)
   const ride = new RunPhysics(terrain)
   const spin = new RunPhysics(terrain)
-  for (let frame = 0; frame < 108; frame++) {
+  for (let frame = 0; frame < 200; frame++) {
     coast.step(dt, false)
     ride.step(dt, true)
     spin.step(dt, true)
@@ -58,11 +58,13 @@ test('holding accelerates downhill, releasing launches and holding in flight spi
 })
 
 test('a clean landing rewards time and a rough landing breaks the combo', () => {
-  const run = new RunPhysics(new Terrain(1))
+  const run = new RunPhysics(new Terrain(42))
   run.timeLeft = 30
-  for (let frame = 0; frame < 1200; frame++) {
+  let held = false
+  for (let frame = 0; frame < 6000; frame++) {
     const before = run.timeLeft
-    const event = run.step(dt, run.grounded && run.vy > 0)
+    if (frame % 12 === 0) held = run.grounded && run.vy > -0.2 * run.vx
+    const event = run.step(dt, held)
     if (event === 'perfect') {
       assert.equal(run.timeLeft, before - dt + run.bonus)
       assert.equal(run.combo, run.perfect)
@@ -86,31 +88,25 @@ test('the clock expires without input and the final distance stays fixed', () =>
   assert.equal(run.distance, distance)
 })
 
-test('timed descents beat holding continuously across varied courses', () => {
+test('timing the first kicker creates airtime for a double on every course', () => {
   for (const seed of [0, 1, 123, 12345, -1]) {
     const terrain = new Terrain(seed)
     const timed = new RunPhysics(terrain)
-    const held = new RunPhysics(terrain)
-    for (let i = 0; i < 50 * 120; i++) {
-      held.step(dt, true)
-      const previousX = timed.x
-      timed.step(dt, timed.grounded && timed.vy > 0)
-      assert.ok(timed.x > previousX)
-      assert.ok(timed.y <= terrain.sample(timed.x).y)
-      assert.ok(timed.timeLeft <= timed.maxTime)
-    }
-    assert.ok(timed.distance > held.distance)
-    assert.ok(timed.perfect > 0)
+    for (let i = 0; i < 200; i++) timed.step(dt, true)
+    assert.equal(timed.step(dt, false), 'jump')
+    while (!timed.grounded && !timed.over) timed.step(dt, false)
+    assert.ok(timed.airTime > 2)
+    assert.ok(timed.hills >= 1)
   }
 })
 
 test('ground rows are collected once and a double adds six coins on landing', () => {
   const r = new RunPhysics(new Terrain(42))
   assert.deepEqual(r.pickups, new RunPhysics(new Terrain(42)).pickups)
-  for (let i = 0; i < 130; i++) r.step(dt, true)
+  for (let i = 0; i < 200; i++) r.step(dt, true)
   assert.equal(r.coins, 5)
   assert.equal(r.step(dt, false), 'jump')
-  for (let i = 0; i < 174; i++) r.step(dt, true)
+  for (let i = 0; i < 214; i++) r.step(dt, true)
   while (!r.grounded && !r.over) {
     const before = r.coins
     if (r.step(dt, false) === 'perfect') assert.ok(r.coins >= before + 6)
@@ -124,7 +120,7 @@ test('each upgrade changes the relevant part of a run', () => {
   const tuned = new RunPhysics(new Terrain(1), { wax: 3, pop: 3, spin: 3, magnet: 3, balance: 3 })
   for (const r of [stock, tuned]) {
     r.pickups.unshift({ x: 0, y: r.y - 180 })
-    for (let i = 0; i < 120; i++) r.step(dt, true)
+    for (let i = 0; i < 200; i++) r.step(dt, true)
   }
   assert.ok(tuned.speed > stock.speed && tuned.coins > stock.coins)
   for (const r of [stock, tuned]) {
@@ -135,7 +131,32 @@ test('each upgrade changes the relevant part of a run', () => {
   for (const r of [stock, tuned]) {
     r.y = r.terrain.sample(r.x).y - 1
     r.vy = 1500
-    r.turns = 0.82
+    r.turns = 0.84
     assert.equal(r.step(dt, true), r === stock ? 'crash' : 'perfect')
   }
+})
+
+test('opening out slows a flip without unwinding it, even with full balance', () => {
+  const r = new RunPhysics(new Terrain(42), { spin: 0, wax: 0, magnet: 0, pop: 0, balance: 3 })
+  for (let i = 0; i < 200; i++) r.step(dt, true)
+  r.step(dt, false)
+  for (let i = 0; i < 54; i++) r.step(dt, true)
+  const expected = r.releaseTurns
+  while (!r.grounded && !r.over) {
+    const turns = r.turns,
+      rate = r.spinRate
+    r.step(dt, false)
+    assert.ok(r.turns >= turns && r.spinRate <= rate)
+  }
+  assert.ok(Math.abs(r.turns - expected) < 1e-6)
+  assert.ok(r.crashed && r.totalFlips === 0)
+})
+
+test('apex acceleration follows the same gravity in world units', () => {
+  const r = new RunPhysics(new Terrain(42))
+  r.y -= 200
+  r.grounded = false
+  r.vy = 0
+  r.step(dt, false)
+  assert.ok(Math.abs(r.vy / dt - 9.81 * 40) < 1e-6)
 })

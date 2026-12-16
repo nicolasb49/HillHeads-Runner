@@ -82,6 +82,6 @@ export class RideCamera {
     const tangent = Math.atan(ground.slope)
     const pitch = riding ? tangent : blend(tangent, flight * 0.67, Math.min(1, clearance * 5))
     const eased = this.pitch.follow(pitch, p.grounded ? 42 : 16, dt)
-    this.angle = p.grounded ? blend(eased, tangent, 0.74) : eased
+    this.angle = p.grounded ? blend(eased, tangent, 0.74) : blend(tangent, eased, Math.min(1, clearance * 5))
   }
 }

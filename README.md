@@ -24,7 +24,7 @@ pnpm dev
 3. **Lass an der Rampe los**, wenn sich das Board nach oben richtet. Ducken lädt den Sprung auf. Mit Schwung kannst du mehrere Hügel überspringen.
 4. **Halte in der Luft erneut gedrückt**, um rückwärts zu rotieren. Lass kurz vor der vollen Drehung los. Für einen Doppelsalto hältst du bis kurz vor Ende der zweiten Drehung.
 
-Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung kostet Tempo und zwei Sekunden und beendet die Serie.
+Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
 
 **Shop** · Sammle Münzen entlang der Piste und in der Luft. Jeder gelandete Salto bringt drei weitere Münzen. Unter „Upgrades“ verbesserst du Drehung, Balance, Sprungkraft, Wachs und Magnet in jeweils drei Stufen. Unter „Styles“ kannst du Outfits und Boards anprobieren, kaufen und wieder ablegen. Guthaben und Ausrüstung gelten für alle Figuren im selben Browserprofil.
 

@@ -7,3 +7,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #3 Ground rows, arcs and three coins per landed rotation. Chromium replay collected all five opening coins.
 
 #4 and #5 Three levels per skill, two outfits and two boards. Purchases and wallet share a validated record. Chromium tested pause, double flip, finish, shop, reload and equipping both slots at 375×780. Camera checked across 12 seeds at base and full levels. 26 tests pass. Further tuning could use real touch-device trials.
+
+#9 Enforce terminal crashes. Common gravity, surface-normal pop, contact load, snow friction, angular inertia and release timing. Update input replays to the slower launch.

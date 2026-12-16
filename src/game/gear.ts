@@ -2,7 +2,7 @@ export const skills = {
   spin: ['Drehung', '+15 % Drehgeschwindigkeit'],
   balance: ['Balance', '+9° Toleranz beim Landen'],
   pop: ['Sprungkraft', '+7 % Absprungkraft'],
-  wax: ['Boardwachs', '−8 % Luftwiderstand am Boden'],
+  wax: ['Boardwachs', '−8 % Schneereibung'],
   magnet: ['Münzmagnet', '+1 m Sammelradius'],
 }
 export type Skill = keyof typeof skills
