@@ -103,3 +103,39 @@ test('timed descents beat holding continuously across varied courses', () => {
     assert.ok(timed.perfect > 0)
   }
 })
+
+test('ground rows are collected once and a double adds six coins on landing', () => {
+  const r = new RunPhysics(new Terrain(42))
+  assert.deepEqual(r.pickups, new RunPhysics(new Terrain(42)).pickups)
+  for (let i = 0; i < 130; i++) r.step(dt, true)
+  assert.equal(r.coins, 5)
+  assert.equal(r.step(dt, false), 'jump')
+  for (let i = 0; i < 174; i++) r.step(dt, true)
+  while (!r.grounded && !r.over) {
+    const before = r.coins
+    if (r.step(dt, false) === 'perfect') assert.ok(r.coins >= before + 6)
+  }
+  assert.equal(r.totalFlips, 2)
+  assert.equal(r.combo, 1)
+})
+
+test('each upgrade changes the relevant part of a run', () => {
+  const stock = new RunPhysics(new Terrain(1))
+  const tuned = new RunPhysics(new Terrain(1), { wax: 3, pop: 3, spin: 3, magnet: 3, balance: 3 })
+  for (const r of [stock, tuned]) {
+    r.pickups.unshift({ x: 0, y: r.y - 180 })
+    for (let i = 0; i < 120; i++) r.step(dt, true)
+  }
+  assert.ok(tuned.speed > stock.speed && tuned.coins > stock.coins)
+  for (const r of [stock, tuned]) {
+    r.step(dt, false)
+    for (let i = 0; i < 52; i++) r.step(dt, true)
+  }
+  assert.ok(tuned.turns > stock.turns && tuned.vy < stock.vy)
+  for (const r of [stock, tuned]) {
+    r.y = r.terrain.sample(r.x).y - 1
+    r.vy = 1500
+    r.turns = 0.82
+    assert.equal(r.step(dt, true), r === stock ? 'crash' : 'perfect')
+  }
+})
