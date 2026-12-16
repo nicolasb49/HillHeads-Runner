@@ -385,6 +385,9 @@ new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   scale: { mode: Phaser.Scale.NONE },
+  // We own the fixed-step accumulator. Phaser's startup smoothing would
+  // otherwise stretch the first descent on displays below its target rate.
+  fps: { smoothStep: false },
   banner: false,
   audio: { noAudio: true },
   input: { keyboard: false, mouse: false, touch: false },

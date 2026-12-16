@@ -1,5 +1,6 @@
+import { PX_PER_METER } from '../game/physics'
 import { type Ctx, gradient, oval, polygon, random } from './shapes'
-import { type Light, mix } from './light'
+import { daylight, regionLength, regions, transition, type Light, mix } from './light'
 import { aurora, balloons } from './weather'
 import { mountains, paintMountains } from './mountains'
 
@@ -205,7 +206,34 @@ function inversion(c: Ctx, w: number, x: number, t: number, l: Light) {
   c.globalAlpha = 1
 }
 
+// Keep just the two neighbouring palettes during a crossfade. Rasterise detailed
+// crags once, then slide the same transparent tile through both wrap positions.
+class LandscapeTile {
+  private surface = document.createElement('canvas')
+  private key = ''
+  paint(span: number, top: number, palette: string, draw: (ctx: Ctx) => void) {
+    const key = span + '-' + palette
+    if (key !== this.key) {
+      this.key = key
+      const w = Math.min(2550, Math.ceil(span)),
+        h = 1050 - top
+      if (this.surface.width !== w || this.surface.height !== h) {
+        this.surface.width = w
+        this.surface.height = h
+      }
+      const brush = this.surface.getContext('2d')!
+      brush.setTransform(1, 0, 0, 1, 0, 0)
+      brush.clearRect(0, 0, w, h)
+      brush.setTransform(w / span, 0, 0, 1, 0, -top)
+      draw(brush)
+    }
+    return this.surface
+  }
+}
+
 export class Alps {
+  private layers = Array.from({ length: 2 }, () => Array.from({ length: 6 }, () => new LandscapeTile()))
+  private palettes = regions.map((_, i) => daylight(i * regionLength))
   private width = 0
   private ridges: ReturnType<typeof mountains>[] = []
   private woods: ReturnType<typeof woodland>[] = []
@@ -231,14 +259,33 @@ export class Alps {
     c.scale(h / 1000, h / 1000)
     const sun = sky(c, width, t, travel, light, menu)
     const center = (span - width) * 0.5
+    const phase = transition(travel / PX_PER_METER)
+    const layer = (
+      index: number,
+      offset: number,
+      shift: number,
+      top: number,
+      draw: (ctx: Ctx, l: Light) => void,
+    ) => {
+      const paint = (sector: number, opacity: number) => {
+        const palette = menu ? light : this.palettes[sector]
+        const texture = this.layers[sector % 2][index].paint(span, top, palette.zenith, (brush) =>
+          draw(brush, palette),
+        )
+        tile(c, width, span, offset, () => {
+          c.globalAlpha = opacity
+          c.drawImage(texture, 0, top + shift, span, texture.height)
+        })
+      }
+      paint(phase.i, 1)
+      if (phase.blend > 0) paint(phase.j, phase.blend)
+    }
     for (const [i, ridge] of this.ridges.entries()) {
       const offset = (menu ? 0 : center) + travel * [0.014, 0.036, 0.078][i]
-      tile(c, width, span, offset, () => {
-        c.save()
-        c.translate(0, (menu && width < 960 ? 64 : 0) - elevation * (i + 1) * 0.054)
-        paintMountains(c, ridge, i, light)
-        c.restore()
-      })
+      const shift = (menu && width < 960 ? 64 : 0) - elevation * (i + 1) * 0.054
+      layer(i, offset, shift, [296, 258, 125][i], (brush, palette) =>
+        paintMountains(brush, ridge, i, palette),
+      )
     }
 
     // Scattered light falls across both the sky and the mountain silhouettes.
@@ -248,16 +295,14 @@ export class Alps {
     c.fillStyle = gradient(c, 396, 693, light.horizon + '00', light.horizon + '91')
     c.fillRect(0, 396, width, 310)
     inversion(c, width, travel, t, light)
-    const base = [mix(light.ridge, light.horizon, 0.24), light.foothill, light.forest]
     for (const [i, woods] of this.woods.entries()) {
       const offset = center + travel * [0.097, 0.17, 0.285][i]
       const shift = -elevation * (0.2 + i * 0.12)
-      tile(c, width, span, offset, () => {
-        c.translate(0, shift)
-        if (i === 1) village(c, span * 0.88, woods.ground, light)
-        c.fillStyle = gradient(c, 500 + i * 62, 800 + i * 62, base[i], mix(base[i], light.horizon, 0.61))
-        c.fill(woods.path)
-        c.translate(0, -shift)
+      layer(i + 3, offset, shift, 400, (brush, palette) => {
+        const base = [mix(palette.ridge, palette.horizon, 0.24), palette.foothill, palette.forest][i]
+        if (i === 1) village(brush, span * 0.88, woods.ground, palette)
+        brush.fillStyle = gradient(brush, 500 + i * 62, 800 + i * 62, base, mix(base, palette.horizon, 0.61))
+        brush.fill(woods.path)
       })
     }
     c.restore()

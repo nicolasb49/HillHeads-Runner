@@ -109,13 +109,18 @@ export function regionIndex(meters: number) {
   return Math.floor(Math.max(0, meters) / regionLength) % regions.length
 }
 
-export function daylight(meters: number): Light {
+export function transition(meters: number) {
   const phase = Math.max(0, meters) / regionLength
   const i = regionIndex(meters)
   const j = (i + 1) % regions.length
   // Hold a distinct palette, then crossfade over the last 50 metres.
   const t = Math.max(0, (phase - Math.floor(phase)) * 4 - 3)
   const blend = t * t * (3 - 2 * t)
+  return { i, j, blend }
+}
+
+export function daylight(meters: number): Light {
+  const { i, j, blend } = transition(meters)
   const weight = (k: number) => (i === k ? 1 - blend : j === k ? blend : 0)
   const light = {
     night: weight(2),

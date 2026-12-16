@@ -49,6 +49,9 @@ export class HillScene extends Phaser.Scene {
   w = 1
   h = 1
   ratio = 1
+  private resolution = 1
+  private frameCost = 0
+  private frames = 0
   t = 0
   run?: RunPhysics
   outfit: Outfit = { style: 'sunset' }
@@ -78,14 +81,32 @@ export class HillScene extends Phaser.Scene {
     const resize = () => {
       this.w = container.clientWidth || 1
       this.h = container.clientHeight || 1
-      this.ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4_000_000 / (this.w * this.h)))
-      this.scale.resize(Math.round(this.w * this.ratio), Math.round(this.h * this.ratio))
+      this.resizeCanvas()
     }
     resize()
+    // Only lower the resolution of the artwork, never the DOM or the
+    // physics tick. Measure sustained frame cost, not one expensive frame.
+    this.events.on('preupdate', (_t: number, delta: number) => {
+      if (!this.run || this.waiting || this.paused || delta > 100 || delta <= 0) return
+      this.frameCost += delta
+      if (++this.frames < 45) return
+      const average = this.frameCost / this.frames
+      this.frameCost = this.frames = 0
+      if (average > 24 && this.resolution > 0.76) {
+        this.resolution = Math.max(0.76, this.resolution - 0.12)
+        this.resizeCanvas()
+      }
+    })
     const observer = new ResizeObserver(resize)
     observer.observe(container)
     this.events.once('shutdown', () => observer.disconnect())
     this.hooks.ready()
+  }
+
+  private resizeCanvas() {
+    const scale = this.run ? this.resolution : 1
+    this.ratio = scale * Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4_000_000 / (this.w * this.h)))
+    this.scale.resize(Math.round(this.w * this.ratio), Math.round(this.h * this.ratio))
   }
 
   select(profile: Profile, gear: Gear) {
@@ -108,6 +129,7 @@ export class HillScene extends Phaser.Scene {
       levels,
     )
     this.view = new TrackingView(this.run)
+    if (this.resolution !== 1) this.resizeCanvas()
     this.elapsed = 0
     this.maxSpeed = 0
     this.paused = false
@@ -125,6 +147,7 @@ export class HillScene extends Phaser.Scene {
   home() {
     this.freeze()
     this.run = undefined
+    if (this.resolution !== 1) this.resizeCanvas()
     this.paused = false
   }
 
