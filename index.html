@@ -15,29 +15,20 @@
     <main id="stage" aria-label="HillHeads">
       <div id="game"></div>
       <section id="home" hidden>
-        <h1 aria-label="HillHeads">
-          <svg
-            class="crest"
-            viewBox="0 0 170 36"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-          >
-            <circle cx="95" cy="10" r="5" fill="#ffcf99" stroke="none" />
-            <path d="M1 30h53L77 4l21 26M77 30 95 14l21 16h53" />
-          </svg>
-          <span class="wordmark">HillHeads</span>
-        </h1>
         <div class="top">
-          <div class="record badge">
-            <span data-icon="cup"></span>
-            <div>Rekord<strong id="best">0 m</strong></div>
+          <div class="brand" aria-hidden="true">
+            <svg viewBox="0 0 64 40" fill="none">
+              <circle cx="43" cy="11" r="8" fill="#ed6041" />
+              <path
+                d="M2 32 23 5l21 27M17 32l14-17M39 25l8-10 15 17"
+                stroke="currentColor"
+                stroke-width="3.25"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
           </div>
           <div class="tools">
-            <button data-action="shop" class="shop-link">
-              <i class="gold"></i><strong id="wallet">0</strong> Shop
-            </button>
             <button data-action="sound" class="round"></button>
             <button
               data-action="help"
@@ -48,21 +39,23 @@
             ></button>
           </div>
         </div>
-        <nav class="actions" aria-label="Hauptmenü">
-          <button data-action="start" class="primary start"><span data-icon="play"></span>Spielen</button>
-          <div class="secondary">
-            <button data-action="riders" class="pill">
+        <div class="intro">
+          <h1>HillHeads</h1>
+          <button data-action="start" class="start">Abfahrt<span data-icon="arrow"></span></button>
+        </div>
+        <footer>
+          <nav aria-label="Hauptmenü">
+            <button data-action="riders">
               <canvas id="portrait" width="100" height="100"></canvas>Figuren
             </button>
-            <button data-action="scores" class="pill"><span data-icon="podium"></span>Bestenliste</button>
-          </div>
-        </nav>
-        <div class="instructions">
-          <span class="desktop"><kbd>Leertaste</kbd><span data-icon="mouse"></span></span>
-          <span data-icon="touch" class="mobile"></span>
-          <span>Tippen zum Springen</span><i></i><span>Halten für Saltos</span>
-          <span class="desktop"><kbd>↓</kbd> Schwung holen</span>
-        </div>
+            <button data-action="shop">
+              <span data-icon="bag"></span>Shop
+              <b class="purse"><i class="gold"></i><span id="wallet">0</span></b>
+            </button>
+            <button data-action="scores"><span data-icon="podium"></span>Bestenliste</button>
+          </nav>
+          <div class="record"><span data-icon="cup"></span> Rekord <strong id="best">0 m</strong></div>
+        </footer>
       </section>
       <section id="hud" hidden aria-label="Rundenstatistik">
         <div class="top">
