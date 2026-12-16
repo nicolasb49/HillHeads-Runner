@@ -1,3 +1,4 @@
+import { appearance, skins, skinKeys, type Gear, type Skin } from '../game/gear'
 import { Alps } from '../art/alps'
 import { titleLight } from '../art/light'
 import { type Ctx, gradient, oval } from '../art/shapes'
@@ -29,11 +30,17 @@ function drawPreview(c: Ctx, w: number, h: number) {
   oval(c, '#2c405b47', w * 0.46, h * 0.9, h * 0.5, h * 0.013)
 }
 
-export function paintAvatar(canvas: HTMLCanvasElement, profile: Profile, full = false) {
+export function paintAvatar(
+  canvas: HTMLCanvasElement,
+  profile: Profile,
+  full = false,
+  gear?: Gear,
+  preview?: Skin,
+) {
   const c = canvas.getContext('2d')!
   const w = canvas.width,
     h = canvas.height
-  const size = full ? h * 0.81 : h / 0.67
+  const size = full ? h * 0.74 : h / 0.67
   function paint(face?: HTMLImageElement) {
     c.clearRect(0, 0, w, h)
     c.save()
@@ -42,6 +49,7 @@ export function paintAvatar(canvas: HTMLCanvasElement, profile: Profile, full = 
     drawRider(c, {
       size,
       style: profile.style,
+      ...(gear ? appearance(gear, preview) : {}),
       time: 0,
       speed: 0.3,
       air: 0,
@@ -98,15 +106,39 @@ export class Panels {
     this.el.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true })
   }
 
+  shop(preview: Skin = this.profiles.gear.suit ?? 'aurora') {
+    const g = this.profiles.gear
+    const coin = '<i class="gold"></i>'
+    const item = skins[preview]
+    const owned = g.owned.includes(preview)
+    const active = item && g[item.slot] === preview
+    const styles = `
+      <div class="try"><canvas width="820" height="400"></canvas></div>
+      <div class="swatches">${skinKeys.map((k) => `<button data-action="try" data-key="${k}" aria-pressed="${preview === k}"><i style="background:${skins[k].color}"></i>${skins[k].name}</button>`).join('')}</div>
+      <p>${item.slot === 'board' ? 'Snowboard' : 'Outfit'} · ${item.name}</p>
+      <button class="primary" data-action="equip" data-key="${preview}" ${!owned && item.price > g.coins ? 'disabled' : ''}>
+      ${active ? 'Ablegen' : owned ? 'Ausrüsten' : 'Kaufen & nutzen ' + coin + item.price}</button>`
+    this.show(
+      'Shop',
+      `
+      <div class="tabs">Guthaben<b>${coin}${g.coins}</b></div>
+      ${styles}
+      <p class="note">Für alle Figuren. Jedes Board fährt gleich schnell.</p>`,
+      'shop',
+    )
+    paintAvatar(this.el.querySelector('canvas')!, this.profiles.current, true, g, preview)
+  }
+
   help() {
     this.show(
       'So spielst du',
       `
-      <p class="intro">Fahre in 50 Sekunden so weit wie möglich.</p>
-      <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Bergab beschleunigen</h3>Halte die Leertaste oder die linke Maustaste gedrückt. Auf dem Handy hältst du den Finger auf der Piste.</div></li>
-        <li>${icon('uphill')}<div><h3>Im Tal loslassen</h3>Mit genug Schwung hebst du ab. Drücke im Flug erneut, um schneller zu sinken.</div></li>
-        <li>${icon('star')}<div><h3>Perfekt landen</h3>Triff den nächsten Abhang im passenden Winkel. So gewinnst du Tempo und bis zu zwei Sekunden.</div></li>
+      <p class="intro">Du startest mit 50 Sekunden. Perfekte Landungen geben dir bis zu zwei Sekunden zurück.</p>
+<ol class="guide">
+<li>${icon('downhill')}<div><h3>Bergab halten</h3>Halte die Piste, die linke Maustaste oder die Leertaste gedrückt.</div></li>
+<li>${icon('uphill')}<div><h3>Im Tal loslassen</h3>Die goldenen Pfeile zeigen dir, wann du Schwung für den Sprung mitnehmen kannst.</div></li>
+<li>${icon('star')}<div><h3>Auf dem Abhang landen</h3>Drücke im Flug erneut, um schneller zu sinken. Triff den Hang im passenden Winkel für Tempo und Zeit.</div></li>
+<li>${icon('bag')}<div><h3>Dein Look</h3>Folge Münzbögen und triff Glocken für neue Outfits und Boards.</div></li>
       </ol>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',
@@ -142,7 +174,7 @@ export class Panels {
     )
     if (p.face) this.el.querySelector('h3')!.textContent = p.name
     this.el.querySelector('[role=alert]')!.textContent = error
-    paintAvatar(this.el.querySelector('.showcase canvas')!, p, true)
+    paintAvatar(this.el.querySelector('.showcase canvas')!, p, true, this.profiles.gear)
     this.el.querySelectorAll<HTMLButtonElement>('.roster button').forEach((el, i) => {
       el.querySelector('span')!.textContent = list[i].name
       paintAvatar(el.querySelector('canvas')!, list[i])
@@ -167,6 +199,15 @@ export class Panels {
 
   handle(action: string, el: HTMLElement) {
     switch (action) {
+      case 'equip':
+        this.profiles.equip(el.dataset.key as Skin)
+        this.onChange()
+        this.shop(el.dataset.key as Skin)
+        break
+      case 'shop':
+      case 'try':
+        this.shop(el.dataset.key as Skin | undefined)
+        break
       case 'close':
         this.hide()
         break
@@ -244,11 +285,12 @@ export class Panels {
     )
   }
 
-  result(s: Score, record: boolean) {
+  result(s: Score, record: boolean, coins: number) {
     this.show(
-      record ? 'Neuer Rekord' : 'Zeit vorbei',
+      record ? 'Neuer Rekord' : 'Zeit abgelaufen',
       `
       <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
+      <p class="loot">+${coins} ${coins === 1 ? 'Münze' : 'Münzen'}</p>
       <div class="summary"><div><strong>${s.speed} km/h</strong>Höchsttempo</div><div><strong>${s.perfect}</strong>${s.perfect === 1 ? 'Perfekte Landung' : 'Perfekte Landungen'}</div></div>
       ${button('start', 'Nochmal', 'again', 'primary')}
       <footer>${button('home', 'Menü', 'home')}${button('scores', 'Bestenliste', 'cup')}</footer>`,

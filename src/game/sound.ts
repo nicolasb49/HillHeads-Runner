@@ -1,4 +1,4 @@
-type Cue = 'click' | 'start' | 'jump' | 'perfect' | 'land' | 'over' | 'record'
+type Cue = 'bell' | 'pass' | 'coin' | 'click' | 'start' | 'jump' | 'perfect' | 'land' | 'over' | 'record'
 
 const melodies = {
   start: [392, 523.25, 659.25, 784],
@@ -24,11 +24,15 @@ function startNoise(buffer: AudioBuffer, output: GainNode) {
   const wind = noiseChannel(source, output, 'lowpass')
   const board = noiseChannel(source, output, 'bandpass')
   source.start()
-  return { source, wind, board }
+  const rumble = noiseChannel(source, output, 'lowpass')
+  rumble.frequency.value = 155
+  return { source, wind, board, rumble }
 }
 
 export class GameSound {
   enabled = true
+  private pickedAt = -1
+  private picked = 0
   private audio?: AudioContext
   private output?: GainNode
   private noise?: AudioBuffer
@@ -64,6 +68,25 @@ export class GameSound {
     }
   }
 
+  // A low open fifth anchors each landing. Chained landings climb a pentatonic scale.
+  chord(streak: number) {
+    if (!this.enabled || !this.audio || !this.output) return
+    const audio = this.audio
+    const base = [130.81, 146.83, 164.81, 196, 220, 261.63][Math.min(5, streak - 1)]
+    for (const [i, ratio] of (streak >= 3 ? [1, 1.5, 2, 3] : [1, 1.5]).entries()) {
+      const at = audio.currentTime + i * 0.045
+      const tone = audio.createOscillator()
+      const gain = audio.createGain()
+      tone.frequency.value = base * ratio
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(0.085 / (i + 1), at + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.35)
+      tone.connect(gain).connect(this.output)
+      tone.start(at)
+      tone.stop(at + 1.4)
+    }
+  }
+
   cue(event: Cue) {
     if (!this.enabled || !this.audio || !this.output) return
     const audio = this.audio
@@ -84,9 +107,25 @@ export class GameSound {
       osc.stop(t + duration)
     }
 
+    if (event === 'bell') {
+      note(784, 0, 1.2, 0.09)
+      note(1568, 0.01, 1.6, 0.035)
+      return note(1175, 0.12, 0.9, 0.052)
+    }
+    if (event === 'pass') return note(660, 0, 0.26, 0.048, 988)
+    if (event === 'coin') {
+      const scale = [784, 880, 988, 1175, 1319, 1568]
+      this.picked = now - this.pickedAt < 0.34 ? Math.min(scale.length - 1, this.picked + 1) : 0
+      this.pickedAt = now
+      return note(scale[this.picked], 0, 0.22, 0.043)
+    }
     if (event === 'click') return note(720, 0, 0.1, 0.07, 530)
     if (event === 'jump') return note(253, 0, 0.25, 0.06, 800)
     if (event === 'land') return note(144, 0, 0.18, 0.13, 53)
+    if (event === 'perfect') {
+      note(176, 0, 0.24, 0.14, 56)
+      note(330, 0.025, 0.5, 0.026, 329.63)
+    }
     const interval = event === 'over' ? 0.16 : event === 'perfect' ? 0.055 : 0.085
     melodies[event].forEach((hz, i, sequence) => {
       const duration = i === sequence.length - 1 ? 0.68 : 0.33
@@ -96,19 +135,21 @@ export class GameSound {
   }
 
   /** Speed is normalized. Stop the source completely on pause and on the menu. */
-  ride(speed: number, grounded: boolean, held: boolean) {
+  ride(speed: number, grounded: boolean, held: boolean, pressure = 0) {
     if (!this.audio || !this.output || !this.noise) return
     const now = this.audio.currentTime
     if (!this.enabled || speed <= 0) {
       if (this.loop) {
         this.loop.wind.volume.setTargetAtTime(0, now, 0.015)
         this.loop.board.volume.setTargetAtTime(0, now, 0.015)
+        this.loop.rumble.volume.setTargetAtTime(0, now, 0.02)
         this.loop.source.stop(now + 0.1)
         this.loop = undefined
       }
       return
     }
-    const { wind, board } = (this.loop ??= startNoise(this.noise, this.output))
+    const { wind, board, rumble } = (this.loop ??= startNoise(this.noise, this.output))
+    rumble.volume.setTargetAtTime(pressure ** 2 * 0.12, now, 0.24)
     wind.frequency.setTargetAtTime(240 + speed * 930, now, 0.12)
     wind.volume.setTargetAtTime(speed * speed * (grounded ? 0.055 : 0.095), now, 0.08)
     board.frequency.setTargetAtTime(900 + speed * 1450, now, 0.08)
