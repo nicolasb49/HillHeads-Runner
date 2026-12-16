@@ -67,7 +67,7 @@ export class Descent extends RunPhysics {
     else if (!this.checked && this.terrain.sample(this.x).y - this.y > 80) {
       this.checked = true
       // Only start if a full dive would still leave room to unfold.
-      const probe = Object.assign(new RunPhysics(this.terrain), this)
+      const probe = this.flightPreview()
       for (let i = 0; i < 66; i++) {
         probe.step(1 / 120, true)
         if (probe.grounded || probe.over) return

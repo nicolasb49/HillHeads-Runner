@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { RideCamera } from '../src/art/camera.ts'
 import { daylight, regionIndex } from '../src/art/light.ts'
-import { Descent as RunPhysics } from '../src/game/descent.ts'
+import { Descent } from '../src/game/descent.ts'
 import { Terrain } from '../src/game/physics.ts'
 
 test('all four biomes crossfade into the next and wrap without a colour jump', () => {
@@ -18,7 +18,7 @@ test('all four biomes crossfade into the next and wrap without a colour jump', (
 })
 
 test('camera widens smoothly with speed even on snow and recovers when slowing down', () => {
-  const run = new RunPhysics(new Terrain(42))
+  const run = new Descent(new Terrain(42))
   const camera = new RideCamera(run)
   run.vx = 1350
   camera.update(run, 1, 1 / 60)
@@ -32,7 +32,7 @@ test('camera widens smoothly with speed even on snow and recovers when slowing d
 })
 
 test('a perfect landing buys distance from the avalanche', () => {
-  const run = new RunPhysics(new Terrain(42))
+  const run = new Descent(new Terrain(42))
   assert.equal(run.avalanche, 0)
   run.timeLeft = 10
   for (let i = 0; i < 800; i++) {

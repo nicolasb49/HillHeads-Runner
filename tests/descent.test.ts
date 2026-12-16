@@ -66,3 +66,18 @@ test('optional features off leaves the single-input simulation intact', () => {
     assert.ok(r.pickups.every((x) => x.kind === 'coin'))
   }
 })
+
+test('a timed release can clear consecutive crests without a jump button', () => {
+  const r = new Descent(new Terrain(0))
+  let held = false,
+    crests = 0
+  for (let i = 0; i < 120 * 50; i++) {
+    if (i % 12 === 0) held = r.vy > 0
+    const slope = r.terrain.sample(r.x).slope
+    const e = r.step(1 / 120, held)
+    if (e === 'jump') crests = 0
+    if (!r.grounded && slope < 0 && r.terrain.sample(r.x).slope >= 0) crests++
+    if (r.grounded && crests >= 2) return
+  }
+  assert.fail('roller pair was never cleared')
+})

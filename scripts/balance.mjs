@@ -1,4 +1,4 @@
-import { Descent as RunPhysics } from '../src/game/descent.ts'
+import { Descent } from '../src/game/descent.ts'
 import { Terrain, PX_PER_METER, kmh } from '../src/game/physics.ts'
 import assert from 'node:assert/strict'
 
@@ -22,7 +22,7 @@ for (const [name, input] of Object.entries(strategies)) {
     air = 0,
     peak = 0
   for (let seed = 0; seed < count; seed++) {
-    const r = new RunPhysics(new Terrain(seed))
+    const r = new Descent(new Terrain(seed))
     let i = 0,
       held = false,
       height = 0

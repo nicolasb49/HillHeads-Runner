@@ -338,9 +338,9 @@ export function flurries(c: Ctx, w: number, h: number, t: number, travel: number
 
 function cableway(c: Ctx, width: number, t: number, light: Light, opacity: number) {
   const narrow = width < 980
-  const length = Math.min(width * 0.52, 850)
+  const length = Math.min(width * (narrow ? 0.32 : 0.45), 850)
   const start = width - length
-  const height = (u: number) => 690 - (narrow ? 289 : 414) * u + 48 * u * (1 - u)
+  const height = (u: number) => 810 - (narrow ? 339 : 514) * u + 48 * u * (1 - u)
   c.save()
   c.translate(start, 0)
   c.strokeStyle = light.tree

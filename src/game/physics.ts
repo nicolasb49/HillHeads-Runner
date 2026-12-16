@@ -123,6 +123,19 @@ export class RunPhysics {
     return 'jump'
   }
 
+  // Copy only the state used in flight. Predictions never collect items or trigger effects.
+  protected flightPreview() {
+    const probe = new RunPhysics(this.terrain)
+    probe.x = this.x
+    probe.y = this.y
+    probe.vx = this.vx
+    probe.vy = this.vy
+    probe.airTime = this.airTime
+    probe.grounded = false
+    probe.timeLeft = this.timeLeft
+    return probe
+  }
+
   private fly(dt: number, held: boolean, cap: number, level: number): RunEvent | null {
     this.airTime += dt
     // Ease in the dive so immediately pressing again still clears the lip.

@@ -1,4 +1,4 @@
-import type { Descent as RunPhysics } from '../game/descent'
+import type { Descent } from '../game/descent'
 import { FALL, PX_PER_METER, type RunEvent, type Terrain } from '../game/physics'
 import { drawRider } from './rider'
 import { type Ctx, line, oval, polygon, random, sparkle } from './shapes'
@@ -131,13 +131,13 @@ export class TrackingView {
   private motion =
     typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  constructor(run?: RunPhysics) {
+  constructor(run?: Descent) {
     this.camera = new RideCamera(run)
   }
 
   // Trace the actual path, including the board's orbit through a flip.
   // Samples expire in seconds, so the streak length is independent of FPS.
-  private drawWake(c: Ctx, p: RunPhysics) {
+  private drawWake(c: Ctx, p: Descent) {
     if (this.wake.length < 2) return
     c.save()
     const first = this.wake[0],
@@ -164,7 +164,7 @@ export class TrackingView {
     this.collected.push({ x, y, age: 0 })
   }
 
-  private puff(p: RunPhysics, count: number, burst = false) {
+  private puff(p: Descent, count: number, burst = false) {
     for (let i = 0; i < count; i++) {
       const offset = burst ? Math.random() * 45 - 22 : -22 - Math.random() * 18
       const x = (burst ? p.x : this.camera.x) + offset
@@ -179,7 +179,7 @@ export class TrackingView {
     }
   }
 
-  event(event: RunEvent, p: RunPhysics) {
+  event(event: RunEvent, p: Descent) {
     const leaving = event === 'jump'
     this.puff(p, leaving ? 16 : 34, true)
     if (!leaving) this.impact = event === 'perfect' ? 0.66 : 0.85
@@ -187,7 +187,7 @@ export class TrackingView {
       this.burst = { x: p.x, y: p.y, angle: p.angle, long: p.flightMeters >= 22, age: 0 }
   }
 
-  update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
+  update(p: Descent, dt: number, held: boolean, alpha: number) {
     this.camera.update(p, alpha, dt)
     this.cue = held && p.sweetSpot
     this.turn = this.motion && p.features.flips ? p.displayTurn : 0
@@ -235,7 +235,7 @@ export class TrackingView {
     this.trail = this.trail.filter((f) => f.life > 0)
   }
 
-  draw(c: Ctx, w: number, h: number, t: number, p: RunPhysics, outfit: Outfit, light: Light) {
+  draw(c: Ctx, w: number, h: number, t: number, p: Descent, outfit: Outfit, light: Light) {
     const { x, y, zoom, focusY, anchor, angle } = this.camera
     const beat = this.burst && this.motion ? this.burst.age / burstLife : 0
     const recoil = 1 + Math.sin(beat * Math.PI) * 0.035 * (1 - beat)

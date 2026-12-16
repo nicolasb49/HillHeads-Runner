@@ -4,7 +4,7 @@ import { Alps, flurries } from '../art/alps'
 import { drawMenu, type Outfit } from '../art/menu'
 import { daylight, titleLight } from '../art/light'
 import { TrackingView } from '../art/run'
-import { Descent as RunPhysics } from './descent'
+import { Descent } from './descent'
 import { Terrain, type RunEvent } from './physics'
 import { GameSound } from './sound'
 import type { Profile } from './profiles'
@@ -12,10 +12,10 @@ import type { Profile } from './profiles'
 const STEP = 1 / 120
 type Hooks = {
   ready: () => void
-  hud: (physics: RunPhysics) => void
-  landing: (run: RunPhysics) => void
-  crossing: (run: RunPhysics) => void
-  finish: (physics: RunPhysics, maxSpeed: number) => void
+  hud: (physics: Descent) => void
+  landing: (run: Descent) => void
+  crossing: (run: Descent) => void
+  finish: (physics: Descent, maxSpeed: number) => void
 }
 
 // Phaser owns the display list, frame clock and canvas. A single Canvas game
@@ -54,7 +54,7 @@ export class HillScene extends Phaser.Scene {
   private frameCost = 0
   private frames = 0
   t = 0
-  run?: RunPhysics
+  run?: Descent
   outfit: Outfit = { style: 'sunset' }
   view = new TrackingView()
   audioFx = new GameSound()
@@ -125,7 +125,7 @@ export class HillScene extends Phaser.Scene {
     this.frameCost = this.frames = 0
     this.waiting = true
     const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null
-    this.run = new RunPhysics(new Terrain(seed === null ? Math.floor(Math.random() * 2 ** 31) : Number(seed)))
+    this.run = new Descent(new Terrain(seed === null ? Math.floor(Math.random() * 2 ** 31) : Number(seed)))
     this.view = new TrackingView(this.run)
     if (this.resolution !== 1) this.resizeCanvas()
     this.elapsed = 0
@@ -149,7 +149,7 @@ export class HillScene extends Phaser.Scene {
     this.paused = false
   }
 
-  private effect(event: RunEvent, run: RunPhysics) {
+  private effect(event: RunEvent, run: Descent) {
     this.view.event(event, run)
     this.audioFx.cue(event)
     if (event === 'perfect') {
