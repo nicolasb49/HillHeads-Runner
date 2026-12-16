@@ -1,4 +1,4 @@
-type Cue = 'click' | 'start' | 'jump' | 'perfect' | 'land' | 'over' | 'record'
+type Cue = 'coin' | 'click' | 'start' | 'jump' | 'perfect' | 'land' | 'over' | 'record'
 
 const melodies = {
   start: [392, 523.25, 659.25, 784],
@@ -84,6 +84,7 @@ export class GameSound {
       osc.stop(t + duration)
     }
 
+    if (event === 'coin') return note(1175, 0, 0.12, 0.034, 1760)
     if (event === 'click') return note(720, 0, 0.1, 0.07, 530)
     if (event === 'jump') return note(253, 0, 0.25, 0.06, 800)
     if (event === 'land') return note(144, 0, 0.18, 0.13, 53)

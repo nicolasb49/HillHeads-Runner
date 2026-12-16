@@ -35,6 +35,9 @@ export class RunPhysics {
   vx = 0
   vy = 0
   grounded = true
+  coins = 0
+  readonly pickups: { x: number; y: number }[] = []
+  private row = 0
   turns = 0
   flips = 0
   hills = 0
@@ -56,6 +59,7 @@ export class RunPhysics {
     this.terrain = terrain
     const start = terrain.sample(this.x)
     this.y = start.y
+    this.populate()
     this.align(START_SPEED, start.slope)
   }
 
@@ -81,7 +85,35 @@ export class RunPhysics {
     if (this.over || dt <= 0) return null
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
-    return this.grounded ? this.ride(dt, held) : this.fly(dt, held)
+    const event = this.grounded ? this.ride(dt, held) : this.fly(dt, held)
+    this.populate()
+    for (let i = 0; i < this.pickups.length; i++) {
+      const coin = this.pickups[i]
+      if (coin.x > this.x + 200) break
+      const hit = Math.hypot(coin.x - this.x, coin.y - this.y + 46) <= 58
+      if (hit) this.coins++
+      if (hit || coin.x < this.x - 200) this.pickups.splice(i--, 1)
+    }
+    return event
+  }
+
+  private populate() {
+    // Alternate easy ground lines with arcs spanning the local terrain.
+    while (this.row * 1400 < this.x + 4800) {
+      const start = 200 + this.row * 1400
+      const arc = this.row++ % 2 === 1
+      const length = arc ? 860 : 440
+      const from = this.terrain.sample(start).y
+      const to = this.terrain.sample(start + length).y
+      const count = arc ? 7 : 5
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1)
+        const x = start + length * u
+        const ground = this.terrain.sample(x).y
+        const path = from + (to - from) * u - 4 * u * (1 - u) * 245
+        this.pickups.push({ x, y: (arc ? Math.min(ground, path) : ground) - 48 })
+      }
+    }
   }
 
   private takeOff(pop: number): void {
@@ -168,6 +200,7 @@ export class RunPhysics {
 
     this.flips = rotations
     this.totalFlips += rotations
+    this.coins += rotations * 3
     const clean = error < 0.4 - 0.12 * difficulty(this.x)
     const skip = this.manual && this.hills >= 2
     const scored = rotations > 0 || (this.manual && this.airTime >= 0.4 && (clean || skip))

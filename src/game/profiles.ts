@@ -20,6 +20,12 @@ function read<T>(name: string, fallback: T, isValid: (value: T) => boolean): T {
 
 // Keep runs separate from pictures. A full photo store must not prevent a new record.
 export class Profiles {
+  coins = read('.coins', 0, (n) => Number.isSafeInteger(n) && n >= 0)
+  earn(amount: number) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return
+    this.coins += amount
+    this.write('.coins', this.coins)
+  }
   private custom = read<Profile[]>(
     '.photos',
     [],

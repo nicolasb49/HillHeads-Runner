@@ -3,3 +3,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #1 Existing descent changes separated into physics and rendering. Baseline 10/21 tests passing.
 
 #2 22 tests pass. Replayed the first jump in Chromium with the skill client using --disable-gpu. Releasing at frame 55 cut the first jump short, frame 65 allows a double. Moved the hint closer to the transition.
+
+#3 Ground rows, arcs and three coins per landed rotation. Chromium replay collected all five opening coins.

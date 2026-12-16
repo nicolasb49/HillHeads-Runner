@@ -167,6 +167,16 @@ export class TrackingView {
       }
     }
     snowfield(c, p.terrain, left, right, bottom, light)
+    for (const coin of p.pickups) {
+      if (coin.x < left - 24 || coin.x > right + 24) continue
+      const { x: cx, y: cy } = coin
+      const width = 14 + 3 * Math.sin(t * 5 + cx / 82)
+      oval(c, '#ffdf7740', cx, cy, 24, 24)
+      oval(c, '#9b531c', cx, cy + 1, width, 17)
+      oval(c, '#fff0a2', cx, cy - 1, width - 1, 16)
+      oval(c, '#f0a629', cx, cy, width - 4, 13)
+      polygon(c, '#fff6bd', cx, cy - 9, cx + 5, cy, cx, cy + 9, cx - 5, cy)
+    }
     const floor = p.terrain.sample(x)
     const height = floor.y - y
     c.globalAlpha = Math.max(0.04, 0.32 - height / 480)

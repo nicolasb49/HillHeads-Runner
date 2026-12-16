@@ -93,3 +93,6 @@ kbd{font:inherit;border:1px solid #fff7;border-radius:4px;padding:.18em .65em}
 }
 @media(max-width:365px){.instructions .mobile,.timer>div{display:none}}
 @media(max-width:540px){#feedback{font-size:clamp(14px,4vw,20px);letter-spacing:0}}
+.gold{display:inline-block;width:1em;height:1em;border-radius:50%;border:2px solid #fff0a2;background:#efaa36;box-shadow:0 1px 2px #8d501c;flex:none}
+.loot{color:#ffdc94}
+@media(max-width:540px){#hud .timer{left:66%}.timer>div{display:none}.landings{gap:4px}}

@@ -18,6 +18,7 @@ const advice = byId('advice'),
   feedback = byId('feedback')
 const pointers = new Set<number>()
 let space = false
+let banked = 0
 let tip = ''
 let timer = 0
 
@@ -63,6 +64,12 @@ const scene = new HillScene({
     home.hidden = false
   },
   hud(p) {
+    if (p.coins > banked) {
+      profiles.earn(p.coins - banked)
+      banked = p.coins
+      scene.audioFx.cue('coin')
+    }
+    message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
     message(byId('speed'), kmh(p.speed) + ' km/h')
     message(byId('perfect'), String(p.perfect))
@@ -119,7 +126,7 @@ const scene = new HillScene({
     scene.audioFx.cue(record ? 'record' : 'over')
     profiles.save(result)
     message(byId('best'), meters(profiles.best))
-    panels.result(result, record)
+    panels.result(result, record, p.coins, p.totalFlips)
   },
 })
 
@@ -135,6 +142,7 @@ function start() {
   home.hidden = true
   hud.hidden = false
   feedback.textContent = ''
+  banked = 0
   scene.startRun()
   scene.cameras.main.flash(180, 246, 232, 213)
 }
@@ -268,7 +276,10 @@ if (import.meta.env.DEV) {
       return JSON.stringify({
         mode: panel.open ? panel.className : p ? 'run' : 'home',
         coordinates: 'world px, right and down',
+        wallet: profiles.coins,
+        pickups: p?.pickups.filter((c) => c.x < p.x + 1800),
         rider: p && {
+          coins: p.coins,
           x: p.x,
           y: p.y,
           vx: p.vx,
