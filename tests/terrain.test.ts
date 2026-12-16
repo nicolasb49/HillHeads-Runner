@@ -52,7 +52,7 @@ test('each course mixes long descents, short ramps, deep bowls and gentle stretc
     let steepest = 0
     let downhill = true
     for (let x = 0; x < 60_000; x += 8) {
-      const { y, slope, curvature } = terrain.sample(x)
+      const { relief: y, reliefSlope: slope, curvature } = terrain.sample(x)
       assert.ok(Math.abs(curvature) < 0.02 && Math.abs(slope) < 1.7)
       flat = Math.abs(slope) < 0.1 ? flat + 8 : 0
       longestFlat = Math.max(longestFlat, flat)
@@ -61,12 +61,12 @@ test('each course mixes long descents, short ramps, deep bowls and gentle stretc
       if (slope === 0 || descending === downhill) continue
       if (downhill) longestDescent = Math.max(longestDescent, x - last)
       else shortestClimb = Math.min(shortestClimb, x - last)
-      relief = Math.max(relief, Math.abs(y - terrain.sample(last).y))
+      relief = Math.max(relief, Math.abs(y - terrain.sample(last).relief))
       last = x
       downhill = !downhill
     }
-    assert.ok(longestDescent > 650 && shortestClimb < 300)
-    assert.ok(steepest > 1 && relief > 260)
+    assert.ok(longestDescent > 950 && shortestClimb < 350)
+    assert.ok(steepest > 0.75 && relief > 260)
     assert.ok(longestFlat > 200)
   }
 })
@@ -74,7 +74,7 @@ test('each course mixes long descents, short ramps, deep bowls and gentle stretc
 test('the height profile does not repeat at a dominant hill spacing', () => {
   for (const seed of seeds) {
     const terrain = new Terrain(seed)
-    const heights = Array.from({ length: 3000 }, (_, i) => terrain.sample(i * 16).y)
+    const heights = Array.from({ length: 3000 }, (_, i) => terrain.sample(i * 16).relief)
     const mean = heights.reduce((sum, y) => sum + y, 0) / heights.length
     const centered = heights.map((y) => y - mean)
     // Scan periods from 400 to 1,600 px, including the old ~800 px rhythm.
@@ -87,5 +87,12 @@ test('the height profile does not repeat at a dominant hill spacing', () => {
       }
       assert.ok(product / squares < 0.6, `repeating terrain at ${lag * 16} px for seed ${seed}`)
     }
+  }
+})
+
+test('the mountain keeps falling beyond the terrain cache', () => {
+  for (const seed of seeds) {
+    const t = new Terrain(seed)
+    for (let x = 0; x < 1e6; x += 5000) assert.ok(t.sample(x + 5000).y - t.sample(x).y > 1100)
   }
 })
