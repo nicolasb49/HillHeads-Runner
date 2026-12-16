@@ -20,9 +20,11 @@ pnpm dev
 ## Erste Abfahrt
 
 1. Wähle **Spielen** oder starte mit der Leertaste.
-2. **Halte bergab gedrückt.** Nutze die Leertaste, die linke Maustaste oder einen Finger auf der Spielfläche.
-3. **Lass an der Rampe los**, wenn sich das Board nach oben richtet. Ducken lädt den Sprung auf. Mit Schwung kannst du mehrere Hügel überspringen.
-4. **Halte in der Luft erneut gedrückt**, um rückwärts zu rotieren. Lass kurz vor der vollen Drehung los. Für einen Doppelsalto hältst du bis kurz vor Ende der zweiten Drehung.
+2. **Lass das Board laufen.** Es beschleunigt von allein. Drücke an einer ansteigenden Kuppe die Leertaste, klicke oder tippe auf die Piste. Du springst sofort.
+3. **Halte weiter gedrückt**, um einen Rückwärtssalto einzuleiten. Lass beim grünen Ring los. Für eine zweite Drehung hältst du bis zum nächsten grünen Signal.
+4. **Lande von oben auf einer Rail.** Spring erneut ab oder fahre bis ans Ende. Erst die Schneelandung sichert die Trickpunkte. Jeder Salto und jede neue aktiv genutzte Rail erhöhen den Multiplikator. Längere Grinds bringen mehr Punkte.
+
+Der [Mechanikvergleich](docs/mechanics.md) erklärt die Steuerung und die Unterschiede zur Referenz.
 
 Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
 

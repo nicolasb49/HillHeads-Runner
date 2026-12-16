@@ -11,3 +11,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #9 Enforce terminal crashes. Common gravity, surface-normal pop, contact load, snow friction, angular inertia and release timing. Update input replays to the slower launch.
 
 #10 New dawn palette, cableway, menu and rotation gauge. Chromium replays at 1366×768, 375×812 and 740×360 verified a missed half rotation, restart, pause, home and a landed double. 28 tests and both builds passed. Real-device touch testing remains open.
+
+#12 and #13 Direct jump, sustained spin, timed boost and grind combinations. 30 tests pass. Chromium confirmed a grind at 114 m, missed rotations, restart and a 400-point double in three viewport sizes. Both builds pass. Reference timing remains unmeasured, see docs/mechanics.md.
