@@ -212,3 +212,31 @@ test('one air tap and holding are different tricks without a change in trajector
   assert.equal(grab.trickScore - flip.trickScore, 45)
   assert.ok(grab.bonus > flip.bonus)
 })
+
+test('landing compresses into the snow without blocking a deliberate jump', () => {
+  for (const manual of [true, false]) {
+    const r = launch()
+    while (!r.grounded && !r.over) r.step(dt, false)
+    if (manual) assert.equal(r.step(dt, false, true), 'jump')
+    else
+      for (let i = 0; i < 35; i++) {
+        r.step(dt, false)
+        assert.ok(r.grounded)
+      }
+  }
+})
+
+test('every release in the opening cue leaves enough airtime for a single', () => {
+  for (const seed of [0, 1, 42, 123, 1234, -1]) {
+    const line = new RunPhysics(new Terrain(seed))
+    let count = 0
+    for (let i = 1; i <= 200; i++) {
+      line.step(dt, true)
+      if (!line.sweetSpot) continue
+      const r = launch(seed, i)
+      assert.ok(r.airtimeLeft > r.flipSeconds + 0.3)
+      count++
+    }
+    assert.ok(count >= 60)
+  }
+})
