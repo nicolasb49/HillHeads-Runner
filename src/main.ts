@@ -89,51 +89,32 @@ const scene = new HillScene({
     clock.classList.toggle('low', p.avalanche > 0)
     clock.classList.toggle('urgent', p.timeLeft <= 5)
     message(byId('region'), regions[regionIndex(p.distance)])
-    const release = Math.round(p.releaseTurns)
-    const ready = p.releaseReady
     pumpButton.style.setProperty('--charge', p.pump * 360 + 'deg')
     const ring = byId('rotation')
-    ring.hidden = p.grounded || p.turns < 0.015
-    if (!ring.hidden) {
-      ring.classList.toggle('ready', ready)
-      ring.style.setProperty('--turn', (ready ? 1 : p.releaseTurns % 1) * 360 + 'deg')
-      message(ring.firstElementChild as HTMLElement, (ready ? release : Math.ceil(p.releaseTurns)) + '×')
-    }
-    const hint = scene.pumping
-      ? p.pump > 0.5 && p.terrain.sample(p.x + 100).slope < 0.24
-        ? 'Jetzt loslassen'
-        : ''
-      : p.grinding
-        ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') +
-          'Grind · ' +
-          Math.floor(p.grindMeters) +
-          ' m'
-        : !p.grounded
-          ? ready
-            ? scene.held
-              ? 'Jetzt loslassen'
-              : release + '× Backflip'
-            : p.turns > 0.15
-              ? 'Weiterdrehen'
-              : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
-                ? 'Halten für Salto'
-                : ''
-          : p.distance > 64
+    ring.hidden = !p.rotating
+    ring.style.setProperty('--turn', (p.turns % 1) * 360 + 'deg')
+    message(ring.firstElementChild as HTMLElement, Math.ceil(p.turns) + '×')
+    const hint = p.grinding
+      ? 'Grind · ' + Math.floor(p.grindMeters) + ' m'
+      : p.rotating
+        ? p.grab > 0.8
+          ? 'Indy Grab'
+          : 'Backflip'
+        : p.canFlip
+          ? p.turns
+            ? 'Noch ein Salto?'
+            : 'Tippen für Salto'
+          : !p.grounded
             ? ''
-            : p.terrain.sample(p.x + 32).slope < -0.07
-              ? 'Jetzt springen'
-              : p.distance < 15
-                ? '↓ halten für Schwung'
-                : 'Tippen zum Springen'
-    byId('guide').hidden = !hint && ring.hidden
+            : p.sweetSpot
+              ? 'Loslassen'
+              : p.distance < 35 && !scene.held && !scene.pumping
+                ? 'Bergab halten'
+                : ''
+    byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
-      advice.innerHTML =
-        hint && (!p.grounded || p.grinding)
-          ? hint
-          : hint
-            ? icon(hint.startsWith('Jetzt') ? 'uphill' : 'downhill') + hint
-            : ''
+      message(advice, hint)
     }
   },
   landing(p, crash) {
@@ -181,6 +162,7 @@ const scene = new HillScene({
 })
 
 function clearControls() {
+  scene.run?.cancelInput()
   pointers.clear()
   pumps.clear()
   down = false
@@ -373,7 +355,10 @@ if (import.meta.env.DEV) {
           boostLeft: p.boostLeft,
           pump: p.pump,
           zoom: scene.view.camera.zoom,
-          ready: p.releaseReady,
+          ready: p.canFlip,
+          sweetSpot: p.sweetSpot,
+          airtimeLeft: p.airtimeLeft,
+          grab: p.grab,
           avalanche: p.avalanche,
           region: regions[regionIndex(p.distance)],
           grinding: p.grinding,

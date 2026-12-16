@@ -9,16 +9,13 @@ export const kmh = (speed: number) => Math.round((speed / PX_PER_METER) * 3.6)
 
 const GRAVITY = 9.81 * PX_PER_METER
 // Forward crawl only prevents a stall on the steepest generated kickers.
-const MIN_SPEED = 120
-const START_SPEED = 440
-export const MAX_SPEED = 2400
-const DRAG = 0.000095
-const AIR_DRAG = 0.000085
-const SNOW_FRICTION = 0.038
-const TAP_WINDOW = 0.14
-const RELEASE_BRAKE = 16
-const SPIN = 0.85
-const TURN_PAUSE = 0.16
+const MIN_SPEED = 245
+const START_SPEED = 455
+export const MAX_SPEED = 1480
+const DRAG = 0.00015
+const AIR_DRAG = 0.000078
+const SNOW_FRICTION = 0.024
+const FLIP_SECONDS = 1.16
 
 /** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
 export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift' | 'crash' | 'grind'
@@ -45,7 +42,18 @@ export class RunPhysics {
   totalFlips = 0
   private manual = false
   private wasHeld = false
-  private waitForRelease = false
+  private armed = false
+  private spun = 0
+  private phase = 0
+  private spinning = false
+  private queued = false
+  private holdTime = 0
+  grab = 0
+  grabbed = false
+  launch = 0
+  landingQuality = 0
+  private forecast = 0
+  airtimeLeft = 0
   private climbing = false
   perfect = 0
   combo = 0
@@ -53,9 +61,6 @@ export class RunPhysics {
   boostLeft = 0
   pump = 0
   private loading = false
-  private spring = 0
-  private rotationPause = 0
-  private settle?: number
   // Rails follow the mountain's mean grade, above even the tallest local crest.
   railStart = 3850
   get railEnd() {
@@ -72,11 +77,16 @@ export class RunPhysics {
   bestTrick = 0
   get pendingScore() {
     const count = this.pendingFlips + this.grinds
-    return (this.pendingFlips * 100 + this.grinds * 50 + Math.floor(this.grindMeters) * 4) * count
+    return (
+      (this.pendingFlips * 100 +
+        (this.grabbed ? 45 : 0) +
+        this.grinds * 50 +
+        Math.floor(this.grindMeters) * 4) *
+      count
+    )
   }
   private lastRail = -1
   landedGrinds = 0
-  private pressTime = 0
 
   private levels: typeof baseLevels
   constructor(terrain: Terrain, levels = baseLevels) {
@@ -100,12 +110,24 @@ export class RunPhysics {
   get landingTolerance() {
     return 0.155 + 0.025 * this.levels.balance
   }
-  get releaseTurns() {
-    return this.settle ?? this.turns + this.spinRate / RELEASE_BRAKE
+  get flipSeconds() {
+    return FLIP_SECONDS / (1 + this.levels.spin * 0.15)
   }
-  get releaseReady() {
-    const n = Math.round(this.releaseTurns)
-    return n > 0 && Math.abs(this.releaseTurns - n) <= this.landingTolerance
+  get canFlip() {
+    return !this.grounded && !this.spinning && this.airtimeLeft >= this.flipSeconds * 0.97
+  }
+  get rotating() {
+    return this.spinning
+  }
+  get sweetSpot() {
+    if (!this.grounded || this.grinding || this.pump < 0.27) return false
+    const here = this.terrain.sample(this.x).slope
+    const next = this.terrain.sample(this.x + this.vx * 0.19).slope
+    return here < 0.06 || (here < 0.37 && next < 0.04)
+  }
+  cancelInput() {
+    this.armed = this.loading = this.wasHeld = false
+    this.pump = this.holdTime = 0
   }
   get avalanche() {
     return Math.max(0, 1 - this.timeLeft / 12)
@@ -126,14 +148,24 @@ export class RunPhysics {
     if (this.over || dt <= 0) return null
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
+    // A ground press stores pressure. Only a release of that press can jump.
+    // A press that began in the air cannot bounce the board on touchdown.
+    if (this.grounded && pressed) this.armed = true
+    const jump = this.armed && !held
+    const releaseDive = this.loading && !pump && !held && this.pump > 0.22 && this.grounded
     this.wasHeld = held
-    if (!held || pressed) this.waitForRelease = false
-    this.pressTime = held ? (pressed ? dt : this.pressTime + dt) : 0
+    this.loading = pump || (this.armed && held)
+    this.holdTime = held ? this.holdTime + dt : 0
     this.boostLeft = Math.max(0, this.boostLeft - dt)
-    if (this.loading && !pump && this.pump > 0.22 && this.grounded) this.spring = 0.36
-    this.loading = pump
-    this.spring = pump ? 0 : Math.max(0, this.spring - dt)
-    const event = this.grounded ? this.ride(dt, pressed) : this.fly(dt, held && !pump)
+    const event = this.grounded ? this.ride(dt, jump || releaseDive) : this.fly(dt, pressed)
+    if (!this.grounded) {
+      this.forecast -= dt
+      this.airtimeLeft = Math.max(0, this.airtimeLeft - dt)
+      if (this.forecast <= 0) {
+        this.forecast = 0.08
+        this.airtimeLeft = this.forecastContact()
+      }
+    } else this.airtimeLeft = 0
     if (this.crashed) return event
     if (this.x > this.railEnd + 1600) this.railStart += 4800
     this.populate()
@@ -166,19 +198,49 @@ export class RunPhysics {
     }
   }
 
-  private takeOff(pop: number): void {
-    if (this.grinding && pop > 0 && !this.grinds) this.grinds++
-    this.grinding = false
-    this.manual = pop > 0
+  // Sample the same ballistic arc at coarser intervals for a conservative
+  // second-trick cue. Contact itself is always resolved at 120 Hz.
+  private forecastContact() {
+    let { x, y, vx, vy } = this
+    const dt = 1 / 40
+    for (let i = 1; i <= 140; i++) {
+      const above = y < this.railY(x)
+      const drag = 1 - AIR_DRAG * Math.hypot(vx, vy) * dt
+      vx *= drag
+      vy *= drag
+      x += vx * dt
+      y += (vy + GRAVITY * dt * 0.5) * dt
+      vy += GRAVITY * dt
+      if (
+        y >= this.terrain.sample(x).y ||
+        (above && x >= this.railStart && x < this.railEnd && y >= this.railY(x))
+      )
+        return (i - 1) * dt
+    }
+    return 3.5
+  }
+
+  private takeOff(jump: boolean): void {
+    if (this.grinding && jump && !this.grinds) this.grinds++
+    this.launch = jump ? this.pump * (this.sweetSpot ? 1 : 0.25) : 0
+    if (!this.grinding) this.grabbed = false
+    this.manual = jump
+    this.grinding = this.armed = false
     this.climbing = this.vy < 0
-    this.turns = this.hills = this.flips = this.bonus = 0
-    // Push perpendicular to the board, preserving tangential momentum.
+    this.turns = this.spun = this.phase = this.hills = this.flips = this.bonus = 0
+    this.grab = this.holdTime = this.forecast = 0
+    this.spinning = this.queued = false
     const speed = this.speed
-    const normalX = this.vy / speed
-    this.vy -= (pop * this.vx) / speed
-    this.vx = Math.max(50, this.vx + pop * normalX)
-    this.spinRate = this.rotationPause = this.spring = this.pump = 0
-    this.settle = undefined
+    if (jump) {
+      // The legs extend normal to the slope. Limit the upward pitch on
+      // tight lips so a fast approach still carries across the valley.
+      const slope = this.vy / speed
+      const lift = 200 + this.launch * 115
+      this.vx = Math.min(MAX_SPEED, Math.max(this.vx + lift * slope, speed * 0.86) + this.launch * 58)
+      this.vy =
+        Math.max(-345, Math.min(this.vy * 0.45, 85 * (1 - this.launch)) - lift) * (1 + 0.07 * this.levels.pop)
+    }
+    this.spinRate = this.pump = 0
     this.grounded = false
     this.airTime = 0
   }
@@ -194,11 +256,12 @@ export class RunPhysics {
     // through the uphill instead loses speed and drains the stored impulse.
     const downhill = this.vy / initial
     const loadBoard = this.loading && !this.grinding
-    if (loadBoard) this.pump = Math.max(0, Math.min(1, this.pump + dt * downhill * 3.1))
-    else if (!this.spring) this.pump = 0
-    const squeeze = loadBoard ? downhill * 530 : 0
-    const glide = Math.max(0, downhill) * 125
-    const drive = (glide + squeeze + Math.min(1, this.boostLeft * 2) * 480) * Math.max(0, 1 - initial / 1600)
+    if (loadBoard)
+      this.pump = Math.max(0, Math.min(1, this.pump + dt * (downhill >= 0 ? downhill * 3.4 : downhill * 4)))
+    else if (!pressed) this.pump = 0
+    const squeeze = loadBoard ? downhill * 665 : 0
+    const boost = Math.min(1, this.boostLeft * 2) * 370
+    const drive = (squeeze + boost + Math.max(0, downhill) * 100) * Math.max(0, 1 - initial / MAX_SPEED)
     const midSpeed = Math.max(MIN_SPEED, initial + ((GRAVITY * this.vy) / initial + drive - drag) * dt * 0.5)
     if (this.grinding) this.grindMeters += (midSpeed * dt) / PX_PER_METER
     this.x += (this.vx / initial) * midSpeed * dt
@@ -212,54 +275,51 @@ export class RunPhysics {
     this.y = ground.y
     this.align(speed, ground.slope)
 
-    if (pressed || (this.spring > 0 && ground.slope < -0.08)) {
-      // A downhill tap must clear the snow even when pointing into a bowl.
-      const pop = (208 + this.pump * 86 + Math.max(0, this.vy) * 0.46) * (1 + 0.07 * this.levels.pop)
-      this.takeOff(pop)
+    if (pressed) {
+      this.takeOff(true)
       return 'jump'
     }
-
     if (this.grinding && this.x >= this.railEnd) {
-      this.takeOff(0)
+      this.takeOff(false)
       return 'lift'
     }
     // A convex crest falls away faster than gravity can follow.
-    const support = (GRAVITY * this.vx) / speed + (loadBoard ? 450 : 0)
-    if (ground.curvature * speed * speed <= support) return null
-    this.takeOff(0)
+    const support = (GRAVITY * this.vx) / speed
+    if (loadBoard || ground.curvature * speed * speed <= support) return null
+    this.takeOff(false)
     return 'lift'
   }
 
-  private rotate(dt: number, held: boolean) {
-    // Give each completed turn a short stable beat, even with faster gear.
-    this.rotationPause = Math.max(0, this.rotationPause - dt)
-    const spinning = held && !this.waitForRelease && this.pressTime > TAP_WINDOW
-    if (spinning) this.settle = undefined
-    else if (this.settle === undefined && this.releaseReady) this.settle = Math.round(this.releaseTurns)
-    if (this.settle !== undefined) {
-      this.turns += (this.settle - this.turns) * (1 - Math.exp(-20 * dt))
-      this.spinRate = 0
-      return
+  private rotate(dt: number, pressed: boolean) {
+    // One tap commits exactly one turn. A second tap in the final quarter
+    // can queue the next. Holding instead reaches for the edge of the board.
+    if (pressed) {
+      if (this.spinning) this.queued ||= this.phase > 0.74
+      else if (this.airtimeLeft > 0.18) this.spinning = true
     }
-    if (this.rotationPause > 0) return
-    const next = Math.floor(this.turns) + 1
-    const target = spinning ? SPIN * (1 + 0.15 * this.levels.spin) : 0
-    const damping = spinning ? 14 : RELEASE_BRAKE
-    const change = (target - this.spinRate) * (1 - Math.exp(-damping * dt))
-    this.turns += target * dt - change / damping
-    this.spinRate += change
-    if (this.turns >= next) {
-      this.turns = next
-      this.spinRate = 0
-      this.rotationPause = TURN_PAUSE
+    if (this.spinning) {
+      this.phase = Math.min(1, this.phase + dt / this.flipSeconds)
+      const u = this.phase
+      // Smooth angular acceleration entering the tuck and braking into extension.
+      this.turns = this.spun + u - (Math.sin(u * 2 * Math.PI) * 0.65) / (2 * Math.PI)
+      this.spinRate = (1 - 0.65 * Math.cos(u * 2 * Math.PI)) / this.flipSeconds
+      if (u >= 1) {
+        this.turns = ++this.spun
+        this.phase = this.spinRate = 0
+        this.spinning = this.queued
+        this.queued = false
+      }
     }
+    const reaching = this.wasHeld && this.holdTime > 0.2 && this.spinning
+    this.grab += ((reaching ? 1 : 0) - this.grab) * (1 - Math.exp(-13 * dt))
+    if (this.grab > 0.9) this.grabbed = true
   }
 
-  private fly(dt: number, held: boolean): RunEvent | null {
+  private fly(dt: number, pressed: boolean): RunEvent | null {
     const above = this.y < this.railY(this.x)
     this.airTime += dt
 
-    this.rotate(dt, held)
+    this.rotate(dt, pressed)
     const drag = Math.max(0, 1 - AIR_DRAG * this.speed * dt)
     this.vx *= drag
     this.vy *= drag
@@ -279,13 +339,13 @@ export class RunPhysics {
     const error = Math.abs(this.angle - Math.atan(slope))
     this.y = catchRail ? this.railY(this.x) : ground.y
     this.grounded = true
-    // A held double must not start another flip on the next passive hop.
-    this.waitForRelease = this.wasHeld
+    this.armed = this.spinning = this.queued = false
+    this.grab = 0
 
     let rotations = Math.round(this.turns)
     const miss = Math.abs(this.turns - rotations)
     this.spinRate = 0
-    if (miss > this.landingTolerance && this.settle !== rotations) {
+    if (miss > this.landingTolerance || (rotations === 0 && this.phase > 0.12)) {
       this.combo = 0
       this.grindMeters = this.grinds = this.pendingFlips = 0
       this.crashed = true
@@ -293,7 +353,7 @@ export class RunPhysics {
       return 'crash'
     }
     this.turns = 0
-    this.settle = undefined
+    this.phase = this.spun = 0
 
     if (catchRail) {
       this.grinding = true
@@ -314,18 +374,21 @@ export class RunPhysics {
     this.flips = rotations
     this.totalFlips += rotations
     this.coins += rotations * 3
+    this.landingQuality = Math.max(0, 1 - error / 1.1)
     const clean = error < 0.4 - 0.12 * difficulty(this.x)
     const skip = this.manual && this.hills >= 2
     const scored =
-      this.landedGrinds > 0 || rotations > 0 || (this.manual && this.airTime >= 0.4 && (clean || skip))
+      this.landedGrinds > 0 ||
+      rotations > 0 ||
+      (this.manual && this.airTime >= 0.4 && (clean || skip || this.launch > 0.44))
     const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
     // Board flex recovers part of the normal energy through a soft landing.
     const normal = (this.vy - this.vx * slope) / Math.hypot(1, slope)
     const recovery = Math.max(0, 0.42 - normal / 1800)
     const projected = Math.hypot(Math.max(0, tangent), normal * Math.sqrt(recovery))
     // Banking a trick carries forward momentum even on a short runout.
-    const retained = Math.max(MIN_SPEED, projected, this.speed * (scored ? 0.86 : 0.62))
-    const boost = scored ? 70 + 42 * rotations + 18 * Math.min(this.combo, 4) : 0
+    const retained = Math.max(MIN_SPEED, projected, this.speed * (scored ? 0.89 : 0.7))
+    const boost = scored ? 55 + 38 * rotations + 42 * this.landingQuality + 16 * Math.min(this.combo, 4) : 0
     this.align(Math.min(MAX_SPEED, retained + boost), slope)
     if (!scored && this.airTime < 0.4) return 'touch'
     this.combo = scored ? this.combo + 1 : 0
@@ -338,6 +401,8 @@ export class RunPhysics {
     const reward =
       this.landedGrinds +
       (clean ? 1 : 0) +
+      (this.launch > 0.44 ? 0.65 : 0) +
+      (this.grabbed ? 0.5 : 0) +
       rotations * 2 +
       (skip ? 1 : 0) +
       Math.min(1, (this.combo - 1) * 0.25)

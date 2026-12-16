@@ -47,11 +47,11 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
 for (const seed of [0, 7, 42, 0x1234abcd, 0x7fffffff]) {
   test(`timing still pays off with 100 ms inputs through game over (seed ${seed})`, () => {
     const coast = finish(seed, () => false)
-    const timed = finish(seed, (run) => run.grounded && run.vy < -0.2 * run.vx)
+    const timed = finish(seed, (run) => run.grounded && !run.sweetSpot && !run.grinding)
     // Commit only on the long opening ramp. Blindly spinning on every
     // short hop now ends the run.
     const tricks = finish(seed, (r) =>
-      r.grounded ? r.vy < -0.2 * r.vx : r.totalFlips === 0 && r.releaseTurns < 0.92,
+      r.grounded ? !r.sweetSpot && !r.grinding : r.totalFlips === 0 && r.canFlip && r.turns === 0,
     )
     assert.ok(tricks.flips >= 1)
     assert.ok(timed.skips + tricks.skips > 0)

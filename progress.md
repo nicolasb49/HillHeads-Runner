@@ -17,3 +17,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #15 and #16 Slower turns, assisted release, downhill compression, earlier zoom, landing feedback and a four-region cycle. The avalanche tracks the last 12 seconds. All 36 tests and both builds passed. Chromium replays at 1366×768, 375×812 and 740×360 covered landing, failed rotation, downhill loading, pause, restart, changing regions and timeout. A 320×640 touch simulation also covered the double, gear purchase and persistence. Physical touch devices remain untested.
 
 #17 Development now runs on dev with a release PR to main. Kept the existing Vercel Git connection and specified both deployment branches and the Vite output in vercel.json.
+
+#19 Switched to hold/release on the snow and one air tap per turn. Chromium captured the grab, and a 120 Hz release sweep found a 0.3 s hop inside the opening cue. Adjusted lift relative to the bowl, then checked every indicated opening tick on six seeds (minimum flight 2.15 s). 35 tests pass with new input semantics.

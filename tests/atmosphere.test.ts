@@ -36,7 +36,7 @@ test('landing a backflip buys distance from the avalanche', () => {
   run.timeLeft = 10
   for (let i = 0; i < 800; i++) {
     const before = run.avalanche
-    const event = run.step(1 / 120, i >= 200 && i < 357)
+    const event = run.step(1 / 120, i < 150 || i === 170)
     if (event === 'perfect') {
       assert.equal(run.flips, 1)
       assert.ok(run.avalanche < before - 0.15)
