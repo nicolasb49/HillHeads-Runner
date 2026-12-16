@@ -157,9 +157,9 @@ export class Panels {
       `
       <p class="intro">Fahre in 50 Sekunden so weit wie möglich.</p>
       <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Bergab beschleunigen</h3>Halte die Leertaste oder die linke Maustaste gedrückt. Auf dem Handy hältst du den Finger auf der Piste.</div></li>
-        <li>${icon('uphill')}<div><h3>Loslassen zum Springen</h3>Je länger du dich geduckt hast, desto höher springst du. Mit viel Tempo überfliegst du mehrere Hügel.</div></li>
-        <li>${icon('star')}<div><h3>Backflips</h3>In der Luft erneut halten. Für mehrere Saltos weiterdrehen. Der Ring zeigt den nächsten Salto. Lass los, sobald er grün wird. Ein misslungener Salto beendet die Abfahrt sofort.</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Lande passend zum Hang, spring über mehrere Hügel oder lande Saltos. Serien erhöhen den Bonus, mit der Strecke sinkt er.</div></li>
+        <li>${icon('downhill')}<div><h3>Automatisch bergab</h3>Das Board nimmt von selbst Fahrt auf. Lande auf einem abfallenden Hang, um den Schwung mitzunehmen.</div></li>
+        <li>${icon('uphill')}<div><h3>Tippen zum Springen</h3>Tippe auf die Piste, klicke oder drücke die Leertaste. An der Kuppe hast du mehr Flugzeit.</div></li>
+        <li>${icon('star')}<div><h3>Backflips</h3>Halte beim Absprung weiter gedrückt. Für mehrere Saltos weiterdrehen. Der Ring zeigt den nächsten Salto. Lass los, sobald er grün wird. Ein misslungener Salto beendet die Abfahrt sofort.</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Lande passend zum Hang, spring über mehrere Hügel oder lande Saltos. Serien verlängern den Temposchub, mit der Strecke sinkt er.</div></li>
       </ol>
       <p>Sammle Münzen für den Shop. Jeder gelandete Salto bringt drei weitere Münzen.</p>
       ${button('start', 'Spielen', 'play', 'primary')}`,

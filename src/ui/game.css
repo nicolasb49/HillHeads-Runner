@@ -105,3 +105,4 @@ kbd{font:inherit;border:1px solid #fff7;border-radius:4px;padding:.18em .65em}
 #rotation.ready{--arc:#92ffe0}
 #rotation.ready span{background:#18605c}
 @media(max-height:540px){#rotation{bottom:57px;width:36px;height:36px}#advice{bottom:10px;font-size:11px}}
+#speed.boost{color:#ffdc79;text-shadow:0 0 10px #ffc86a}

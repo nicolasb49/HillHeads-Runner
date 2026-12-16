@@ -73,6 +73,7 @@ const scene = new HillScene({
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
     message(byId('speed'), kmh(p.speed) + ' km/h')
+    byId('speed').classList.toggle('boost', p.boostLeft > 0)
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
@@ -99,12 +100,12 @@ const scene = new HillScene({
       : p.distance > 90
         ? ''
         : p.terrain.sample(p.x + 32).slope < -0.07
-          ? 'Loslassen zum Springen'
-          : 'Bergab gedrückt halten'
+          ? 'Jetzt springen'
+          : 'Tippen zum Springen'
     if (hint !== tip) {
       tip = hint
       advice.innerHTML =
-        hint && !p.grounded ? hint : hint ? icon(hint.startsWith('Los') ? 'uphill' : 'downhill') + hint : ''
+        hint && !p.grounded ? hint : hint ? icon(hint.startsWith('Jetzt') ? 'uphill' : 'downhill') + hint : ''
     }
   },
   landing(p, crash) {
@@ -235,10 +236,10 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault()
   if (e.repeat) return
   scene.audioFx.unlock()
-  if (!scene.run && !home.hidden) start()
+  if (!scene.run && !home.hidden) return start()
   if (scene.run && !scene.paused) {
     space = true
-    scene.held = true
+    scene.press()
   }
 })
 window.addEventListener('keyup', (e) => {
@@ -252,7 +253,7 @@ game.addEventListener('pointerdown', (e) => {
   e.preventDefault()
   game.setPointerCapture(e.pointerId)
   pointers.add(e.pointerId)
-  scene.held = true
+  scene.press()
 })
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
   game.addEventListener(type, (e) => {
@@ -302,7 +303,7 @@ if (import.meta.env.DEV) {
           turns: p.turns,
           crashed: p.crashed,
           spinRate: p.spinRate,
-          charge: p.charge,
+          boostLeft: p.boostLeft,
           flips: p.totalFlips,
           combo: p.combo,
           time: p.timeLeft,

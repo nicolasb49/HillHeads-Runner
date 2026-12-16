@@ -55,6 +55,11 @@ export class HillScene extends Phaser.Scene {
   audioFx = new GameSound()
   paused = false
   held = false
+  private pressed = false
+  press() {
+    if (!this.held) this.pressed = true
+    this.held = true
+  }
   private hooks: Hooks
   private elapsed = 0
   private maxSpeed = 0
@@ -98,14 +103,14 @@ export class HillScene extends Phaser.Scene {
     this.elapsed = 0
     this.maxSpeed = 0
     this.paused = false
-    this.held = false
+    this.pressed = this.held = false
     this.audioFx.cue('start')
     this.hooks.hud(this.run)
   }
 
   freeze() {
     this.paused = true
-    this.held = false
+    this.pressed = this.held = false
     this.audioFx.ride(0, false, false)
   }
 
@@ -130,7 +135,8 @@ export class HillScene extends Phaser.Scene {
     this.elapsed += dt
     while (this.elapsed >= STEP && !p.over) {
       this.view.camera.beforeStep(p)
-      const event = p.step(STEP, this.held)
+      const event = p.step(STEP, this.held, this.pressed)
+      this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
       this.elapsed -= STEP

@@ -122,7 +122,12 @@ export class TrackingView {
 
   update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
     this.camera.update(p, alpha, dt)
-    this.crouch = ease(this.crouch, held ? 1 : 0, 12, dt)
+    this.crouch = ease(
+      this.crouch,
+      p.grounded ? (p.boostLeft > 0 ? 1 : Math.min(0.65, p.speed / 1600)) : held ? 1 : 0,
+      12,
+      dt,
+    )
     this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
     this.impact *= Math.exp(-8 * dt)
     if (p.grounded) {
@@ -186,6 +191,16 @@ export class TrackingView {
       oval(c, light.rim, f.x, f.y, f.r * 1.4, f.r)
     }
     c.globalAlpha = 1
+    if (p.boostLeft > 0) {
+      c.globalAlpha = Math.min(1, p.boostLeft * 3)
+      for (let j = 0; j < 3; j++) {
+        const d = 42 + j * 14
+        const length = 65 + Math.min(p.speed / 10, 115) + 22 * Math.sin(t * 9 + j)
+        const tail = Math.min(p.terrain.sample(x - length).y - 8, y - d - length * Math.sin(angle))
+        line(c, '#fff5c3aa', 2.4, x - 21, y - d, x - length, tail)
+      }
+      c.globalAlpha = 1
+    }
     c.translate(x, y - 1)
     c.rotate(angle)
     // Rotate around the tucked rider’s centre of mass.
