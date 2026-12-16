@@ -1,6 +1,7 @@
 import { difficulty, Terrain } from './terrain.ts'
 
 export { Terrain }
+export { FALL } from './terrain.ts'
 
 // Coordinates in world pixels, positive Y down. The boarder stands about 2 m tall.
 export const PX_PER_METER = 40
@@ -23,7 +24,23 @@ export class RunPhysics {
   perfect = 0
   combo = 0
   private airTime = 0
-  private charge = 0
+  charge = 0
+  bonus = 0
+  boostLeft = 0
+  private compression = 0
+  private takeoff = 0
+  flightMeters = 0
+  get sweetSpot() {
+    return (
+      this.grounded &&
+      this.charge >= 0.25 &&
+      this.speed >= 390 &&
+      this.terrain.sample(this.x + this.vx * 0.13).slope < 0
+    )
+  }
+  get zoomSpeed() {
+    return Math.min(1, Math.max(0, (this.speed - 350) / 690))
+  }
 
   constructor(terrain: Terrain) {
     this.terrain = terrain
@@ -54,8 +71,10 @@ export class RunPhysics {
     if (this.over || dt <= 0) return null
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
+    this.compression = Math.max(0, this.compression - dt)
+    this.boostLeft = Math.max(0, this.boostLeft - dt)
     const level = difficulty(this.x)
-    const cap = 865 + level * 65
+    const cap = 900 + level * 95
     return this.grounded ? this.ride(dt, held, cap) : this.fly(dt, held, cap, level)
   }
 
@@ -81,7 +100,7 @@ export class RunPhysics {
     if (sin < 0 && this.vy >= 0) this.charge = 0
     if (held && drop > 0) this.charge = Math.min(1, this.charge + drop / 95)
     // Require a fresh tuck so grazing a crest can't cause a second jump.
-    if (held || ground.slope >= 0 || speed < 390 || this.charge < 0.25) return null
+    if (this.compression || held || ground.slope >= 0 || speed < 390 || this.charge < 0.25) return null
 
     // At a convex crest the runner loses contact when following the arc
     // would require a negative normal force. A charged release helps lift.
@@ -89,9 +108,10 @@ export class RunPhysics {
     if (support > this.charge * 1_060) return null
     // Scale the pop to the remaining climb. Subtract the vertical speed the
     // ramp already supplied, so short rollers don't get a full bowl-sized kick.
-    const lift = Math.sqrt(2 * GRAVITY * ground.rise * 1.28) + this.vy
-    this.vy -= this.charge * Math.min(280, Math.max(65, lift))
+    const lift = Math.sqrt(2 * GRAVITY * ground.rise * 1.32) + this.vy
+    this.vy -= this.charge * Math.min(315, Math.max(65, lift))
     this.charge = 0
+    this.takeoff = this.x
     this.grounded = false
     this.airTime = 0
     return 'jump'
@@ -110,16 +130,24 @@ export class RunPhysics {
 
     const slope = ground.slope
     const error = Math.abs(this.angle - Math.atan(slope))
-    const perfect = this.airTime >= 0.25 && slope > 0.18 && error < 0.56 - 0.18 * level
+    const perfect = this.airTime >= 0.25 && slope > 0.18 && error < 0.63 - 0.19 * level
     // Preserve the component along the surface. Steep impacts shed speed.
     const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
     this.y = ground.y
+    this.compression = Math.min(0.24, 0.07 + this.airTime * 0.1)
+    this.flightMeters = (this.x - this.takeoff) / PX_PER_METER
     this.grounded = true
-    const speed = Math.max(MIN_SPEED, this.vx * 0.72, tangent + (perfect ? 65 : 0))
+    const speed = Math.max(
+      MIN_SPEED,
+      this.vx * 0.78,
+      tangent + (perfect ? 85 + Math.min(4, this.combo) * 8 : 0),
+    )
     this.align(Math.min(cap, speed), slope)
     this.combo = perfect ? this.combo + 1 : 0
     if (!perfect) return 'land'
     this.perfect++
+    this.boostLeft = 0.75
+    this.bonus = Math.min(2, this.maxTime - this.timeLeft)
     this.timeLeft = Math.min(this.maxTime, this.timeLeft + 2)
     return 'perfect'
   }

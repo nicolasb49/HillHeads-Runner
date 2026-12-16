@@ -1,3 +1,4 @@
+export const FALL = 0.045
 export function difficulty(x: number): number {
   return Math.min(1, Math.max(0, x / 36_000))
 }
@@ -17,7 +18,7 @@ const BLOCK = 5_650
 const START = -66
 type Feature = 'runout' | 'rollers' | 'bowl' | 'shelf' | 'kicker' | 'flow'
 type Knot = { x: number; y: number; bend: number }
-type Profile = { y: number; slope: number; curvature: number; rise: number }
+type Profile = { relief: number; y: number; slope: number; curvature: number; rise: number }
 
 // At a stationary point y'' is the signed curvature. Limit it using BOTH
 // neighbours so a tight lip can smoothly join a much longer landing slope.
@@ -44,9 +45,15 @@ function span(a: Knot, b: Knot, start: number, end: number) {
     sample(x: number): Profile {
       const t = (x - a.x) / width
       const y = a.y + t * t * (c2 + t * (c3 + t * (c4 + t * c5)))
-      const slope = (t * (2 * c2 + t * (3 * c3 + t * (4 * c4 + t * 5 * c5)))) / width
+      const slope = FALL + (t * (2 * c2 + t * (3 * c3 + t * (4 * c4 + t * 5 * c5)))) / width
       const d2 = (2 * c2 + t * (6 * c3 + t * (12 * c4 + t * 20 * c5))) / (width * width)
-      return { y, slope, curvature: d2 / (1 + slope * slope) ** 1.5, rise: Math.max(0, y - b.y) }
+      return {
+        y: y + FALL * x,
+        relief: y,
+        slope,
+        curvature: d2 / (1 + slope * slope) ** 1.5,
+        rise: Math.max(0, y - b.y - FALL * (b.x - x)),
+      }
     },
   }
 }
