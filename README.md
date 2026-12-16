@@ -1,6 +1,6 @@
 # HillHeads
 
-Ein 2D-Snowboardspiel für Desktop und Smartphone. Die Piste entsteht bei jeder Abfahrt neu und hat keine Ziellinie. Du startest mit 50 Sekunden. Lande im passenden Winkel auf einem abfallenden Hang, um Tempo und bis zu zwei Sekunden zurückzugewinnen.
+Ein 2D-Snowboardspiel für Desktop und Smartphone. Die Piste entsteht bei jeder Abfahrt neu und hat keine Ziellinie. Du startest mit 50 Sekunden. Mit guten Landungen und Backflips gewinnst du Zeit und Tempo.
 
 ![Startmenü von HillHeads mit Snowboarder und Bergpanorama](docs/hillheads.png)
 
@@ -21,12 +21,12 @@ pnpm dev
 
 1. Wähle **Spielen** oder starte mit der Leertaste.
 2. **Halte bergab gedrückt.** Nutze die Leertaste, die linke Maustaste oder einen Finger auf der Spielfläche.
-3. **Lass in der Talsohle los.** Das Board nimmt den Schwung mit auf die nächste Kuppe. Mit ausreichend Geschwindigkeit hebst du ab.
-4. **Drücke im Flug erneut**, um schneller zu sinken. Ziele auf die abfallende Seite des nächsten Hügels. Je besser dein Flugwinkel zum Hang passt, desto weniger Tempo verlierst du.
+3. **Lass an der Rampe los**, wenn sich das Board nach oben richtet. Ducken lädt den Sprung auf. Mit Schwung kannst du mehrere Hügel überspringen.
+4. **Halte in der Luft erneut gedrückt**, um rückwärts zu rotieren. Lass kurz vor der vollen Drehung los. Für einen Doppelsalto hältst du bis kurz vor Ende der zweiten Drehung.
 
-Auf kurzen, steilen Hügeln lohnt es sich oft, schon vor dem höchsten Punkt des Sprungs wieder zu drücken. So triffst du den kurzen Gegenhang. Wenn die nächste Abfahrt weit ausläuft, lass das Board länger gleiten. Auf flachen Talböden kannst du mit dem Loslassen bis kurz vor den Anstieg warten.
+Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung kostet Tempo und zwei Sekunden und beendet die Serie.
 
-Eine perfekte Landung bringt einen Stern und Bonuszeit bis zum Maximum von 50 Sekunden. Mehrere perfekte Landungen in Folge bilden eine Serie. Auf den ersten 900 Metern werden die steilsten Rampen anspruchsvoller, die Täler tiefer und der zulässige Landewinkel enger. Das Höchsttempo am Boden steigt von rund 78 auf 84 km/h.
+**Shop** · Sammle Münzen entlang der Piste und in der Luft. Jeder gelandete Salto bringt drei weitere Münzen. Unter „Upgrades“ verbesserst du Drehung, Balance, Sprungkraft, Wachs und Magnet in jeweils drei Stufen. Unter „Styles“ kannst du Outfits und Boards anprobieren, kaufen und wieder ablegen. Guthaben und Ausrüstung gelten für alle Figuren im selben Browserprofil.
 
 Mit **Esc**, **P** oder der Pausentaste hältst du an. Beim Fensterwechsel pausiert das Spiel automatisch. Nur zu Ende gefahrene Runden zählen für die Bestenliste. Sie zeigt die zehn längsten Abfahrten und die Zahl der perfekten Landungen.
 
@@ -36,7 +36,7 @@ Unter **Figuren → Eigenes Foto** kannst du ein Bild bis 25 MB wählen. JPG, PN
 
 Der Zuschnitt erfolgt im Browser. Nur der quadratische JPEG-Ausschnitt mit 384 × 384 Pixeln wird zusammen mit der Figur gespeichert. Das Spiel überträgt keine Bilder. Beim Löschen einer Figur bleiben ihre Ergebnisse unter „Gast“ erhalten.
 
-Figuren, Ton und Rekorde liegen in `localStorage` im jeweiligen Browserprofil. Die Spielstände verschiedener Adressen und Geräte sind getrennt. Bei gesperrtem oder vollem Speicher bleibt das Spiel für die laufende Sitzung nutzbar. Das Löschen der Websitedaten entfernt die gespeicherten Figuren und Rekorde.
+Münzen, Käufe, Figuren, Ton und Rekorde liegen in `localStorage` im jeweiligen Browserprofil. Die Spielstände verschiedener Adressen und Geräte sind getrennt. Bei gesperrtem oder vollem Speicher bleibt das Spiel für die laufende Sitzung nutzbar. Das Löschen der Websitedaten entfernt die gespeicherten Figuren und Rekorde.
 
 ## Builds und Tests
 
@@ -53,9 +53,9 @@ Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränk
 ## Aufbau
 
 - Der [Geländegenerator](src/game/terrain.ts) mischt je nach Seed lange Abfahrten, kurze Hügelketten, tiefe Mulden, flache Passagen und Sprungrampen. Höhe, Neigung und Krümmung der Polynomkurven fünften Grades stimmen an den Übergängen überein. Ein Ringpuffer hält acht Streckenabschnitte vor. Die Kamera kann beliebig weit vorausschauen, ohne den Verlauf zu verändern.
-- Die [Fahrphysik](src/game/physics.ts) nutzt dieselbe Kurve wie die Grafik. Der Höhenunterschied bestimmt die Änderung der Bewegungsenergie. Krümmung, Tempo und gespeicherter Schwung bestimmen den Absprung. Wie viel zusätzlicher Auftrieb nötig ist, hängt von der verbleibenden Höhe bis zur Kuppe ab.
+- Die [Fahrphysik](src/game/physics.ts) nutzt dieselbe Kurve wie die Grafik. Der Höhenunterschied bestimmt die Änderung der Bewegungsenergie. Krümmung, Tempo und gespeicherter Schwung bestimmen den Absprung. Der Luftwiderstand wächst quadratisch mit dem Tempo.
 - [Phaser-Szene](src/game/scene.ts) führt die Simulation in festen Schritten von 1/120 Sekunde aus. Ein eigenes Canvas-Spielobjekt zeichnet die Welt. Die Ansicht folgt der Figur und zoomt bei mehr Tempo heraus.
 - [Grafik](src/art/) enthält die gezeichnete Figur, Schneepartikel, die Piste und zwischengespeicherte Parallax-Ebenen. Der Himmel wechselt streckenabhängig zwischen Tag, Abend und Nacht.
 - [Oberfläche](src/ui/) enthält Menüs und Fotoeditor. [Profile](src/game/profiles.ts) verwaltet die lokalen Daten. [Sound](src/game/sound.ts) erzeugt die Geräusche über die Web Audio API.
 
-HillHeads verwendet Phaser 3, TypeScript und Vite. Die Schriften Lilita One und Nunito sind über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.
+HillHeads verwendet Phaser 3, TypeScript und Vite. Die Schrift Manrope ist über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.

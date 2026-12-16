@@ -5,3 +5,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #2 22 tests pass. Replayed the first jump in Chromium with the skill client using --disable-gpu. Releasing at frame 55 cut the first jump short, frame 65 allows a double. Moved the hint closer to the transition.
 
 #3 Ground rows, arcs and three coins per landed rotation. Chromium replay collected all five opening coins.
+
+#4 and #5 Three levels per skill, two outfits and two boards. Purchases and wallet share a validated record. Chromium tested pause, double flip, finish, shop, reload and equipping both slots at 375×780. Camera checked across 12 seeds at base and full levels. 26 tests pass. Further tuning could use real touch-device trials.
