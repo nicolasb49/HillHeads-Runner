@@ -80,7 +80,7 @@ const scene = new HillScene({
     }
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
-    message(byId('speed'), (scene.waiting ? 0 : kmh(p.speed)) + ' km/h')
+    message(byId('speed'), kmh(p.speed) + ' km/h')
     byId('speed').classList.toggle('boost', p.boostLeft > 0)
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
@@ -97,27 +97,13 @@ const scene = new HillScene({
     const next = p.course.items.find((o) => o.x > p.x && o.x - p.x < Math.max(340, p.vx * 1.1))
     const blocked = next?.kind === 'stone' || next?.kind === 'logs'
     hud.classList.toggle('dark', p.distance % 800 > 205 && p.distance % 800 < 585)
-    byId('guide').classList.toggle('go', p.sweetSpot || p.canFlip)
+    byId('guide').classList.toggle('go', p.sweetSpot || !!p.releaseTurn)
     let hint = ''
-    if (scene.waiting)
-      hint = matchMedia('(pointer:coarse)').matches
-        ? 'Zum Starten gedrückt halten'
-        : 'Maustaste oder Leertaste halten'
-    else if (p.grinding) hint = 'Grind · ' + Math.floor(p.grindMeters) + ' m'
-    else if (p.rotating) hint = p.grab > 0.8 ? 'Indy Grab' : 'Backflip'
-    else if (p.canFlip)
-      hint = p.turns
-        ? 'Tippen für ' + (p.turns + 1) + '×'
-        : p.totalFlips === 0
-          ? 'Tippen für Salto'
-          : 'Salto möglich'
-    else if (p.grounded) {
-      if (next?.kind === 'gate' && !p.boostLeft) hint = 'Halten zum Ducken'
-      else if (p.sweetSpot) hint = 'Jetzt loslassen'
-      else if (blocked && !p.boostLeft) hint = scene.held ? 'Loslassen' : 'Antippen zum Springen'
-      else if (p.distance < 20) hint = 'Im Tal loslassen'
-      else if (p.distance < 110 && !scene.held) hint = 'Bergab halten'
-    }
+    if (p.grinding) hint = 'Grind · ' + Math.floor(p.grindMeters) + ' m'
+    else if (p.rotating && scene.held && p.releaseTurn) hint = 'Loslassen'
+    else if (p.grounded && p.sweetSpot) hint = 'Loslassen'
+    else if (p.grounded && blocked && !p.boostLeft && p.distance < 90) hint = 'Zum Springen tippen'
+    else if (p.grounded && p.distance < 20) hint = 'Tippen zum Springen · Halten für Salto'
     byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
@@ -407,7 +393,7 @@ if (import.meta.env.DEV) {
         obstacles: p?.course.items.filter((o) => o.x > p.x - 100 && o.x < p.x + 2200),
         pickups: p?.pickups.filter((c) => c.x < p.x + 1800),
         rider: p && {
-          waiting: scene.waiting,
+          releaseTurn: p.releaseTurn,
           coins: p.coins,
           x: p.x,
           y: p.y,

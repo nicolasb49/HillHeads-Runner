@@ -57,7 +57,6 @@ export class HillScene extends Phaser.Scene {
   outfit: Outfit = { style: 'sunset' }
   view = new TrackingView()
   audioFx = new GameSound()
-  waiting = false
   paused = false
   pumping = false
   held = false
@@ -87,7 +86,7 @@ export class HillScene extends Phaser.Scene {
     // Only lower the resolution of the artwork, never the DOM or the
     // physics tick. Measure sustained frame cost, not one expensive frame.
     this.events.on('preupdate', (_t: number, delta: number) => {
-      if (!this.run || this.waiting || this.paused || delta > 100 || delta <= 0) return
+      if (!this.run || this.paused || delta > 100 || delta <= 0) return
       this.frameCost += delta
       if (++this.frames < 45) return
       const average = this.frameCost / this.frames
@@ -122,7 +121,6 @@ export class HillScene extends Phaser.Scene {
   }
 
   startRun(levels: Gear['levels']) {
-    this.waiting = true
     const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null
     this.run = new RunPhysics(
       new Terrain(seed === null ? Math.floor(Math.random() * 2 ** 31) : Number(seed)),
@@ -165,13 +163,6 @@ export class HillScene extends Phaser.Scene {
     this.t += dt
     const p = this.run
     if (!p) return
-    if (this.waiting) {
-      if (!this.pressed && !this.pumping) {
-        this.view.camera.update(p, 1, dt)
-        return
-      }
-      this.waiting = false
-    }
     this.elapsed += dt
     while (this.elapsed >= STEP && !p.over) {
       this.view.camera.beforeStep(p)
