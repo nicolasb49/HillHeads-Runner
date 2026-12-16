@@ -1,3 +1,4 @@
+import { Course, crossing, railOffset, railSpacing, type Obstacle } from './course.ts'
 import { baseLevels } from './gear.ts'
 import { difficulty, FALL, Terrain } from './terrain.ts'
 
@@ -62,7 +63,11 @@ export class RunPhysics {
   pump = 0
   private loading = false
   // Rails follow the mountain's mean grade, above even the tallest local crest.
-  railStart = 3850
+  readonly course: Course
+  passed = 0
+  hits = 0
+  encounter?: Obstacle
+  railStart = railOffset
   get railEnd() {
     return this.railStart + 960
   }
@@ -92,6 +97,7 @@ export class RunPhysics {
   constructor(terrain: Terrain, levels = baseLevels) {
     this.levels = { ...levels }
     this.terrain = terrain
+    this.course = new Course(terrain.courseSeed)
     const start = terrain.sample(this.x)
     this.y = start.y
     this.populate()
@@ -157,7 +163,13 @@ export class RunPhysics {
     this.loading = pump || (this.armed && held)
     this.holdTime = held ? this.holdTime + dt : 0
     this.boostLeft = Math.max(0, this.boostLeft - dt)
-    const event = this.grounded ? this.ride(dt, jump || releaseDive) : this.fly(dt, pressed)
+    const previousX = this.x
+    let event = this.grounded ? this.ride(dt, jump || releaseDive) : this.fly(dt, pressed)
+    this.encounter = undefined
+    if (!this.crashed) {
+      const item = this.course.items.find((item) => !item.result && item.x >= previousX && item.x <= this.x)
+      if (item && this.cross(item, !event)) event = 'jump'
+    }
     if (!this.grounded) {
       this.forecast -= dt
       this.airtimeLeft = Math.max(0, this.airtimeLeft - dt)
@@ -167,7 +179,7 @@ export class RunPhysics {
       }
     } else this.airtimeLeft = 0
     if (this.crashed) return event
-    if (this.x > this.railEnd + 1600) this.railStart += 4800
+    if (this.x > this.railEnd + 1600) this.railStart += railSpacing
     this.populate()
     for (let i = 0; i < this.pickups.length; i++) {
       const coin = this.pickups[i]
@@ -179,7 +191,37 @@ export class RunPhysics {
     return event
   }
 
+  private cross(item: Obstacle, canLaunch: boolean) {
+    const height = this.terrain.sample(this.x).y - this.y
+    item.result = crossing(item, height, this.loading, this.boostLeft > 0)
+    if (item.result === 'miss') return false
+    this.encounter = item
+    if (item.result === 'hit') {
+      this.hits++
+      this.combo = 0
+      this.timeLeft = Math.max(0, this.timeLeft - 1.5)
+      this.vx *= 0.64
+      if (this.grounded) this.vy *= 0.64
+      this.forecast = 0
+      return false
+    }
+    this.passed++
+    this.coins += item.kind === 'bell' ? 5 : 1
+    if (item.kind === 'spring' && canLaunch && this.grounded) {
+      this.takeOff(true)
+      this.vy = -365
+      this.launch = 1
+      return true
+    }
+    if (item.kind === 'ice' || item.kind === 'gate' || item.kind === 'bell') {
+      this.boostLeft = Math.max(this.boostLeft, 1.35)
+      if (this.grounded) this.align(Math.min(MAX_SPEED, this.speed + 155), this.terrain.sample(this.x).slope)
+    }
+    return false
+  }
+
   private populate() {
+    this.course.populate(this.x, this.terrain)
     // Alternate easy ground lines with arcs spanning the local terrain.
     while (this.row * 1400 < this.x + 4800) {
       const start = 200 + this.row * 1400
@@ -193,7 +235,10 @@ export class RunPhysics {
         const x = start + length * u
         const ground = this.terrain.sample(x).y
         const path = from + (to - from) * u - 4 * u * (1 - u) * 245
-        this.pickups.push({ x, y: (arc ? Math.min(ground, path) : ground) - 48 })
+        const near = this.course.items.find((item) => Math.abs(item.x - x) < 155)
+        if (near?.kind === 'bell') continue
+        const rise = near && (near.kind === 'logs' || near.kind === 'stone') ? near.height + 32 : 0
+        this.pickups.push({ x, y: (arc ? Math.min(ground, path) : ground) - 48 - rise })
       }
     }
   }
@@ -349,6 +394,7 @@ export class RunPhysics {
       this.combo = 0
       this.grindMeters = this.grinds = this.pendingFlips = 0
       this.crashed = true
+      this.boostLeft = 0
       this.vx = this.vy = 0
       return 'crash'
     }

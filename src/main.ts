@@ -341,6 +341,7 @@ if (import.meta.env.DEV) {
         coordinates: 'world px, right and down',
         wallet: profiles.coins,
         gear: profiles.gear,
+        obstacles: p?.course.items.filter((o) => o.x > p.x - 100 && o.x < p.x + 2200),
         pickups: p?.pickups.filter((c) => c.x < p.x + 1800),
         rider: p && {
           coins: p.coins,
@@ -349,6 +350,8 @@ if (import.meta.env.DEV) {
           vx: p.vx,
           vy: p.vy,
           grounded: p.grounded,
+          passed: p.passed,
+          hits: p.hits,
           turns: p.turns,
           crashed: p.crashed,
           spinRate: p.spinRate,

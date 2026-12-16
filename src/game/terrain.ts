@@ -64,8 +64,10 @@ export class Terrain {
   private readonly seed: number
   private readonly blocks: Block[] = []
 
-  constructor(seed: number) {
-    this.seed = Math.imul(seed, 0x85ebca6b)
+  readonly courseSeed: number
+  constructor(courseSeed: number) {
+    this.courseSeed = courseSeed
+    this.seed = Math.imul(this.courseSeed, 0x85ebca6b)
   }
 
   // Both adjacent blocks derive this crest from the same key. Its offset
@@ -109,7 +111,11 @@ export class Terrain {
         // Reserve enough room for the height change before distributing spare
         // length. Ramps may be steeper than descents, kickers steepest of all.
         const climb = y < previous.y
-        const ratio = !climb ? 2.9 - 0.4 * level : feature === 'kicker' ? 2.1 - 0.3 * level : 2.7 - 0.3 * level
+        const ratio = !climb
+          ? 2.9 - 0.4 * level
+          : feature === 'kicker'
+            ? 2.1 - 0.3 * level
+            : 2.7 - 0.3 * level
         const width = Math.max(climb ? 280 : 340, Math.abs(y - previous.y) * ratio)
         pending.push({ y, bend, width, weight: weight * pick(0.62, 1.38) })
       }

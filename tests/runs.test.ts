@@ -37,6 +37,7 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
     // Track the clock in integer ticks, including bonuses clipped by the cap.
     remaining = Math.max(0, remaining - 1)
     if (event === 'perfect') remaining = Math.min(run.maxTime * hz, remaining + run.bonus * hz)
+    if (run.encounter?.result === 'hit') remaining = Math.max(0, remaining - 1.5 * hz)
     assert.notEqual(event, 'crash')
     assert.ok(Math.abs(run.timeLeft * hz - remaining) < 1e-6)
   }
