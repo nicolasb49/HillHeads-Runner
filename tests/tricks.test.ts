@@ -71,22 +71,45 @@ test('four grabs can mix with a flip without changing rotation, repeats and late
   assert.equal(late.trickScore, 0)
 })
 
-test('rail carries the trick line, a crash loses it and a good landing pays once', () => {
-  for (const fail of [true, false]) {
-    const r = approach()
-    r.step(dt, false, false, false, 'method')
-    for (let i = 0; i < 30; i++) r.step(dt, false)
-    r.x = r.railStart + 180
-    r.y = r.railY(r.x) - 1
-    r.vy = 520
-    assert.equal(r.step(dt, false), 'grind')
-    assert.equal(r.trickScore, 0)
-    assert.deepEqual(r.line.pending, ['method'])
-    r.step(dt, false, false, false, 'nose')
-    if (fail) r.turns = 0.5
-    while (!r.grounded && !r.over) r.step(dt, false)
-    assert.equal(r.crashed, fail)
-    assert.equal(r.trickScore, fail ? 0 : (130 + 50) * 3)
-    assert.equal(r.line.pending.length, 0)
-  }
+test('a rail carries the line through a ring, but crashing loses both bonuses', () => {
+  for (const ring of [false, true])
+    for (const fail of [true, false]) {
+      const r = approach()
+      r.step(dt, false, false, false, 'method')
+      for (let i = 0; i < 30; i++) r.step(dt, false)
+      r.x = r.railStart + (ring ? 180 : 610)
+      r.y = r.railY(r.x) - 1
+      r.vy = 520
+      assert.equal(r.step(dt, false), 'grind')
+      assert.equal(r.trickScore, 0)
+      assert.deepEqual(r.line.pending, ['method'])
+      r.step(dt, false, false, false, 'nose')
+      if (fail) r.turns = 0.5
+      while (!r.grounded && !r.over) r.step(dt, false)
+      assert.equal(r.crashed, fail)
+      assert.equal(r.trickScore, fail ? 0 : ring ? (130 + 50 + 100) * 4 : (130 + 50) * 3)
+      assert.equal(r.landedRings, ring && !fail ? 1 : 0)
+      assert.equal(r.line.rings, 0)
+      assert.equal(r.line.pending.length, 0)
+    }
+})
+
+test('at top speed a ring only scores once, inside its opening with a committed trick', () => {
+  for (const offset of [-150, 0, 149])
+    for (const move of ['method', undefined] as const) {
+      const r = approach()
+      r.step(dt, false, true, false, move)
+      for (let i = 0; i < 18; i++) r.step(dt, false)
+      r.x = r.ringX - 10
+      r.y = r.ringY + 38 + offset
+      r.vx = 2400
+      r.vy = 0
+      const hit = offset === 0 && !!move
+      r.step(dt, false)
+      assert.equal(r.ringPassed, hit)
+      r.step(dt, false)
+      assert.equal(r.ringPassed, false)
+      assert.equal(r.line.rings, hit ? 1 : 0)
+      assert.equal(r.trickScore, 0)
+    }
 })

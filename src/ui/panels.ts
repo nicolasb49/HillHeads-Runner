@@ -159,7 +159,7 @@ export class Panels {
       <ol class="guide">
         <li>${icon('downhill')}<div><h3>Tippen zum Springen</h3>Du fährst von allein los. Tippe auf die Piste, klicke oder drücke die Leertaste. An einer Kuppe fliegst du besonders weit.</div></li>
         <li>${icon('star')}<div><h3>Halten für einen Salto</h3>Halte nach dem Absprung weiter gedrückt. Lass los, wenn der Bogen am Board gold aufleuchtet. Für einen zweiten Salto hältst du länger. Landest du verdreht, stürzt du.</div></li>
-        <li>${icon('arrow')}<div><h3>Tricks kombinieren</h3>Nutze die Pfeiltasten oder die Pfeile im Spiel. ← Tail Grab, ↑ Method, → Nose Grab und im Flug ↓ Rocket. Jede Richtung zählt einmal bis zur Landung im Schnee. Ein Grind verlängert die Kombo.</div></li>
+        <li>${icon('arrow')}<div><h3>Tricks kombinieren</h3>Nutze die Pfeiltasten oder die Pfeile im Spiel. ← Tail Grab, ↑ Method, → Nose Grab und im Flug ↓ Rocket. Jede Richtung zählt einmal bis zur Landung im Schnee. Mach im leuchtenden Ring einen Trick für mehr Punkte. Ein Grind verlängert die Kombo.</div></li>
         <li>${icon('uphill')}<div><h3>Schwung holen</h3>Halte bergab ↓ zum Ducken. Lass in der Mulde los. Mit dem Doppelpfeil oder der rechten Maustaste kannst du auch im Flug schneller sinken.</div></li>
         <li>${icon('clock')}<div><h3>Der Lawine entkommen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Leuchtet die Spitze des Boards, kannst du Hindernisse durchbrechen. Unter zwölf Sekunden holt die Lawine auf.</div></li>
       </ol>

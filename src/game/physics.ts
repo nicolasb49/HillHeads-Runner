@@ -96,6 +96,15 @@ export class RunPhysics {
   railY(x: number) {
     return FALL * x - 183
   }
+  get ringX() {
+    return this.railStart + railLength * 0.5
+  }
+  get ringY() {
+    const index = (this.railStart - railOffset) / railSpacing
+    return FALL * this.ringX - [425, 490, 395, 535][index % 4]
+  }
+  ringPassed = false
+  landedRings = 0
   grinding = false
   grinds = 0
   pendingFlips = 0
@@ -107,9 +116,9 @@ export class RunPhysics {
   bestTrick = 0
   get pendingScore() {
     const moves = this.line.pending.length
-    const count = this.pendingFlips + this.grinds + moves
+    const count = this.pendingFlips + this.grinds + moves + this.line.rings
     return (
-      (this.pendingFlips * 100 +
+      ((this.pendingFlips + this.line.rings) * 100 +
         (moves ? moves * 65 : this.grabbed ? 45 : 0) +
         this.grinds * 50 +
         Math.floor(this.grindMeters) * 4) *
@@ -227,6 +236,8 @@ export class RunPhysics {
     this.loading = pump
     this.boostLeft = Math.max(0, this.boostLeft - dt)
     const previousX = this.x
+    const previousY = this.y
+    this.ringPassed = false
     let event = this.grounded ? this.ride(dt, jump || releaseDive) : this.fly(dt, held && !this.buffer)
     this.encounter = undefined
     if (!this.crashed) {
@@ -239,6 +250,19 @@ export class RunPhysics {
           ? this.forecastContact(dt)
           : Math.max(0, this.airtimeLeft - dt)
       this.line.update(dt, this.airtimeLeft)
+      // Sweep the centre of the rider through the plane of the hoop.
+      // Passing it upright is safe, but only a real pose earns the bonus.
+      if (previousX < this.ringX && this.x >= this.ringX) {
+        const height =
+          previousY + (this.y - previousY) * ((this.ringX - previousX) / (this.x - previousX)) - 38
+        const trick =
+          (this.rotating && this.turns > 0.2) ||
+          (this.line.active && this.line.pending.includes(this.line.active))
+        if (trick && Math.abs(height - this.ringY) <= 116) {
+          this.ringPassed = true
+          this.line.rings++
+        }
+      }
     } else this.airtimeLeft = 0
     if (this.crashed) return event
     if (this.x > this.railEnd + 1600) this.railStart += railSpacing
@@ -384,6 +408,10 @@ export class RunPhysics {
       const ceiling = Math.hypot(speed + this.launch * 48, lift)
       limitSpeed(this, Math.min(MAX_SPEED, ceiling))
     }
+    // Exceptionally steep late kickers can otherwise keep the board
+    // above the entire visible course for several seconds.
+    const riseSpeed = Math.max(0, FALL * this.vx - this.vy)
+    this.flightGravity = Math.max(this.flightGravity, (riseSpeed * riseSpeed) / 1640)
     this.spinRate = this.pump = 0
     this.grounded = false
     this.airTime = 0
@@ -528,6 +556,7 @@ export class RunPhysics {
     this.pendingFlips += rotations
     rotations = this.pendingFlips
     this.landedScore = this.pendingScore
+    this.landedRings = this.line.rings
     this.landedMoves = this.line.pending.slice()
     this.line.contact(false)
     const variety = this.landedMoves.length
@@ -538,7 +567,7 @@ export class RunPhysics {
     this.grinds = this.pendingFlips = 0
     this.flips = rotations
     this.totalFlips += rotations
-    this.coins += rotations * 3 + variety
+    this.coins += (rotations + this.landedRings) * 3 + variety
     this.landingQuality = Math.max(0, 1 - error / 1.1)
     const clean = error < 0.4 - 0.12 * difficulty(this.x)
     const skip = this.manual && this.hills >= 2
@@ -572,6 +601,7 @@ export class RunPhysics {
         (skip ? 0.35 : 0),
     )
     const reward =
+      this.landedRings * 1.25 +
       this.landedGrinds +
       (clean ? 1 : 0) +
       (this.launch > 0.44 ? 0.65 : 0) +

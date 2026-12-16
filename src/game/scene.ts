@@ -183,6 +183,11 @@ export class HillScene extends Phaser.Scene {
       this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
+      if (p.ringPassed) {
+        this.view.ring(p)
+        this.hooks.crossing(p)
+        this.audioFx.cue('bell')
+      }
       if (p.encounter) {
         this.view.encounter(p)
         this.hooks.crossing(p)

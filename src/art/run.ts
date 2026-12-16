@@ -1,4 +1,4 @@
-import { highline, obstacle } from './trailside'
+import { highline, obstacle, trickRing } from './trailside'
 import { FALL, PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
 import { drawRider } from './rider'
 import { type Ctx, line, oval, polygon, random, sparkle } from './shapes'
@@ -179,6 +179,7 @@ export class TrackingView {
   private emission = 0
   private impact = 0
   private burst?: Burst
+  private ringFlash?: { x: number; y: number; age: number }
   private crossing?: { x: number; y: number; age: number; hit: boolean }
   private collected: { x: number; y: number; age: number }[] = []
   private wake: { x: number; y: number; life: number }[] = []
@@ -216,6 +217,10 @@ export class TrackingView {
 
   coin(x: number, y: number) {
     this.collected.push({ x, y, age: 0 })
+  }
+
+  ring(p: RunPhysics) {
+    this.ringFlash = { x: p.ringX, y: p.ringY, age: 0 }
   }
 
   encounter(p: RunPhysics) {
@@ -265,6 +270,10 @@ export class TrackingView {
     )
     this.air = ease(this.air, p.grounded ? 0 : Math.min(1, p.airtimeLeft * 5), 18, dt)
     this.impact *= Math.exp(-10 * dt)
+    if (this.ringFlash) {
+      this.ringFlash.age += dt
+      if (this.ringFlash.age >= 0.43) this.ringFlash = undefined
+    }
     if (this.crossing) {
       this.crossing.age += dt
       if (this.crossing.age > 0.45) this.crossing = undefined
@@ -336,6 +345,17 @@ export class TrackingView {
       c.restore()
     }
     if (p.railStart < right && p.railEnd > left) highline(c, p, light, t)
+    if (
+      p.ringX > left - 140 &&
+      p.ringX < right + 140 &&
+      p.ringX >= p.x - 150 &&
+      p.ringX !== this.ringFlash?.x
+    )
+      trickRing(c, p.ringX, p.ringY, t, Math.min(1, 1 + (p.ringX - p.x) / 150))
+    if (this.ringFlash) {
+      const { x: rx, y: ry, age } = this.ringFlash
+      trickRing(c, rx, ry, t, 1 - age / 0.43, age / 0.43)
+    }
     snowfield(c, p.terrain, left, right, bottom, light)
     for (const item of p.course.items)
       if (item.x >= left - 160 && item.x < right + 160) obstacle(c, item, p, light, t)

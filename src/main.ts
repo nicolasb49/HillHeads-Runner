@@ -122,7 +122,8 @@ const scene = new HillScene({
       }
     }
     const current = line.active ?? line.pending.at(-1)
-    const multiplier = line.pending.length + p.pendingFlips + p.grinds
+    const multiplier =
+      line.pending.length + p.pendingFlips + p.grinds + line.rings + Math.floor(p.turns + p.landingTolerance)
     message(sequence, current ? moves[current].name + (multiplier > 1 ? '  ×' + multiplier : '') : '')
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
@@ -149,6 +150,16 @@ const scene = new HillScene({
     else if (p.grounded && blocked && !p.boostLeft && p.distance < 90) hint = 'Tippen zum Springen'
     else if (p.grounded && p.distance < 23 && !scene.pumping) hint = 'Tippen zum Springen · Halten für Salto'
     else if (p.rotating && !p.totalFlips && p.turns < 0.8) hint = 'Bei Gold loslassen'
+    else if (
+      !p.grounded &&
+      !p.rotating &&
+      !line.active &&
+      p.distance < 230 &&
+      p.ringX > p.x &&
+      p.ringX - p.x < p.vx * 0.85 &&
+      p.airtimeLeft > 0.3
+    )
+      hint = 'Mit Trick durch den Ring'
     else if (!p.grounded && p.airtimeLeft > 0.4 && !p.rotating && !current && !p.trickScore)
       hint = 'Pfeile für Tricks'
     byId('guide').hidden = !hint
@@ -158,9 +169,9 @@ const scene = new HillScene({
     }
   },
   crossing(p) {
-    const item = p.encounter!
+    const item = p.encounter
     const label = byId('crossing')
-    const hit = item.result === 'hit'
+    const hit = item?.result === 'hit'
     label.classList.toggle('hit', hit)
     const awards = {
       ice: 'Eisspur',
@@ -170,8 +181,14 @@ const scene = new HillScene({
       logs: 'Holzstapel',
       stone: 'Fels',
     }
-    if (!hit && (item.kind === 'stone' || item.kind === 'logs') && item.result !== 'smash') return
-    label.textContent = hit ? 'Treffer  −1,5 s' : item.result === 'smash' ? 'Durchbruch' : awards[item.kind]
+    if (item && !hit && (item.kind === 'stone' || item.kind === 'logs') && item.result !== 'smash') return
+    label.textContent = !item
+      ? 'Trickring  +100 × Kombo'
+      : hit
+        ? 'Treffer  −1,5 s'
+        : item.result === 'smash'
+          ? 'Durchbruch'
+          : awards[item.kind]
     label.getAnimations().forEach((a) => a.cancel())
     label.animate(
       [
@@ -190,7 +207,7 @@ const scene = new HillScene({
     else if (p.grabbed) tricks.push('Indy')
     if (p.landedGrinds) tricks.push('Grind')
     const trick =
-      (tricks.length > 2 ? tricks.length + ' Tricks' : tricks.join(' + ')) ||
+      (p.landedRings ? 'Ringkombo' : tricks.length > 2 ? tricks.length + ' Tricks' : tricks.join(' + ')) ||
       (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
     feedback.classList.toggle('multi', tricks.length > 1)
@@ -476,6 +493,9 @@ if (import.meta.env.DEV) {
           moves: p.line.pending,
           landedMoves: p.landedMoves,
           pendingScore: p.pendingScore,
+          ring: { x: p.ringX, y: p.ringY },
+          rings: p.line.rings,
+          landedRings: p.landedRings,
           avalanche: p.avalanche,
           region: regions[regionIndex(p.distance)],
           grinding: p.grinding,

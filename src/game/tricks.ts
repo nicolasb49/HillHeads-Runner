@@ -14,6 +14,7 @@ export type Pose = Record<Trick, number>
 export class TrickLine {
   readonly pose: Pose = { tail: 0, nose: 0, method: 0, rocket: 0 }
   readonly pending: Trick[] = []
+  rings = 0
   active?: Trick
   private next?: Trick
   private age = 0
@@ -46,6 +47,6 @@ export class TrickLine {
   contact(rail: boolean) {
     this.cancel()
     for (const move of directions) this.pose[move] = 0
-    if (!rail) this.pending.length = 0
+    if (!rail) this.rings = this.pending.length = 0
   }
 }
