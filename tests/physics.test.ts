@@ -98,7 +98,7 @@ test('ground rows are collected once and a double adds six coins on landing', ()
   for (let i = 0; i < 200; i++) r.step(dt, false)
   assert.equal(r.coins, 5)
   assert.equal(r.step(dt, true), 'jump')
-  for (let i = 0; i < 230; i++) r.step(dt, true)
+  for (let i = 0; i < 314; i++) r.step(dt, true)
   while (!r.grounded && !r.over) {
     const before = r.coins
     if (r.step(dt, false) === 'perfect') assert.ok(r.coins >= before + 6)
@@ -123,7 +123,7 @@ test('each upgrade changes the relevant part of a run', () => {
   for (const r of [stock, tuned]) {
     r.y = r.terrain.sample(r.x).y - 1
     r.vy = 1500
-    r.turns = 0.84
+    r.turns = 0.8
     assert.equal(r.step(dt, true), r === stock ? 'crash' : 'perfect')
   }
 })
@@ -187,4 +187,27 @@ test('riding underneath a rail never snaps the board onto it', () => {
   r.vy = 500
   r.step(dt, false)
   assert.ok(!r.grinding && r.y > r.railY(r.x))
+})
+
+test('the starting kicker accepts both early and late releases without over-rotating', () => {
+  for (const seconds of [1.18, 1.3, 1.45, 1.6, 1.7]) {
+    const r = new RunPhysics(new Terrain(42))
+    for (let i = 0; i < 200; i++) r.step(dt, false)
+    for (let i = 0; i < Math.round(seconds / dt); i++) r.step(dt, true)
+    assert.ok(r.releaseReady)
+    while (!r.over && !r.grounded) r.step(dt, false)
+    assert.equal(r.totalFlips, 1)
+    assert.ok(r.boostLeft > 0 && !r.crashed)
+  }
+})
+test('pumping the descent and releasing in the bowl launches faster than coasting', () => {
+  const r = new RunPhysics(new Terrain(42)),
+    coast = new RunPhysics(new Terrain(42))
+  for (let i = 0; i < 140; i++) {
+    r.step(dt, false, false, true)
+    coast.step(dt, false)
+  }
+  assert.ok(r.speed > coast.speed * 1.15 && r.pump > 0.8)
+  for (let i = 0; i < 44 && r.grounded; i++) r.step(dt, false)
+  assert.ok(!r.grounded && r.vy < 0 && r.pump === 0)
 })
