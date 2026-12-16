@@ -106,3 +106,6 @@ kbd{font:inherit;border:1px solid #fff7;border-radius:4px;padding:.18em .65em}
 #rotation.ready span{background:#18605c}
 @media(max-height:540px){#rotation{bottom:57px;width:36px;height:36px}#advice{bottom:10px;font-size:11px}}
 #speed.boost{color:#ffdc79;text-shadow:0 0 10px #ffc86a}
+#pump{position:absolute;left:var(--pad);bottom:max(var(--pad),env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;touch-action:none;background:conic-gradient(#ffce86 var(--charge,0deg),#ffffff5c 0);box-shadow:0 3px 18px #13193821}
+#pump svg{width:calc(100% - 5px);height:calc(100% - 5px);border-radius:50%;padding:13px;background:#1f284bbd}
+#pump.active svg{background:#176b71}

@@ -124,7 +124,7 @@ export class TrackingView {
     this.camera.update(p, alpha, dt)
     this.crouch = ease(
       this.crouch,
-      p.grounded ? (p.boostLeft > 0 ? 1 : Math.min(0.65, p.speed / 1600)) : held ? 1 : 0,
+      p.grounded ? Math.max(p.pump, p.boostLeft > 0 ? 0.68 : Math.min(0.55, p.speed / 1600)) : held ? 1 : 0,
       12,
       dt,
     )

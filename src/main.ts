@@ -17,6 +17,13 @@ const toast = byId('toast')
 const advice = byId('advice'),
   feedback = byId('feedback')
 const pointers = new Set<number>()
+const pumps = new Set<number>()
+let down = false
+const pumpButton = byId('pump')
+function syncPump() {
+  scene.pumping = down || pumps.size > 0
+  pumpButton.classList.toggle('active', scene.pumping)
+}
 let space = false
 let banked = 0
 let tip = ''
@@ -79,7 +86,8 @@ const scene = new HillScene({
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
     byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
     const release = Math.round(p.releaseTurns)
-    const ready = release > 0 && Math.abs(release - p.releaseTurns) <= p.landingTolerance
+    const ready = p.releaseReady
+    pumpButton.style.setProperty('--charge', p.pump * 360 + 'deg')
     const ring = byId('rotation')
     ring.hidden = p.grounded || p.turns < 0.015
     if (!ring.hidden) {
@@ -87,26 +95,30 @@ const scene = new HillScene({
       ring.style.setProperty('--turn', (ready ? 1 : p.releaseTurns % 1) * 360 + 'deg')
       message(ring.firstElementChild as HTMLElement, (ready ? release : Math.ceil(p.releaseTurns)) + '×')
     }
-    const hint = p.grinding
-      ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') +
-        'Grind · ' +
-        Math.floor(p.grindMeters) +
-        ' m'
-      : !p.grounded
-        ? ready
-          ? scene.held
-            ? 'Jetzt loslassen'
-            : release + '× Backflip'
-          : p.turns > 0.15
-            ? 'Weiterdrehen'
-            : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
-              ? 'Für Salto erneut halten'
-              : ''
-        : p.distance > 90
-          ? ''
-          : p.terrain.sample(p.x + 32).slope < -0.07
-            ? 'Jetzt springen'
-            : 'Tippen zum Springen'
+    const hint = scene.pumping
+      ? p.pump > 0.5 && p.terrain.sample(p.x + 100).slope < 0.24
+        ? 'Jetzt loslassen'
+        : ''
+      : p.grinding
+        ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') +
+          'Grind · ' +
+          Math.floor(p.grindMeters) +
+          ' m'
+        : !p.grounded
+          ? ready
+            ? scene.held
+              ? 'Jetzt loslassen'
+              : release + '× Backflip'
+            : p.turns > 0.15
+              ? 'Weiterdrehen'
+              : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
+                ? 'Für Salto erneut halten'
+                : ''
+          : p.distance > 90
+            ? ''
+            : p.terrain.sample(p.x + 32).slope < -0.07
+              ? 'Jetzt springen'
+              : 'Tippen zum Springen'
     if (hint !== tip) {
       tip = hint
       advice.innerHTML =
@@ -158,6 +170,9 @@ const scene = new HillScene({
 
 function clearControls() {
   pointers.clear()
+  pumps.clear()
+  down = false
+  syncPump()
   space = false
   scene.held = false
 }
@@ -240,6 +255,14 @@ document.addEventListener('click', (e) => {
 
 window.addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return
+  if (e.code === 'ArrowDown' && scene.run && !scene.paused) {
+    e.preventDefault()
+    if (!e.repeat) {
+      down = true
+      syncPump()
+    }
+    return
+  }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     e.preventDefault()
     if (!e.repeat) pause()
@@ -256,11 +279,30 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('keyup', (e) => {
+  if (e.code === 'ArrowDown') {
+    down = false
+    syncPump()
+    return
+  }
   if (e.code !== 'Space') return
   space = false
   scene.held = !!pointers.size
 })
 
+for (const el of [pumpButton, game]) {
+  el.addEventListener('pointerdown', (e) => {
+    if (!scene.run || scene.paused || (el === game ? e.button !== 2 : e.button !== 0)) return
+    e.preventDefault()
+    el.setPointerCapture(e.pointerId)
+    pumps.add(e.pointerId)
+    syncPump()
+  })
+  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    el.addEventListener(name, (e) => {
+      if (pumps.delete(e.pointerId)) syncPump()
+    })
+  }
+}
 game.addEventListener('pointerdown', (e) => {
   if (!scene.run || scene.paused || e.button !== 0) return
   e.preventDefault()
@@ -317,6 +359,10 @@ if (import.meta.env.DEV) {
           crashed: p.crashed,
           spinRate: p.spinRate,
           boostLeft: p.boostLeft,
+          pump: p.pump,
+          zoom: scene.view.camera.zoom,
+          ready: p.releaseReady,
+          avalanche: p.avalanche,
           grinding: p.grinding,
           trickScore: p.trickScore,
           bestTrick: p.bestTrick,
