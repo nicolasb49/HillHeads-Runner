@@ -83,11 +83,11 @@ export class GameSound {
   }
 
   // A low open fifth anchors each landing. Chained landings climb a pentatonic scale.
-  chord(streak: number, flips: number) {
+  chord(streak: number, rich: boolean) {
     if (!this.enabled || !this.audio || !this.output) return
     const audio = this.audio
     const base = [130.81, 146.83, 164.81, 196, 220, 261.63][Math.min(5, streak - 1)]
-    for (const [i, ratio] of (flips > 1 ? [1, 1.5, 2, 3] : [1, 1.5]).entries()) {
+    for (const [i, ratio] of (rich ? [1, 1.5, 2, 3] : [1, 1.5]).entries()) {
       const at = audio.currentTime + i * 0.045
       const tone = audio.createOscillator()
       const gain = audio.createGain()
@@ -160,7 +160,7 @@ export class GameSound {
   }
 
   /** Speed is normalized. Stop the source completely on pause and on the menu. */
-  ride(speed: number, grounded: boolean, held: boolean, pressure = 0) {
+  ride(speed: number, grounded: boolean, held: boolean, pressure = 0, rumbleGain = 0.72) {
     if (!this.audio || !this.output || !this.noise) return
     const now = this.audio.currentTime
     if (!this.enabled || speed <= 0) {
@@ -174,7 +174,7 @@ export class GameSound {
       return
     }
     const { wind, board, rumble } = (this.loop ??= startNoise(this.noise, this.output))
-    rumble.volume.setTargetAtTime(pressure ** 2 * 0.72, now, 0.24)
+    rumble.volume.setTargetAtTime(pressure ** 2 * rumbleGain, now, 0.24)
     wind.frequency.setTargetAtTime(240 + speed * 930, now, 0.12)
     wind.volume.setTargetAtTime(speed * speed * (grounded ? 0.055 : 0.095), now, 0.08)
     board.frequency.setTargetAtTime(900 + speed * 1450, now, 0.08)

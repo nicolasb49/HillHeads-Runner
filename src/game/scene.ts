@@ -176,7 +176,7 @@ export class HillScene extends Phaser.Scene {
     this.view.event(event, run)
     if (event !== 'touch' && event !== 'lift')
       this.audioFx.cue(event === 'grind' ? 'coin' : event === 'crash' ? 'land' : event)
-    if (event === 'perfect') this.audioFx.chord(run.combo, run.flips + run.landedMoves.length)
+    if (event === 'perfect') this.audioFx.chord(run.combo, run.flips + run.landedMoves.length > 1)
     if (event === 'perfect' || event === 'crash') this.hooks.landing(run, event === 'crash')
   }
 

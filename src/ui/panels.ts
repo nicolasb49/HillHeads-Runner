@@ -87,7 +87,11 @@ export class Panels {
   private profiles: Profiles
   private onChange: () => void
 
-  constructor(profiles: Profiles, onChange: () => void) {
+  constructor(
+    profiles: Profiles,
+    onChange: () => void,
+    private mode: 'classic' | 'freestyle' = 'freestyle',
+  ) {
     this.profiles = profiles
     this.onChange = onChange
     this.input.addEventListener('change', () => this.edit())
@@ -120,6 +124,8 @@ export class Panels {
   shop(preview?: Skin) {
     const g = this.profiles.gear
     const coin = '<i class="gold"></i>'
+    const classic = this.mode === 'classic'
+    if (classic) preview ??= g.suit ?? 'aurora'
     const upgrades = skillKeys
       .map((k) => {
         const level = g.levels[k],
@@ -144,15 +150,30 @@ export class Panels {
     this.show(
       'Shop',
       `
-      <div class="tabs"><button data-action="shop" aria-pressed="${!preview}">Upgrades</button><button data-action="try" data-key="${preview ?? 'aurora'}" aria-pressed="${!!preview}">Styles</button><b>${coin}${g.coins}</b></div>
+      ${classic ? `<div class="tabs">Guthaben<b>${coin}${g.coins}</b></div>` : `<div class="tabs"><button data-action="shop" aria-pressed="${!preview}">Upgrades</button><button data-action="try" data-key="${preview ?? 'aurora'}" aria-pressed="${!!preview}">Styles</button><b>${coin}${g.coins}</b></div>`}
       ${preview ? styles : upgrades}
-      <p class="note">Gilt für alle Figuren auf diesem Gerät.</p>`,
+      <p class="note">${classic ? 'Jedes Board fährt gleich schnell.' : 'Upgrades gelten nur im Freestyle-Modus.'}</p>`,
       'shop',
     )
     if (preview) paintAvatar(this.el.querySelector('canvas')!, this.profiles.current, true, g, preview)
   }
 
   help() {
+    if (this.mode === 'classic') {
+      return this.show(
+        'So spielst du',
+        `
+      <p class="intro">Du startest mit 50 Sekunden. Perfekte Landungen geben dir bis zu zwei Sekunden zurück.</p>
+<ol class="guide">
+<li>${icon('downhill')}<div><h3>Bergab halten</h3>Halte die Piste, die linke Maustaste oder die Leertaste gedrückt.</div></li>
+<li>${icon('uphill')}<div><h3>Im Tal loslassen</h3>Die goldenen Pfeile zeigen dir, wann du Schwung für den Sprung mitnehmen kannst.</div></li>
+<li>${icon('star')}<div><h3>Auf dem Abhang landen</h3>Drücke im Flug erneut, um schneller zu sinken. Triff den Hang im passenden Winkel für Tempo und Zeit.</div></li>
+<li>${icon('bag')}<div><h3>Dein Look</h3>Folge Münzbögen und triff Glocken für neue Outfits und Boards.</div></li>
+      </ol>
+      ${button('start', 'Spielen', 'play', 'primary')}`,
+        'help',
+      )
+    }
     this.show(
       'So spielst du',
       `
@@ -242,6 +263,7 @@ export class Panels {
   handle(action: string, el: HTMLElement) {
     switch (action) {
       case 'upgrade':
+        if (this.mode === 'classic') break
         this.profiles.upgrade(el.dataset.key as Skill)
         this.onChange()
         this.shop()
@@ -329,6 +351,20 @@ export class Panels {
       <footer>${button('start', 'Neustart', 'again')}${button('home', 'Menü', 'home')}</footer>`,
       'pause',
       `<button class="round" data-action="sound" aria-label="${sound ? 'Ton ausschalten' : 'Ton einschalten'}">${icon(sound ? 'sound' : 'muted')}</button>`,
+    )
+  }
+
+  classicResult(s: Score, record: boolean, coins: number) {
+    this.show(
+      record ? 'Neuer Rekord' : 'Zeit abgelaufen',
+      `
+      <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
+      <p class="loot">+${coins} ${coins === 1 ? 'Münze' : 'Münzen'}</p>
+      <div class="summary"><div><strong>${s.speed} km/h</strong>Höchsttempo</div><div><strong>${s.perfect}</strong>${s.perfect === 1 ? 'Perfekte Landung' : 'Perfekte Landungen'}</div></div>
+      ${button('start', 'Nochmal', 'again', 'primary')}
+      <footer>${button('home', 'Menü', 'home')}${button('scores', 'Bestenliste', 'cup')}</footer>`,
+      'result',
+      icon(record ? 'cup' : 'flag'),
     )
   }
 
