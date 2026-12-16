@@ -9,3 +9,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #4 and #5 Three levels per skill, two outfits and two boards. Purchases and wallet share a validated record. Chromium tested pause, double flip, finish, shop, reload and equipping both slots at 375×780. Camera checked across 12 seeds at base and full levels. 26 tests pass. Further tuning could use real touch-device trials.
 
 #9 Enforce terminal crashes. Common gravity, surface-normal pop, contact load, snow friction, angular inertia and release timing. Update input replays to the slower launch.
+
+#10 New dawn palette, cableway, menu and rotation gauge. Chromium replays at 1366×768, 375×812 and 740×360 verified a missed half rotation, restart, pause, home and a landed double. 28 tests and both builds passed. Real-device touch testing remains open.
