@@ -1,14 +1,29 @@
-import { difficulty, Terrain } from './terrain.ts'
+import { difficulty, FALL, Terrain } from './terrain.ts'
 
-export { Terrain }
+export { FALL, Terrain }
 
 // Coordinates in world pixels, positive Y down. The boarder stands about 2 m tall.
 export const PX_PER_METER = 40
 export const kmh = (speed: number) => Math.round((speed / PX_PER_METER) * 3.6)
-const GRAVITY = 1_450
-const MIN_SPEED = 220
 
-export type RunEvent = 'perfect' | 'land' | 'jump'
+const GRAVITY = 1_450
+// A floatier arc gives long jumps the time they need to carry over a hill.
+const AIR_GRAVITY = 1_150
+const TUCK_GRAVITY = 800
+const MIN_SPEED = 260
+const START_SPEED = 420
+/** Only a numerical safety net. Air resistance sets the speed in practice. */
+export const MAX_SPEED = 2_400
+const DRAG = 0.0006
+const TUCK_DRAG = 0.0004
+const AIR_DRAG = 0.00012
+// Extra force pinning the board to a crest before the rider takes off.
+const GRIP = 900
+const TUCK_GRIP = 2_600
+const CHARGE_TIME = 0.45
+
+/** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
+export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift'
 
 /** Call once per fixed 1/120 s tick. The position is the point of contact. */
 export class RunPhysics {
@@ -22,14 +37,18 @@ export class RunPhysics {
   grounded = true
   perfect = 0
   combo = 0
-  private airTime = 0
-  private charge = 0
+  airTime = 0
+  /** Loaded by tucking, 0 … 1. Releasing turns it into a higher jump. */
+  charge = 0
+  private tucked = false
+  // A press carried over from a flight must not fire a jump on touchdown.
+  private carried = false
 
   constructor(terrain: Terrain) {
     this.terrain = terrain
     const start = terrain.sample(this.x)
     this.y = start.y
-    this.align(330, start.slope)
+    this.align(START_SPEED, start.slope)
   }
 
   get distance() {
@@ -54,73 +73,81 @@ export class RunPhysics {
     if (this.over || dt <= 0) return null
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
-    const level = difficulty(this.x)
-    const cap = 865 + level * 65
-    return this.grounded ? this.ride(dt, held, cap) : this.fly(dt, held, cap, level)
+    return this.grounded ? this.ride(dt, held) : this.fly(dt, held)
   }
 
-  private ride(dt: number, held: boolean, cap: number): RunEvent | null {
+  private takeOff(pop: number): void {
+    this.vy -= pop
+    this.grounded = false
+    this.airTime = 0
+    this.charge = 0
+    this.tucked = false
+  }
+
+  private ride(dt: number, held: boolean): RunEvent | null {
     const initial = this.speed
-    const sin = this.vy / initial
-    // Tucking increases the pull down the hill, but also costs momentum
-    // when climbing. A little rolling resistance keeps speed in check.
-    const gravity = GRAVITY + (held ? 930 : 0)
-    const drag = 0.24 * (initial - MIN_SPEED)
-    const midSpeed = initial + (gravity * sin - drag) * dt * 0.5
+    // Tucking adds weight and cuts through the air. The weight pulls down a
+    // slope but drags on a climb, so momentum comes from pumping the terrain.
+    const gravity = GRAVITY + (held ? TUCK_GRAVITY : 0)
+    const drag = (held ? TUCK_DRAG : DRAG) * initial * initial
+    const midSpeed = Math.max(MIN_SPEED, initial + ((gravity * this.vy) / initial - drag) * dt * 0.5)
     this.x += (this.vx / initial) * midSpeed * dt
     const ground = this.terrain.sample(this.x)
     // Integrate over the actual change of height, even on a tight transition.
-    const drop = ground.y - this.y
-    const speedSquared = initial * initial + 2 * (gravity * drop - drag * midSpeed * dt)
-    const speed = Math.min(cap, Math.sqrt(Math.max(MIN_SPEED * MIN_SPEED, speedSquared)))
+    const speedSquared = initial * initial + 2 * (gravity * (ground.y - this.y) - drag * midSpeed * dt)
+    const speed = Math.min(MAX_SPEED, Math.sqrt(Math.max(MIN_SPEED * MIN_SPEED, speedSquared)))
     this.y = ground.y
     this.align(speed, ground.slope)
 
-    // Store compression during the descent. A release around the bottom
-    // carries through to the steep part of the launch ramp.
-    if (sin < 0 && this.vy >= 0) this.charge = 0
-    if (held && drop > 0) this.charge = Math.min(1, this.charge + drop / 95)
-    // Require a fresh tuck so grazing a crest can't cause a second jump.
-    if (held || ground.slope >= 0 || speed < 390 || this.charge < 0.25) return null
+    if (held) {
+      this.charge = Math.min(1, this.charge + dt / CHARGE_TIME)
+      this.tucked = true
+      if (this.charge > 0.6) this.carried = false
+    } else if (this.tucked) {
+      const jump = !this.carried
+      this.tucked = this.carried = false
+      if (jump) {
+        this.takeOff(280 + 240 * this.charge)
+        return 'jump'
+      }
+      this.charge = 0
+    }
 
-    // At a convex crest the runner loses contact when following the arc
-    // would require a negative normal force. A charged release helps lift.
-    const support = (GRAVITY * this.vx) / speed - ground.curvature * speed * speed
-    if (support > this.charge * 1_060) return null
-    // Scale the pop to the remaining climb. Subtract the vertical speed the
-    // ramp already supplied, so short rollers don't get a full bowl-sized kick.
-    const lift = Math.sqrt(2 * GRAVITY * ground.rise * 1.28) + this.vy
-    this.vy -= this.charge * Math.min(280, Math.max(65, lift))
-    this.charge = 0
-    this.grounded = false
-    this.airTime = 0
-    return 'jump'
+    // A convex crest falls away faster than gravity and grip can follow.
+    const support = (GRAVITY * this.vx) / speed + (held ? TUCK_GRIP : GRIP)
+    if (ground.curvature * speed * speed <= support) return null
+    this.takeOff(0)
+    return 'lift'
   }
 
-  private fly(dt: number, held: boolean, cap: number, level: number): RunEvent | null {
+  private fly(dt: number, held: boolean): RunEvent | null {
     this.airTime += dt
-    // Ease in the dive so immediately pressing again still clears the lip.
-    const dive = held ? Math.min(1, this.airTime / 0.16) : 0
-    const g = GRAVITY * (1 + 0.85 * dive)
+    const drag = Math.max(0, 1 - AIR_DRAG * this.speed * dt)
+    this.vx *= drag
+    this.vy *= drag
     this.x += this.vx * dt
-    this.y += (this.vy + g * dt * 0.5) * dt
-    this.vy += g * dt
+    this.y += (this.vy + AIR_GRAVITY * dt * 0.5) * dt
+    this.vy += AIR_GRAVITY * dt
     const ground = this.terrain.sample(this.x)
     if (this.y < ground.y) return null
 
     const slope = ground.slope
     const error = Math.abs(this.angle - Math.atan(slope))
-    const perfect = this.airTime >= 0.25 && slope > 0.18 && error < 0.56 - 0.18 * level
-    // Preserve the component along the surface. Steep impacts shed speed.
+    const perfect = this.airTime >= 0.4 && error < 0.4 - 0.12 * difficulty(this.x)
+    const impact = this.speed
+    // Only the component along the surface survives. Landing on a descent
+    // keeps the momentum, dropping into a climb sheds it.
     const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
     this.y = ground.y
     this.grounded = true
-    const speed = Math.max(MIN_SPEED, this.vx * 0.72, tangent + (perfect ? 65 : 0))
-    this.align(Math.min(cap, speed), slope)
+    this.carried = held
+    const speed = Math.max(MIN_SPEED, impact * 0.75, tangent) + (perfect ? 70 : 0)
+    this.align(Math.min(MAX_SPEED, speed), slope)
+    if (this.airTime < 0.4) return 'touch'
     this.combo = perfect ? this.combo + 1 : 0
     if (!perfect) return 'land'
     this.perfect++
-    this.timeLeft = Math.min(this.maxTime, this.timeLeft + 2)
+    this.timeLeft = Math.min(this.maxTime, this.timeLeft + 1)
     return 'perfect'
   }
 }
