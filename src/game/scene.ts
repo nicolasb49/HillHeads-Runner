@@ -23,6 +23,7 @@ type Hooks = {
 class Panorama extends Phaser.GameObjects.GameObject {
   private alps = new Alps()
   private gameScene: HillScene
+  private valley = document.createElement('canvas').getContext('2d', { alpha: false })!
 
   constructor(scene: HillScene) {
     super(scene, 'Panorama')
@@ -38,7 +39,21 @@ class Panorama extends Phaser.GameObjects.GameObject {
     const travel = run ? scene.view.camera.x : 0
     const elevation = run ? scene.view.camera.elevation : 0
     const light = run ? daylight(run.distance) : titleLight
-    this.alps.draw(c, w, h, travel, elevation, t, light, !run)
+    // Keep fast foreground animation sharp. When frame time is tight
+    // composite the distant layers on a smaller, opaque backing surface.
+    if (run && scene.detail < 1) {
+      const bg = this.valley
+      const scale = Math.min(ratio, Math.sqrt(320_000 / (w * h))) * scene.detail
+      const width = Math.ceil(w * scale)
+      const height = Math.ceil(h * scale)
+      if (bg.canvas.width !== width || bg.canvas.height !== height) {
+        bg.canvas.width = width
+        bg.canvas.height = height
+      }
+      bg.setTransform(width / w, 0, 0, height / h, 0, 0)
+      this.alps.draw(bg, w, h, travel, elevation, t, light, false)
+      c.drawImage(bg.canvas, 0, 0, w, h)
+    } else this.alps.draw(c, w, h, travel, elevation, t, light, !run)
     if (run) scene.view.draw(c, w, h, t, run, outfit, light)
     else drawMenu(c, w, h, t, outfit)
     flurries(c, w, h, t, travel, run ? scene.view.rush : 0)
@@ -50,6 +65,7 @@ export class HillScene extends Phaser.Scene {
   w = 1
   h = 1
   ratio = 1
+  detail = 1
   private resolution = 1
   private frameCost = 0
   private frames = 0
@@ -90,10 +106,13 @@ export class HillScene extends Phaser.Scene {
     this.events.on('preupdate', (_t: number, delta: number) => {
       if (!this.run || this.paused || delta > 100 || delta <= 0) return
       this.frameCost += delta
-      if (++this.frames < 45) return
+      if (++this.frames < 22) return
       const average = this.frameCost / this.frames
       this.frameCost = this.frames = 0
-      if (average > 24 && this.resolution > 0.76) {
+      if (average <= 20) return
+      if (this.detail === 1) this.detail = 0.94
+      else if (this.resolution > 0.76) {
+        this.detail = 0.82
         this.resolution = Math.max(0.76, this.resolution - 0.12)
         this.resizeCanvas()
       }
