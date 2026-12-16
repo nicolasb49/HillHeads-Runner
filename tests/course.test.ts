@@ -40,7 +40,7 @@ test('each encounter resolves once, penalties leave the board rideable and sprin
     const r = new RunPhysics(new Terrain(42))
     const item = r.course.items[0]
     Object.assign(item, { kind, x: 1 })
-    r.step(1 / 120, kind === 'gate')
+    r.step(1 / 120, false, false, kind === 'gate')
     assert.equal(r.hits, kind === 'stone' ? 1 : 0)
     assert.equal(r.passed, 1 - r.hits)
     assert.equal(r.grounded, kind !== 'spring')

@@ -45,19 +45,25 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
   return { ticks, distance: run.distance, flips: run.totalFlips, skips }
 }
 
+function lip(r: RunPhysics) {
+  return r.grounded && (r.grinding || r.terrain.sample(r.x).slope < 0.09)
+}
+
+function oneFlip(r: RunPhysics) {
+  if (r.grounded) return lip(r)
+  return r.turns === 0 ? r.canFlip : r.rotating && !r.releaseTurn && r.turns < 0.9
+}
+
 for (const seed of [0, 7, 42, 0x1234abcd, 0x7fffffff]) {
   test(`timing still pays off with 100 ms inputs through game over (seed ${seed})`, () => {
     const coast = finish(seed, () => false)
-    const timed = finish(seed, (run) => run.grounded && !run.sweetSpot && !run.grinding)
-    // Commit only on the long opening ramp. Blindly spinning on every
-    // short hop now ends the run.
-    const tricks = finish(seed, (r) =>
-      r.grounded ? !r.sweetSpot && !r.grinding : r.totalFlips === 0 && r.canFlip && r.turns === 0,
-    )
-    assert.ok(tricks.flips >= 1)
-    assert.ok(timed.skips + tricks.skips > 0)
+    const timed = finish(seed, lip)
+    const tricks = finish(seed, oneFlip)
+    assert.ok(tricks.flips >= 5)
+    assert.ok(tricks.skips > 0)
     assert.ok(timed.ticks > coast.ticks)
     assert.ok(timed.distance > coast.distance)
+    assert.ok(tricks.distance > timed.distance)
     assert.ok(tricks.ticks > coast.ticks)
   })
 }
@@ -86,7 +92,7 @@ test('the trick cue accounts for gate collisions and the last tick of a high lin
     const r = new RunPhysics(new Terrain(seed), gear)
     let held = false
     for (let i = 0; i < 120 * 220 && !r.over; i++) {
-      if (i % 12 === 0) held = r.grounded ? !r.sweetSpot && !r.grinding : r.canFlip
+      if (i % 12 === 0) held = oneFlip(r)
       assert.notEqual(r.step(1 / 120, held), 'crash', 'unexpected rotation on seed ' + seed)
     }
     assert.equal(r.timeLeft, 0)
