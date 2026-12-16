@@ -76,7 +76,7 @@ const scene = new HillScene({
           ? 'Für Salto erneut halten'
           : p.distance > 90 || !p.grounded
             ? ''
-            : p.terrain.sample(p.x + 138).reliefSlope < 0
+            : p.terrain.sample(p.x + 24).reliefSlope < 0
               ? 'Loslassen zum Springen'
               : 'Bergab gedrückt halten'
     if (hint !== tip) {
