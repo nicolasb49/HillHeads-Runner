@@ -70,18 +70,32 @@ const scene = new HillScene({
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
     byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
     const hint =
-      p.distance > 90 || !p.grounded
-        ? ''
-        : p.terrain.sample(p.x + 138).reliefSlope < 0
-          ? 'Loslassen zum Springen'
-          : 'Bergab gedrückt halten'
+      !p.grounded && p.turns >= 0.82
+        ? Math.floor(p.turns + 0.18) + '× Backflip'
+        : !p.grounded && p.distance < 90
+          ? 'Für Salto erneut halten'
+          : p.distance > 90 || !p.grounded
+            ? ''
+            : p.terrain.sample(p.x + 138).reliefSlope < 0
+              ? 'Loslassen zum Springen'
+              : 'Bergab gedrückt halten'
     if (hint !== tip) {
       tip = hint
-      advice.innerHTML = hint ? icon(hint.startsWith('Los') ? 'uphill' : 'downhill') + hint : ''
+      advice.innerHTML =
+        hint && !p.grounded ? hint : hint ? icon(hint.startsWith('Los') ? 'uphill' : 'downhill') + hint : ''
     }
   },
-  perfect(combo) {
-    message(feedback, 'Perfekt  ' + (combo > 1 ? '×' + combo + ' ' : '') + '+1 s')
+  landing(p, crash) {
+    const trick = p.flips
+      ? (p.flips > 1 ? p.flips + '× ' : '') + 'Backflip'
+      : p.hills >= 2
+        ? p.hills + ' Hügel'
+        : 'Perfekt'
+    const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
+    message(
+      feedback,
+      crash ? 'Sturz −2 s' : trick + chain + '  +' + p.bonus.toFixed(1).replace('.', ',') + ' s',
+    )
     feedback.getAnimations().forEach((a) => a.cancel())
     feedback.animate(
       [
@@ -245,3 +259,36 @@ new Phaser.Game({
   input: { keyboard: false, mouse: false, touch: false },
   render: { clearBeforeRender: false, antialias: true },
 })
+
+// Test-only controls for deterministic input replays.
+if (import.meta.env.DEV) {
+  Object.assign(window, {
+    render_game_to_text() {
+      const p = scene.run
+      return JSON.stringify({
+        mode: panel.open ? panel.className : p ? 'run' : 'home',
+        coordinates: 'world px, right and down',
+        rider: p && {
+          x: p.x,
+          y: p.y,
+          vx: p.vx,
+          vy: p.vy,
+          grounded: p.grounded,
+          turns: p.turns,
+          charge: p.charge,
+          flips: p.totalFlips,
+          combo: p.combo,
+          time: p.timeLeft,
+          distance: p.distance,
+        },
+      })
+    },
+    advanceTime(ms: number) {
+      scene.game.loop.sleep()
+      for (let left = ms; left > 0; left -= 1000 / 60) {
+        const dt = Math.min(left, 1000 / 60)
+        scene.game.step(scene.t * 1000, dt)
+      }
+    },
+  })
+}

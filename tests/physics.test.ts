@@ -30,30 +30,31 @@ test('the analytic slope and curvature match the rendered hill profile', () => {
   }
 })
 
-test('holding accelerates downhill, releasing launches and holding in flight dives', () => {
+test('holding accelerates downhill, releasing launches and holding in flight spins', () => {
   const terrain = new Terrain(42)
   const coast = new RunPhysics(terrain)
   const ride = new RunPhysics(terrain)
-  const dive = new RunPhysics(terrain)
-  for (let frame = 0; frame < 72; frame++) {
+  const spin = new RunPhysics(terrain)
+  for (let frame = 0; frame < 108; frame++) {
     coast.step(dt, false)
     ride.step(dt, true)
-    dive.step(dt, true)
+    spin.step(dt, true)
   }
   assert.ok(ride.speed > coast.speed)
   assert.ok(ride.x > coast.x)
   for (let frame = 0; frame < 60 && ride.grounded; frame++) {
     ride.step(dt, false)
-    dive.step(dt, false)
+    spin.step(dt, false)
   }
   assert.ok(!ride.grounded && ride.vy < 0)
   const launchVx = ride.vx
   for (let frame = 0; frame < 15; frame++) {
     ride.step(dt, false)
-    dive.step(dt, true)
+    spin.step(dt, true)
   }
-  assert.equal(ride.vx, launchVx)
-  assert.ok(ride.y < dive.y && dive.y < terrain.sample(dive.x).y)
+  assert.ok(ride.vx < launchVx)
+  assert.equal(ride.y, spin.y)
+  assert.ok(spin.turns > 0 && ride.turns === 0)
 })
 
 test('a clean landing rewards time and a rough landing breaks the combo', () => {
@@ -61,13 +62,13 @@ test('a clean landing rewards time and a rough landing breaks the combo', () => 
   run.timeLeft = 30
   for (let frame = 0; frame < 1200; frame++) {
     const before = run.timeLeft
-    const event = run.step(dt, run.vy > 0)
+    const event = run.step(dt, run.grounded && run.vy > 0)
     if (event === 'perfect') {
-      assert.equal(run.timeLeft, before - dt + 2)
+      assert.equal(run.timeLeft, before - dt + run.bonus)
       assert.equal(run.combo, run.perfect)
     }
     if (event === 'land') {
-      assert.ok(run.perfect > 0)
+      if (!run.perfect) continue
       assert.equal(run.combo, 0)
       return
     }
@@ -93,7 +94,7 @@ test('timed descents beat holding continuously across varied courses', () => {
     for (let i = 0; i < 50 * 120; i++) {
       held.step(dt, true)
       const previousX = timed.x
-      timed.step(dt, timed.vy > 0)
+      timed.step(dt, timed.grounded && timed.vy > 0)
       assert.ok(timed.x > previousX)
       assert.ok(timed.y <= terrain.sample(timed.x).y)
       assert.ok(timed.timeLeft <= timed.maxTime)

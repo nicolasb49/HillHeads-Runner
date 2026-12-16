@@ -11,7 +11,7 @@ const STEP = 1 / 120
 type Hooks = {
   ready: () => void
   hud: (physics: RunPhysics) => void
-  perfect: (combo: number) => void
+  landing: (run: RunPhysics, crash: boolean) => void
   finish: (physics: RunPhysics, maxSpeed: number) => void
 }
 
@@ -116,8 +116,8 @@ export class HillScene extends Phaser.Scene {
 
   private effect(event: RunEvent, run: RunPhysics) {
     this.view.event(event, run)
-    if (event !== 'touch' && event !== 'lift') this.audioFx.cue(event)
-    if (event === 'perfect') this.hooks.perfect(run.combo)
+    if (event !== 'touch' && event !== 'lift') this.audioFx.cue(event === 'crash' ? 'land' : event)
+    if (event === 'perfect' || event === 'crash') this.hooks.landing(run, event === 'crash')
   }
 
   update(_time: number, delta: number) {

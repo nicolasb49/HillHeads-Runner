@@ -106,7 +106,7 @@ export class Panels {
       <ol class="guide">
         <li>${icon('downhill')}<div><h3>Bergab beschleunigen</h3>Halte die Leertaste oder die linke Maustaste gedrückt. Auf dem Handy hältst du den Finger auf der Piste.</div></li>
         <li>${icon('uphill')}<div><h3>Loslassen zum Springen</h3>Je länger du dich geduckt hast, desto höher springst du. Mit viel Tempo überfliegst du mehrere Hügel.</div></li>
-        <li>${icon('star')}<div><h3>Perfekt landen</h3>Triff den nächsten Abhang im passenden Winkel. So gewinnst du Tempo und eine Sekunde.</div></li>
+        <li>${icon('star')}<div><h3>Backflips</h3>In der Luft erneut halten. Für mehrere Saltos weiterdrehen. Kurz vor der vollen Drehung loslassen, sonst droht ein Sturz (−2 s).</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Lande passend zum Hang, spring über mehrere Hügel oder lande Saltos. Serien erhöhen den Bonus, mit der Strecke sinkt er.</div></li>
       </ol>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',

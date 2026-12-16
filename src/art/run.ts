@@ -69,7 +69,15 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
       const x = 260 * (i + rand())
       const g = terrain.sample(x)
       const y = g.y + 7 + rand() ** 2 * 170
-      oval(c, j % 3 ? rim + '51' : deep + '27', x, y, 1 + rand() * 10, 0.45 + rand(), Math.atan(g.slope * 0.7))
+      oval(
+        c,
+        j % 3 ? rim + '51' : deep + '27',
+        x,
+        y,
+        1 + rand() * 10,
+        0.45 + rand(),
+        Math.atan(g.slope * 0.7),
+      )
     }
   }
   c.strokeStyle = rim
@@ -95,10 +103,12 @@ export class TrackingView {
       const offset = burst ? Math.random() * 45 - 22 : -22 - Math.random() * 18
       const x = this.camera.x + offset
       this.trail.push({
-        x, y: p.terrain.sample(x).y - 2,
+        x,
+        y: p.terrain.sample(x).y - 2,
         vx: -30 - Math.random() * (burst ? 230 : 100),
         vy: -24 - Math.random() * (burst ? 200 : 92),
-        life: 0.18 + Math.random() * 0.34, r: 0.42 + Math.random() ** 2 * (burst ? 3.4 : 2.1),
+        life: 0.18 + Math.random() * 0.34,
+        r: 0.42 + Math.random() ** 2 * (burst ? 3.4 : 2.1),
       })
     }
   }
@@ -126,7 +136,7 @@ export class TrackingView {
       f.y += f.vy * dt
       f.vy += 510 * dt
     }
-    this.trail = this.trail.filter(f => f.life > 0)
+    this.trail = this.trail.filter((f) => f.life > 0)
   }
 
   draw(c: Ctx, w: number, h: number, t: number, p: RunPhysics, outfit: Outfit, light: Light) {
@@ -168,9 +178,19 @@ export class TrackingView {
     c.globalAlpha = 1
     c.translate(x, y - 1)
     c.rotate(angle)
+    // Rotate around the tucked rider’s centre of mass.
+    c.translate(0, -playerSize * 0.36)
+    c.rotate(-p.turns * Math.PI * 2)
+    c.translate(0, playerSize * 0.36)
     drawRider(c, {
-      size: playerSize, time: t, air: this.air, angle, light,
-      crouch: Math.min(1, this.crouch + this.impact), speed: Math.min(1, p.speed / 1_500), ...outfit,
+      size: playerSize,
+      time: t,
+      air: this.air,
+      angle,
+      light,
+      crouch: Math.min(1, this.crouch + this.impact),
+      speed: Math.min(1, p.speed / 1_500),
+      ...outfit,
     })
     c.restore()
   }

@@ -16,14 +16,14 @@ const START_SPEED = 420
 export const MAX_SPEED = 2_400
 const DRAG = 0.0006
 const TUCK_DRAG = 0.0004
-const AIR_DRAG = 0.00012
+const AIR_DRAG = 0.000095
 // Extra force pinning the board to a crest before the rider takes off.
 const GRIP = 900
 const TUCK_GRIP = 2_600
 const CHARGE_TIME = 0.45
 
 /** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
-export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift'
+export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift' | 'crash'
 
 /** Call once per fixed 1/120 s tick. The position is the point of contact. */
 export class RunPhysics {
@@ -35,6 +35,14 @@ export class RunPhysics {
   vx = 0
   vy = 0
   grounded = true
+  turns = 0
+  flips = 0
+  hills = 0
+  bonus = 0
+  totalFlips = 0
+  private manual = false
+  private armed = false
+  private climbing = false
   perfect = 0
   combo = 0
   airTime = 0
@@ -77,6 +85,9 @@ export class RunPhysics {
   }
 
   private takeOff(pop: number): void {
+    this.manual = this.armed = pop > 0
+    this.climbing = this.vy < 0
+    this.turns = this.hills = this.flips = this.bonus = 0
     this.vy -= pop
     this.grounded = false
     this.airTime = 0
@@ -122,6 +133,13 @@ export class RunPhysics {
 
   private fly(dt: number, held: boolean): RunEvent | null {
     this.airTime += dt
+    if (!held) this.armed = true
+    if (held && this.armed) this.turns += dt * 1.28
+    else {
+      // Unwind short taps, finish the last fraction of a committed flip.
+      const target = Math.floor(this.turns + 0.18)
+      this.turns += Math.max(-dt * 2, Math.min(dt * 2, target - this.turns))
+    }
     const drag = Math.max(0, 1 - AIR_DRAG * this.speed * dt)
     this.vx *= drag
     this.vy *= drag
@@ -129,25 +147,41 @@ export class RunPhysics {
     this.y += (this.vy + AIR_GRAVITY * dt * 0.5) * dt
     this.vy += AIR_GRAVITY * dt
     const ground = this.terrain.sample(this.x)
+    if (this.climbing && ground.slope >= 0) this.hills++
+    this.climbing = ground.slope < 0
     if (this.y < ground.y) return null
 
     const slope = ground.slope
     const error = Math.abs(this.angle - Math.atan(slope))
-    const perfect = this.airTime >= 0.4 && error < 0.4 - 0.12 * difficulty(this.x)
-    const impact = this.speed
-    // Only the component along the surface survives. Landing on a descent
-    // keeps the momentum, dropping into a climb sheds it.
-    const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
     this.y = ground.y
     this.grounded = true
     this.carried = held
-    const speed = Math.max(MIN_SPEED, impact * 0.75, tangent) + (perfect ? 70 : 0)
-    this.align(Math.min(MAX_SPEED, speed), slope)
+    const rotations = Math.round(this.turns)
+    const miss = Math.abs(this.turns - rotations)
+    this.turns = 0
+    if (miss > 0.14) {
+      this.combo = 0
+      this.timeLeft = Math.max(0, this.timeLeft - 2)
+      this.align(Math.max(MIN_SPEED, this.speed * 0.42), slope)
+      return 'crash'
+    }
+
+    this.flips = rotations
+    this.totalFlips += rotations
+    const clean = error < 0.4 - 0.12 * difficulty(this.x)
+    const skip = this.manual && this.hills >= 2
+    const scored = rotations > 0 || (this.manual && this.airTime >= 0.4 && (clean || skip))
+    const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
+    const retained = Math.max(MIN_SPEED, this.speed * 0.75, tangent)
+    const boost = scored ? 145 + 75 * rotations + 30 * Math.min(this.combo, 4) : 0
+    this.align(Math.min(MAX_SPEED, retained + boost), slope)
     if (this.airTime < 0.4) return 'touch'
-    this.combo = perfect ? this.combo + 1 : 0
-    if (!perfect) return 'land'
+    this.combo = scored ? this.combo + 1 : 0
+    if (!scored) return 'land'
     this.perfect++
-    this.timeLeft = Math.min(this.maxTime, this.timeLeft + 1)
+    const reward = (clean ? 1 : 0) + rotations * 2 + (skip ? 1 : 0) + Math.min(1, (this.combo - 1) * 0.25)
+    this.bonus = Math.min(this.maxTime - this.timeLeft, reward / (1 + (this.distance / 1100) ** 2))
+    this.timeLeft += this.bonus
     return 'perfect'
   }
 }

@@ -92,3 +92,4 @@ kbd{font:inherit;border:1px solid #fff7;border-radius:4px;padding:.18em .65em}
  .record strong{font-size:16px}
 }
 @media(max-width:365px){.instructions .mobile,.timer>div{display:none}}
+@media(max-width:540px){#feedback{font-size:clamp(14px,4vw,20px);letter-spacing:0}}
