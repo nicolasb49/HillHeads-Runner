@@ -46,7 +46,7 @@ const cycle = [day, sunset, night, dawn, day]
 const keys = Object.keys(day) as (keyof typeof day)[]
 
 export function daylight(x: number): Light {
-  const phase = ((x + 56_000) % 56_000) / 14_000
+  const phase = ((x + 112_000) % 112_000) / 28_000
   const i = Math.floor(phase)
   const t = phase - i
   const blend = t * t * (3 - 2 * t)

@@ -1,6 +1,6 @@
-import { PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
+import { FALL, PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
 import { drawRider } from './rider'
-import { type Ctx, gradient, line, oval, polygon, random } from './shapes'
+import { type Ctx, line, oval, polygon, random } from './shapes'
 import type { Outfit } from './menu'
 import { type Light, mix } from './light'
 import { fir } from './forest'
@@ -9,7 +9,7 @@ import { RideCamera } from './camera'
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; r: number }
 const ease = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt))
 
-// A thin wooden stake and a single windsock at each 25 m split.
+// A thin wooden stake and a single windsock at each 50 m split.
 function marker(c: Ctx, x: number, y: number, t: number, light: Light) {
   c.save()
   c.translate(x, y)
@@ -25,6 +25,16 @@ function marker(c: Ctx, x: number, y: number, t: number, light: Light) {
   c.restore()
 }
 
+// A gradient across the mean descent, so the shading of the snow keeps its
+// distance from the surface all the way down the mountain.
+function slopeGradient(c: Ctx, x: number, top: number, bottom: number, ...colors: string[]) {
+  const k = (bottom - top) / (1 + FALL * FALL)
+  const y = FALL * x + top
+  const g = c.createLinearGradient(x, y, x - FALL * k, y + k)
+  colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color))
+  return g
+}
+
 function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom: number, light: Light) {
   const edge = new Path2D()
   const wind = new Path2D()
@@ -34,10 +44,10 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
   // These are shading boundaries inside a single clipped snow surface.
   // The upper edge always comes straight from the simulation.
   for (let x = start; x < right + 15; x += 5) {
-    const { y, slope } = terrain.sample(x)
+    const { y, slope, relief, reliefSlope } = terrain.sample(x)
     edge.lineTo(x, y)
-    wind.lineTo(x, y + 9 + Math.max(0, 27 * slope) + 6 * Math.sin(x / 88))
-    bank.lineTo(x, 0.68 * y + 88 + 19 * Math.cos(x / 146) - 25 * slope)
+    wind.lineTo(x, y + 9 + Math.max(0, 27 * reliefSlope) + 6 * Math.sin(x / 88))
+    bank.lineTo(x, FALL * x + 0.68 * relief + 88 + 19 * Math.cos(x / 146) - 25 * slope)
   }
   for (const path of [edge, wind, bank]) {
     path.lineTo(right + 15, bottom)
@@ -46,11 +56,11 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
   }
   c.save()
   c.clip(edge)
-  c.fillStyle = gradient(c, -175, 180, rim, snow)
+  c.fillStyle = slopeGradient(c, left, -175, 180, rim, snow)
   c.fill(edge)
-  c.fillStyle = gradient(c, -140, bottom, mix(snow, shade, 0.28), shade, deep)
+  c.fillStyle = slopeGradient(c, left, -140, 560, mix(snow, shade, 0.28), shade, deep)
   c.fill(wind)
-  c.fillStyle = gradient(c, 28, bottom, shade + '54', deep + '9c')
+  c.fillStyle = slopeGradient(c, left, 28, 560, shade + '54', deep + '9c')
   c.fill(bank)
   // Small streaks of spindrift, stationary in world space.
   for (let i = Math.floor(left / 260); i * 260 < right; i++) {
@@ -94,8 +104,10 @@ export class TrackingView {
   }
 
   event(event: RunEvent, p: RunPhysics) {
-    this.puff(p, event === 'jump' ? 16 : 34, true)
-    if (event !== 'jump') this.impact = event === 'perfect' ? 0.4 : 0.85
+    if (event === 'touch') return
+    const leaving = event === 'jump' || event === 'lift'
+    this.puff(p, leaving ? 16 : 34, true)
+    if (!leaving) this.impact = event === 'perfect' ? 0.4 : 0.85
   }
 
   update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
@@ -130,7 +142,7 @@ export class TrackingView {
     c.scale(scale, scale)
 
     for (let i = Math.floor((left - 110) / 250); i * 250 < right + 60; i++) {
-      if (i % 4 === 0) {
+      if (i % 8 === 0) {
         const at = i * 250
         if (at > 0) marker(c, at, p.terrain.sample(at).y, t, light)
         continue
@@ -158,7 +170,7 @@ export class TrackingView {
     c.rotate(angle)
     drawRider(c, {
       size: playerSize, time: t, air: this.air, angle, light,
-      crouch: Math.min(1, this.crouch + this.impact), speed: Math.min(1, p.speed / 930), ...outfit,
+      crouch: Math.min(1, this.crouch + this.impact), speed: Math.min(1, p.speed / 1_500), ...outfit,
     })
     c.restore()
   }

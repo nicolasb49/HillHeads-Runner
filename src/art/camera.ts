@@ -1,5 +1,6 @@
-import type { RunPhysics } from '../game/physics.ts'
+import { FALL, type RunPhysics } from '../game/physics.ts'
 
+const LOOK_AHEAD = 270
 const blend = (from: number, to: number, amount: number) => from + (to - from) * amount
 
 // Closed-form critically damped spring. Unlike a frame-based lerp the
@@ -24,6 +25,8 @@ class Spring {
 
 export class RideCamera {
   private previous = { x: 0, y: 0, grounded: true, angle: 0 }
+  // Height is tracked relative to the mean descent. Following the absolute
+  // position would make the spring lag behind further the faster you ride.
   private height = new Spring(-32)
   private lead = new Spring(0.33)
   private scale = new Spring(1)
@@ -32,6 +35,8 @@ export class RideCamera {
   x = 0
   y = 0
   focusY = -32
+  /** Vertical offset from the mean descent, for the distant panorama. */
+  elevation = 0
   anchor = 0.33
   zoom = 1
   angle = 0
@@ -59,16 +64,19 @@ export class RideCamera {
     const ground = p.terrain.sample(this.x)
     const riding = prev.grounded && p.grounded
     this.y = riding ? ground.y : Math.min(ground.y, blend(prev.y, p.y, alpha))
-    const speed = Math.min(1, Math.max(0, (p.vx - 220) / 700))
-    const clearance = Math.min(1, (ground.y - this.y) / 240)
+    const speed = Math.min(1, Math.max(0, (p.vx - 300) / 1_300))
+    const clearance = Math.min(1, (ground.y - this.y) / 340)
     const ahead = p.terrain.sample(this.x + 120 + 0.34 * p.vx)
     const near = p.terrain.sample(this.x + 0.18 * p.vx)
     // Keep the horizon quiet across successive rollers. Give fast runs more
     // space in front of the board and anticipate the landing on a long jump.
-    const target = 0.24 * this.y + 0.13 * near.y + 0.09 * ahead.y
-    this.focusY = this.height.follow(Math.min(this.y + 158, target), 6.5, dt)
-    this.anchor = this.lead.follow(0.35 - speed * 0.085 - clearance * 0.035, 5, dt)
-    this.zoom = this.scale.follow(1.02 - 0.115 * speed - clearance * 0.075, 3.6, dt)
+    const relief = this.y - FALL * this.x
+    const target = 0.24 * relief + 0.13 * near.relief + 0.09 * ahead.relief
+    this.elevation = this.height.follow(Math.min(relief + 158, target), 6.5, dt)
+    // Look down the mountain, so the rider sits above the middle of the screen.
+    this.focusY = this.elevation + FALL * (this.x + LOOK_AHEAD)
+    this.anchor = this.lead.follow(0.34 - speed * 0.08 - clearance * 0.03, 5, dt)
+    this.zoom = this.scale.follow(1 - 0.24 * speed - clearance * 0.12, 2.8, dt)
 
     const flight = blend(prev.angle, p.angle, alpha)
     const tangent = Math.atan(ground.slope)

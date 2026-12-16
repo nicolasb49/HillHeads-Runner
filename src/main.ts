@@ -70,22 +70,18 @@ const scene = new HillScene({
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
     byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
     const hint =
-      p.distance > 90
+      p.distance > 90 || !p.grounded
         ? ''
-        : !p.grounded
-          ? p.vy >= 0
-            ? 'Drücken zum Sinken'
-            : ''
-          : p.vy < 0 || p.terrain.sample(p.x + 138).slope < 0
-            ? 'Loslassen zum Springen'
-            : 'Bergab gedrückt halten'
+        : p.terrain.sample(p.x + 138).reliefSlope < 0
+          ? 'Loslassen zum Springen'
+          : 'Bergab gedrückt halten'
     if (hint !== tip) {
       tip = hint
       advice.innerHTML = hint ? icon(hint.startsWith('Los') ? 'uphill' : 'downhill') + hint : ''
     }
   },
   perfect(combo) {
-    message(feedback, 'Perfekt  ' + (combo > 1 ? '×' + combo + ' ' : '') + '+2 s')
+    message(feedback, 'Perfekt  ' + (combo > 1 ? '×' + combo + ' ' : '') + '+1 s')
     feedback.getAnimations().forEach((a) => a.cancel())
     feedback.animate(
       [

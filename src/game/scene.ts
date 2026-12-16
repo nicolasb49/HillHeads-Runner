@@ -33,7 +33,7 @@ class Panorama extends Phaser.GameObjects.GameObject {
     c.save()
     c.scale(ratio, ratio)
     const travel = run ? scene.view.camera.x : 0
-    const elevation = run ? scene.view.camera.focusY : 0
+    const elevation = run ? scene.view.camera.elevation : 0
     const light = run ? daylight(travel) : titleLight
     this.alps.draw(c, w, h, travel, elevation, t, light, !run)
     if (run) scene.view.draw(c, w, h, t, run, outfit, light)
@@ -116,7 +116,7 @@ export class HillScene extends Phaser.Scene {
 
   private effect(event: RunEvent, run: RunPhysics) {
     this.view.event(event, run)
-    this.audioFx.cue(event)
+    if (event !== 'touch' && event !== 'lift') this.audioFx.cue(event)
     if (event === 'perfect') this.hooks.perfect(run.combo)
   }
 
@@ -139,6 +139,6 @@ export class HillScene extends Phaser.Scene {
     if (p.over) {
       this.freeze()
       this.hooks.finish(p, this.maxSpeed)
-    } else this.audioFx.ride(Math.min(1, p.speed / 1000), p.grounded, this.held)
+    } else this.audioFx.ride(Math.min(1, p.speed / 1_600), p.grounded, this.held)
   }
 }
