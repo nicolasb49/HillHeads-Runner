@@ -87,33 +87,43 @@ const scene = new HillScene({
       ring.style.setProperty('--turn', (ready ? 1 : p.releaseTurns % 1) * 360 + 'deg')
       message(ring.firstElementChild as HTMLElement, (ready ? release : Math.ceil(p.releaseTurns)) + '×')
     }
-    const hint = !p.grounded
-      ? ready
-        ? scene.held
-          ? 'Jetzt loslassen'
-          : release + '× Backflip'
-        : p.turns > 0.15
-          ? 'Weiterdrehen'
-          : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
-            ? 'Für Salto erneut halten'
-            : ''
-      : p.distance > 90
-        ? ''
-        : p.terrain.sample(p.x + 32).slope < -0.07
-          ? 'Jetzt springen'
-          : 'Tippen zum Springen'
+    const hint = p.grinding
+      ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') + 'Grind · Abspringen'
+      : !p.grounded
+        ? ready
+          ? scene.held
+            ? 'Jetzt loslassen'
+            : release + '× Backflip'
+          : p.turns > 0.15
+            ? 'Weiterdrehen'
+            : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
+              ? 'Für Salto erneut halten'
+              : ''
+        : p.distance > 90
+          ? ''
+          : p.terrain.sample(p.x + 32).slope < -0.07
+            ? 'Jetzt springen'
+            : 'Tippen zum Springen'
     if (hint !== tip) {
       tip = hint
       advice.innerHTML =
-        hint && !p.grounded ? hint : hint ? icon(hint.startsWith('Jetzt') ? 'uphill' : 'downhill') + hint : ''
+        hint && (!p.grounded || p.grinding)
+          ? hint
+          : hint
+            ? icon(hint.startsWith('Jetzt') ? 'uphill' : 'downhill') + hint
+            : ''
     }
   },
   landing(p, crash) {
-    const trick = p.flips
-      ? (p.flips > 1 ? p.flips + '× ' : '') + 'Backflip'
-      : p.hills >= 2
-        ? p.hills + ' Hügel'
-        : 'Perfekt'
+    const trick =
+      (p.landedGrinds ? 'Grind' + (p.flips ? ' + ' : '') : '') +
+      (p.flips
+        ? (p.flips > 1 ? p.flips + '× ' : '') + 'Backflip'
+        : p.landedGrinds
+          ? ''
+          : p.hills >= 2
+            ? p.hills + ' Hügel'
+            : 'Perfekt')
     const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
     message(feedback, crash ? 'Sturz' : trick + chain + '  +' + p.bonus.toFixed(1).replace('.', ',') + ' s')
     feedback.getAnimations().forEach((a) => a.cancel())
@@ -304,6 +314,9 @@ if (import.meta.env.DEV) {
           crashed: p.crashed,
           spinRate: p.spinRate,
           boostLeft: p.boostLeft,
+          grinding: p.grinding,
+          pendingFlips: p.pendingFlips,
+          rail: [p.railStart, p.railEnd, p.railY(p.railStart)],
           flips: p.totalFlips,
           combo: p.combo,
           time: p.timeLeft,

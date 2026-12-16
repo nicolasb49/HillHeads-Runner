@@ -152,3 +152,37 @@ test('apex acceleration follows the same gravity in world units', () => {
   r.step(dt, false)
   assert.ok(Math.abs(r.vy / dt - 9.81 * 40) < 1e-6)
 })
+
+test('rail defers a flip until the snow landing and allows a second takeoff', () => {
+  for (const miss of [false, true]) {
+    const r = new RunPhysics(new Terrain(42))
+    r.pickups.length = 0 // isolate trick rewards from the coin arc
+    r.x = r.railStart + 700
+    r.y = r.railY(r.x) - 1
+    r.vx = 500
+    r.vy = 360
+    r.turns = 1
+    r.grounded = false
+    assert.equal(r.step(dt, false), 'grind')
+    assert.equal(r.totalFlips, 0)
+    assert.equal(r.pendingFlips, 1)
+    assert.equal(r.coins, 0)
+    assert.equal(r.step(dt, true), 'jump')
+    if (miss) r.turns = 0.5
+    while (!r.grounded && !r.over) r.step(dt, false)
+    assert.equal(r.crashed, miss)
+    assert.equal(r.totalFlips, miss ? 0 : 1)
+    assert.equal(r.pendingFlips, 0)
+    assert.equal(r.boostLeft > 0, !miss)
+  }
+})
+
+test('riding underneath a rail never snaps the board onto it', () => {
+  const r = new RunPhysics(new Terrain(42))
+  r.grounded = false
+  r.x = r.railStart + 100
+  r.y = r.railY(r.x) + 5
+  r.vy = 500
+  r.step(dt, false)
+  assert.ok(!r.grinding && r.y > r.railY(r.x))
+})

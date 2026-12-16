@@ -161,6 +161,7 @@ export class Panels {
         <li>${icon('uphill')}<div><h3>Tippen zum Springen</h3>Tippe auf die Piste, klicke oder drücke die Leertaste. An der Kuppe hast du mehr Flugzeit.</div></li>
         <li>${icon('star')}<div><h3>Backflips</h3>Halte beim Absprung weiter gedrückt. Für mehrere Saltos weiterdrehen. Der Ring zeigt den nächsten Salto. Lass los, sobald er grün wird. Ein misslungener Salto beendet die Abfahrt sofort.</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Lande passend zum Hang, spring über mehrere Hügel oder lande Saltos. Serien verlängern den Temposchub, mit der Strecke sinkt er.</div></li>
       </ol>
+      <p>Lande von oben auf einer Rail und spring wieder ab. Die gesamte Trickkette zählt, sobald du im Schnee landest.</p>
       <p>Sammle Münzen für den Shop. Jeder gelandete Salto bringt drei weitere Münzen.</p>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',

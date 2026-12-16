@@ -62,7 +62,7 @@ export class RideCamera {
     const prev = this.previous
     this.x = blend(prev.x, p.x, alpha)
     const ground = p.terrain.sample(this.x)
-    const riding = prev.grounded && p.grounded
+    const riding = prev.grounded && p.grounded && !p.grinding
     this.y = riding ? ground.y : Math.min(ground.y, blend(prev.y, p.y, alpha))
     const speed = Math.min(1, Math.max(0, (p.vx - 300) / 1_300))
     const clearance = Math.min(1, (ground.y - this.y) / 340)
@@ -79,7 +79,7 @@ export class RideCamera {
     this.zoom = this.scale.follow(1 - 0.24 * speed - clearance * 0.12, 2.8, dt)
 
     const flight = blend(prev.angle, p.angle, alpha)
-    const tangent = Math.atan(ground.slope)
+    const tangent = Math.atan(p.grinding ? FALL : ground.slope)
     const pitch = riding ? tangent : blend(tangent, flight * 0.67, Math.min(1, clearance * 5))
     const eased = this.pitch.follow(pitch, p.grounded ? 42 : 16, dt)
     this.angle = p.grounded ? blend(eased, tangent, 0.74) : blend(tangent, eased, Math.min(1, clearance * 5))

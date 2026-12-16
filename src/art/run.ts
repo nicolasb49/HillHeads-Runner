@@ -114,7 +114,7 @@ export class TrackingView {
   }
 
   event(event: RunEvent, p: RunPhysics) {
-    if (event === 'touch') return
+    if (event === 'touch' || event === 'grind' || p.y < p.terrain.sample(p.x).y - 10) return
     const leaving = event === 'jump' || event === 'lift'
     this.puff(p, leaving ? 16 : 34, true)
     if (!leaving) this.impact = event === 'perfect' ? 0.4 : 0.85
@@ -130,7 +130,7 @@ export class TrackingView {
     )
     this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
     this.impact *= Math.exp(-8 * dt)
-    if (p.grounded) {
+    if (p.grounded && !p.grinding) {
       this.emission += dt * p.speed * (held ? 0.19 : 0.12)
       this.puff(p, Math.floor(this.emission))
       this.emission %= 1
@@ -170,6 +170,18 @@ export class TrackingView {
         const height = 68 + rand() * (k === 1 ? 149 : 81)
         fir(c, u, p.terrain.sample(u).y + 18, height, i * 3 + k, light.forest, light.rock)
       }
+    }
+    const a = p.railStart,
+      b = p.railEnd
+    if (a < right && b > left) {
+      for (let u = a + 30; u < b; u += 225) {
+        const top = p.railY(u)
+        line(c, light.tree, 7, u, top, u, p.terrain.sample(u).y + 10)
+        line(c, light.tree, 4, u, top + 45, u + 38, p.railY(u + 38))
+        line(c, '#f77b4a', 8, u, top + 12, u, top + 23)
+      }
+      line(c, light.tree, 12, a, p.railY(a) + 5, b, p.railY(b) + 5)
+      line(c, '#ffb466', 4, a, p.railY(a), b, p.railY(b))
     }
     snowfield(c, p.terrain, left, right, bottom, light)
     for (const coin of p.pickups) {

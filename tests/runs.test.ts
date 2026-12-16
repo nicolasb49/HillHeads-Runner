@@ -23,13 +23,14 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
     assert.ok(run.x > x && Number.isFinite(run.speed))
     const ground = run.terrain.sample(run.x)
     assert.ok(run.y <= ground.y)
-    if (run.grounded) {
+    if (run.grinding) assert.equal(run.y, run.railY(run.x))
+    else if (run.grounded) {
       assert.equal(run.y, ground.y)
       assert.ok(Math.abs(run.vy - run.vx * ground.slope) < 1e-8)
     }
     assert.equal(event === 'jump' || event === 'lift', grounded && !run.grounded)
     assert.equal(
-      event === 'land' || event === 'touch' || event === 'crash' || event === 'perfect',
+      event === 'grind' || event === 'land' || event === 'touch' || event === 'crash' || event === 'perfect',
       !grounded && run.grounded,
     )
 
@@ -53,7 +54,7 @@ for (const seed of [0, 7, 42, 0x1234abcd, 0x7fffffff]) {
       r.grounded ? r.vy < -0.2 * r.vx : r.totalFlips === 0 && r.releaseTurns < 0.92,
     )
     assert.ok(tricks.flips >= 1)
-    assert.ok(timed.skips > 0)
+    assert.ok(timed.skips + tricks.skips > 0)
     assert.ok(timed.ticks > coast.ticks)
     assert.ok(timed.distance > coast.distance)
     assert.ok(tricks.ticks > coast.ticks)

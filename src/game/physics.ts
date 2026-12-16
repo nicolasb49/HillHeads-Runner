@@ -18,7 +18,7 @@ const SNOW_FRICTION = 0.038
 const TAP_WINDOW = 0.14
 
 /** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
-export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift' | 'crash'
+export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift' | 'crash' | 'grind'
 
 /** Call once per fixed 1/120 s tick. The position is the point of contact. */
 export class RunPhysics {
@@ -47,6 +47,19 @@ export class RunPhysics {
   combo = 0
   airTime = 0
   boostLeft = 0
+  // Rails follow the mountain's mean grade, above even the tallest local crest.
+  railStart = 3850
+  get railEnd() {
+    return this.railStart + 960
+  }
+  railY(x: number) {
+    return FALL * x - 183
+  }
+  grinding = false
+  grinds = 0
+  pendingFlips = 0
+  private lastRail = -1
+  landedGrinds = 0
   private pressTime = 0
 
   private levels: typeof baseLevels
@@ -93,6 +106,7 @@ export class RunPhysics {
     this.boostLeft = Math.max(0, this.boostLeft - dt)
     const event = this.grounded ? this.ride(dt, pressed) : this.fly(dt, held)
     if (this.crashed) return event
+    if (this.x > this.railEnd + 1600) this.railStart += 4800
     this.populate()
     for (let i = 0; i < this.pickups.length; i++) {
       const coin = this.pickups[i]
@@ -124,6 +138,8 @@ export class RunPhysics {
   }
 
   private takeOff(pop: number): void {
+    if (this.grinding && pop > 0 && !this.grinds) this.grinds++
+    this.grinding = false
     this.manual = pop > 0
     this.climbing = this.vy < 0
     this.turns = this.hills = this.flips = this.bonus = 0
@@ -140,14 +156,16 @@ export class RunPhysics {
   private ride(dt: number, pressed: boolean): RunEvent | null {
     const initial = this.speed
     const cosine = this.vx / initial
-    const curvature = this.terrain.sample(this.x).curvature
+    const curvature = this.grinding ? 0 : this.terrain.sample(this.x).curvature
     const load = Math.max(0, GRAVITY * cosine - curvature * initial * initial)
     const friction = SNOW_FRICTION * load * (1 - 0.08 * this.levels.wax)
     const drag = DRAG * initial * initial + friction
     const drive = Math.min(1, this.boostLeft * 2) * Math.max(0, 1 - initial / 1450) * 360
     const midSpeed = Math.max(MIN_SPEED, initial + ((GRAVITY * this.vy) / initial + drive - drag) * dt * 0.5)
     this.x += (this.vx / initial) * midSpeed * dt
-    const ground = this.terrain.sample(this.x)
+    const ground = this.grinding
+      ? { y: this.railY(this.x), slope: FALL, curvature: 0 }
+      : this.terrain.sample(this.x)
     // Integrate over the actual change of height, even on a tight transition.
     const speedSquared =
       initial * initial + 2 * (GRAVITY * (ground.y - this.y) + (drive - drag) * midSpeed * dt)
@@ -162,6 +180,10 @@ export class RunPhysics {
       return 'jump'
     }
 
+    if (this.grinding && this.x >= this.railEnd) {
+      this.takeOff(0)
+      return 'lift'
+    }
     // A convex crest falls away faster than gravity can follow.
     const support = (GRAVITY * this.vx) / speed
     if (ground.curvature * speed * speed <= support) return null
@@ -170,6 +192,7 @@ export class RunPhysics {
   }
 
   private fly(dt: number, held: boolean): RunEvent | null {
+    const above = this.y < this.railY(this.x)
     this.airTime += dt
 
     // Tuck to spin up. Extending slows rotation without reversing it.
@@ -188,30 +211,47 @@ export class RunPhysics {
     const ground = this.terrain.sample(this.x)
     if (this.climbing && ground.slope >= 0) this.hills++
     this.climbing = ground.slope < 0
-    if (this.y < ground.y) return null
+    // Only a downward crossing catches the rail. Passing below is safe.
+    const catchRail =
+      above && this.x >= this.railStart && this.x < this.railEnd && this.y >= this.railY(this.x)
+    if (!catchRail && this.y < ground.y) return null
 
-    const slope = ground.slope
+    const slope = catchRail ? FALL : ground.slope
     const error = Math.abs(this.angle - Math.atan(slope))
-    this.y = ground.y
+    this.y = catchRail ? this.railY(this.x) : ground.y
     this.grounded = true
 
-    const rotations = Math.round(this.turns)
+    let rotations = Math.round(this.turns)
     const miss = Math.abs(this.turns - rotations)
     this.spinRate = 0
     if (miss > this.landingTolerance) {
       this.combo = 0
+      this.grinds = this.pendingFlips = 0
       this.crashed = true
       this.vx = this.vy = 0
       return 'crash'
     }
     this.turns = 0
 
+    if (catchRail) {
+      this.grinding = true
+      if (this.lastRail !== this.railStart && (this.manual || rotations > 0)) this.grinds++
+      this.lastRail = this.railStart
+      this.pendingFlips += rotations
+      this.align(Math.max(MIN_SPEED, (this.vx + this.vy * FALL) / Math.hypot(1, FALL)), FALL)
+      return 'grind'
+    }
+
+    rotations += this.pendingFlips
+    this.landedGrinds = this.grinds
+    this.grinds = this.pendingFlips = 0
     this.flips = rotations
     this.totalFlips += rotations
     this.coins += rotations * 3
     const clean = error < 0.4 - 0.12 * difficulty(this.x)
     const skip = this.manual && this.hills >= 2
-    const scored = rotations > 0 || (this.manual && this.airTime >= 0.4 && (clean || skip))
+    const scored =
+      this.landedGrinds > 0 || rotations > 0 || (this.manual && this.airTime >= 0.4 && (clean || skip))
     const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
     // Board flex recovers part of the normal energy through a soft landing.
     const normal = (this.vy - this.vx * slope) / Math.hypot(1, slope)
@@ -219,12 +259,20 @@ export class RunPhysics {
     const retained = Math.max(MIN_SPEED, Math.hypot(Math.max(0, tangent), normal * Math.sqrt(recovery)))
     const boost = scored ? 30 + 12 * rotations + 6 * Math.min(this.combo, 4) : 0
     this.align(Math.min(MAX_SPEED, retained + boost), slope)
-    if (this.airTime < 0.4) return 'touch'
+    if (!scored && this.airTime < 0.4) return 'touch'
     this.combo = scored ? this.combo + 1 : 0
     if (!scored) return 'land'
     this.perfect++
-    this.boostLeft = Math.min(3, 0.75 + 0.52 * rotations + 0.24 * this.combo + (skip ? 0.35 : 0))
-    const reward = (clean ? 1 : 0) + rotations * 2 + (skip ? 1 : 0) + Math.min(1, (this.combo - 1) * 0.25)
+    this.boostLeft = Math.min(
+      3,
+      0.75 + this.landedGrinds * 0.5 + 0.52 * rotations + 0.24 * this.combo + (skip ? 0.35 : 0),
+    )
+    const reward =
+      this.landedGrinds +
+      (clean ? 1 : 0) +
+      rotations * 2 +
+      (skip ? 1 : 0) +
+      Math.min(1, (this.combo - 1) * 0.25)
     this.bonus = Math.min(this.maxTime - this.timeLeft, reward / (1 + (this.distance / 1100) ** 2))
     this.timeLeft += this.bonus
     return 'perfect'
