@@ -1,4 +1,4 @@
-import { FALL, type RunPhysics } from '../game/physics.ts'
+import { FALL, MAX_SPEED, type RunPhysics } from '../game/physics.ts'
 
 const LOOK_AHEAD = 210
 const blend = (from: number, to: number, amount: number) => from + (to - from) * amount
@@ -78,7 +78,9 @@ export class RideCamera {
     const reach = 258 + altitude * 94
     this.focusY = Math.min(this.y + reach, this.elevation + FALL * (this.x + LOOK_AHEAD) + altitude * 88)
     this.anchor = this.lead.follow(0.25 - speed * 0.036 - clearance * 0.009, 3.8, dt)
-    this.zoom = this.scale.follow(1 - 0.34 * speed - clearance * 0.045 - altitude * 0.085, 3.6, dt)
+    const fast = Math.max(0, (p.speed - 1400) / (MAX_SPEED - 1400))
+    const framing = 1 - 0.34 * speed - fast * 0.14 - clearance * 0.045 - altitude * 0.085
+    this.zoom = this.scale.follow(Math.max(0.44, framing), 4.2 + fast * 1.8, dt)
 
     const flight = blend(prev.angle, p.angle, alpha)
     const tangent = Math.atan(p.grinding ? FALL : ground.slope)

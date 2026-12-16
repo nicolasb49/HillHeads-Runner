@@ -35,9 +35,9 @@ export class Course {
     this.bag.splice(this.bag.indexOf(k), 1)
     return k
   }
-  populate(x: number, terrain: Terrain) {
+  populate(x: number, terrain: Terrain, ahead = 5600) {
     while (this.items.length && this.items[0].x < x - 2000) this.items.shift()
-    while (this.block * railSpacing < x + 5600) {
+    while (this.block * railSpacing < x + ahead) {
       const base = this.block * railSpacing
       const slots = this.block === 0 ? [1610, 3130] : this.block % 3 === 1 ? [540, 1920, 3290] : [810, 2650]
       for (const slot of slots) {

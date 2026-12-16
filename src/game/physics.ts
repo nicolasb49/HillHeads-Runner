@@ -12,7 +12,7 @@ const GRAVITY = 9.81 * PX_PER_METER
 // Forward crawl only prevents a stall on the steepest generated kickers.
 const MIN_SPEED = 245
 const START_SPEED = 455
-export const MAX_SPEED = 1480
+export const MAX_SPEED = 2400
 const DRAG = 0.00015
 const AIR_DRAG = 0.000078
 const SNOW_FRICTION = 0.024
@@ -20,13 +20,24 @@ const FLIP_SECONDS = 1.04
 const TUCK_DELAY = 0.145
 const railLength = 960
 
+function limitSpeed(body: { vx: number; vy: number }, limit: number) {
+  const speed = Math.hypot(body.vx, body.vy)
+  if (speed > limit) {
+    body.vx *= limit / speed
+    body.vy *= limit / speed
+  }
+}
+
 function advanceFlight(body: { x: number; y: number; vx: number; vy: number }, dt: number, gravity: number) {
-  const drag = Math.max(0, 1 - AIR_DRAG * Math.hypot(body.vx, body.vy) * dt)
+  // A fast, tucked rider sheds less momentum over a long flight. Limit
+  // the drag acceleration instead of losing every boost to quadratic drag.
+  const drag = Math.max(0, 1 - AIR_DRAG * Math.min(800, Math.hypot(body.vx, body.vy)) * dt)
   body.vx *= drag
   body.vy *= drag
   body.x += body.vx * dt
   body.y += (body.vy + gravity * dt * 0.5) * dt
   body.vy += gravity * dt
+  limitSpeed(body, MAX_SPEED)
 }
 
 /** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
@@ -68,6 +79,7 @@ export class RunPhysics {
   perfect = 0
   combo = 0
   airTime = 0
+  private flightGravity = GRAVITY
   boostLeft = 0
   pump = 0
   private loading = false
@@ -249,12 +261,13 @@ export class RunPhysics {
     if (item.kind === 'spring' && canLaunch && this.grounded) {
       this.takeOff(true)
       this.vy = Math.min(this.vy, -365)
+      limitSpeed(this, MAX_SPEED)
       this.launch = 1
       return true
     }
     if (item.kind === 'ice' || item.kind === 'gate' || item.kind === 'bell') {
       this.boostLeft = Math.max(this.boostLeft, 1.35)
-      if (this.grounded) this.align(Math.min(MAX_SPEED, this.speed + 155), this.terrain.sample(this.x).slope)
+      if (this.grounded) this.align(Math.min(MAX_SPEED, this.speed + 235), this.terrain.sample(this.x).slope)
     }
     return false
   }
@@ -303,10 +316,11 @@ export class RunPhysics {
   // trajectory. Use the actual integration step: a coarse sample can miss
   // the last few pixels of a rail. A likely hit ends the safe trick window.
   private forecastContact(dt: number) {
+    this.course.populate(this.x, this.terrain, this.vx * 5)
     const flight = { x: this.x, y: this.y, vx: this.vx, vy: this.vy }
     let rail = this.railStart
     let index = this.course.items.findIndex((o) => o.x > this.x)
-    const gravity = GRAVITY * (this.loading ? 1.85 : 1)
+    const gravity = this.flightGravity * (this.loading ? 1.85 : 1)
     for (let i = 1; i * dt <= 5; i++) {
       const above = flight.y < this.railY(flight.x)
       advanceFlight(flight, dt, gravity)
@@ -334,6 +348,10 @@ export class RunPhysics {
     this.grab = this.holdTime = 0
     this.tuck = false
     const speed = this.speed
+    // Above racing speed, compress the arc in time so a single kicker
+    // does not float past a whole valley. Lock this in for both prediction
+    // and integration, including free departures and rail exits.
+    this.flightGravity = GRAVITY * (1 + Math.max(0, speed - 1100) / 1180)
     if (jump) {
       // Preserve travel along the mountain. A flatter lip gives a higher
       // takeoff than a steep descent. Never wait for a hidden launch point.
@@ -346,16 +364,12 @@ export class RunPhysics {
       // this arc. Extend harder at takeoff so the board clears the lip.
       for (const t of [0.008, 0.036, 0.08, 0.14, 0.21, 0.29, 0.38, 0.52, 0.72, 0.94, 1.15]) {
         const wall = this.terrain.sample(this.x + this.vx * t)
-        this.vy = Math.min(this.vy, (wall.y - this.y) / t - 0.5 * GRAVITY * t - 90 * pop)
+        this.vy = Math.min(this.vy, (wall.y - this.y) / t - 0.5 * this.flightGravity * t - 90 * pop)
       }
       // Redirect momentum up a steep face instead of clamping the vertical
       // component and hitting the same face again one frame later.
       const ceiling = Math.hypot(speed + this.launch * 48, lift)
-      if (this.speed > ceiling) {
-        const scale = ceiling / this.speed
-        this.vx *= scale
-        this.vy *= scale
-      }
+      limitSpeed(this, Math.min(MAX_SPEED, ceiling))
     }
     this.spinRate = this.pump = 0
     this.grounded = false
@@ -369,7 +383,7 @@ export class RunPhysics {
     const curvature = this.grinding ? 0 : this.terrain.sample(this.x).curvature
     const load = Math.max(0, GRAVITY * cosine - curvature * initial * initial)
     const friction = SNOW_FRICTION * load * (1 - 0.08 * this.levels.wax)
-    const drag = DRAG * initial * initial + friction
+    const drag = DRAG * initial * Math.min(960, initial) + friction
     // Press into a downhill, then extend through the transition. Holding
     // through the uphill instead loses speed and drains the stored impulse.
     const downhill = this.vy / initial
@@ -378,8 +392,10 @@ export class RunPhysics {
       this.pump = Math.max(0, Math.min(1, this.pump + dt * (downhill >= 0 ? downhill * 3.4 : downhill * 4)))
     else if (!pressed) this.pump = 0
     const squeeze = loadBoard ? downhill * 665 : 0
-    const boost = Math.min(1, this.boostLeft * 2) * 370
-    const drive = (squeeze + boost + Math.max(0, downhill) * 100) * Math.max(0, 1 - initial / MAX_SPEED)
+    const boost = Math.min(1, this.boostLeft * 2) * 680
+    const drive =
+      Math.max(0, downhill) * 100 * Math.max(0, 1 - initial / 1480) +
+      (squeeze + boost) * Math.max(0, 1 - initial / MAX_SPEED)
     const midSpeed = Math.max(MIN_SPEED, initial + ((GRAVITY * this.vy) / initial + drive - drag) * dt * 0.5)
     if (this.grinding) this.grindMeters += (midSpeed * dt) / PX_PER_METER
     this.x += (this.vx / initial) * midSpeed * dt
@@ -452,7 +468,7 @@ export class RunPhysics {
     this.airTime += dt
 
     this.rotate(dt, held)
-    advanceFlight(this, dt, GRAVITY * (this.loading ? 1.85 : 1))
+    advanceFlight(this, dt, this.flightGravity * (this.loading ? 1.85 : 1))
     const ground = this.terrain.sample(this.x)
     if (this.climbing && ground.slope >= 0) this.hills++
     this.climbing = ground.slope < 0
@@ -487,7 +503,10 @@ export class RunPhysics {
       if (this.lastRail !== this.railStart && (this.manual || rotations > 0)) this.grinds++
       this.lastRail = this.railStart
       this.pendingFlips += rotations
-      this.align(Math.max(MIN_SPEED, (this.vx + this.vy * FALL) / Math.hypot(1, FALL)), FALL)
+      this.align(
+        Math.min(MAX_SPEED, Math.max(MIN_SPEED, (this.vx + this.vy * FALL) / Math.hypot(1, FALL))),
+        FALL,
+      )
       return 'grind'
     }
 
@@ -515,8 +534,8 @@ export class RunPhysics {
     const recovery = Math.max(0, 0.42 - normal / 1800)
     const projected = Math.hypot(Math.max(0, tangent), normal * Math.sqrt(recovery))
     // Banking a trick carries forward momentum even on a short runout.
-    const retained = Math.max(MIN_SPEED, projected, this.speed * (scored ? 0.89 : 0.7))
-    const boost = scored ? 55 + 38 * rotations + 42 * this.landingQuality + 16 * Math.min(this.combo, 4) : 0
+    const retained = Math.max(MIN_SPEED, projected, this.speed * (scored ? 0.95 : 0.7))
+    const boost = scored ? 70 + 148 * rotations + 60 * this.landingQuality + 28 * Math.min(this.combo, 4) : 0
     this.align(Math.min(MAX_SPEED, retained + boost), slope)
     if (!scored && this.airTime < 0.4) return 'touch'
     this.combo = scored ? this.combo + 1 : 0
