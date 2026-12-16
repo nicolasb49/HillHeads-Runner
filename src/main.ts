@@ -76,7 +76,7 @@ const scene = new HillScene({
     if (p.coins > banked) {
       profiles.earn(p.coins - banked)
       banked = p.coins
-      scene.audioFx.cue('coin')
+      byId('coins').animate([{ scale: 1.26 }, { scale: 1 }], { duration: 170 })
     }
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
@@ -160,6 +160,10 @@ const scene = new HillScene({
       (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
     if (!crash) {
+      byId('seconds').parentElement!.animate([{ backgroundColor: '#287760da', scale: 1.09 }, { scale: 1 }], {
+        duration: 580,
+        easing: 'ease-out',
+      })
       const reward = document.createElement('span')
       const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
       reward.textContent = '+' + Number(p.bonus.toFixed(1)).toLocaleString('de-DE') + ' s' + chain

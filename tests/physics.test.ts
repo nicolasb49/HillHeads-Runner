@@ -240,3 +240,17 @@ test('every release in the opening cue leaves enough airtime for a single', () =
     assert.ok(count >= 60)
   }
 })
+
+test('a centered launch can collect the entire first coin arc before landing', () => {
+  for (const seed of [0, 1, 42, 123, 1234, -1]) {
+    const r = launch(seed)
+    const arc = r.pickups.filter((c) => c.x < 2400)
+    assert.equal(arc.length, 9)
+    let count = 0
+    while (r.x < 2400 && !r.over) {
+      r.step(dt, false)
+      count += r.collected.length
+    }
+    assert.equal(count, arc.length)
+  }
+})

@@ -125,6 +125,7 @@ export class TrackingView {
   private impact = 0
   private burst?: Burst
   private crossing?: { x: number; y: number; age: number; hit: boolean }
+  private collected: { x: number; y: number; age: number }[] = []
   private wake: { x: number; y: number; life: number }[] = []
   private motion =
     typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -156,6 +157,10 @@ export class TrackingView {
       c.fill()
     }
     c.restore()
+  }
+
+  coin(x: number, y: number) {
+    this.collected.push({ x, y, age: 0 })
   }
 
   encounter(p: RunPhysics) {
@@ -207,6 +212,8 @@ export class TrackingView {
       this.crossing.age += dt
       if (this.crossing.age > 0.45) this.crossing = undefined
     }
+    for (const point of this.collected) point.age += dt
+    while (this.collected.length && this.collected[0].age > 0.28) this.collected.shift()
     for (const point of this.wake) point.life -= dt
     while (this.wake.length && this.wake[0].life <= 0) this.wake.shift()
     if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding)) {
@@ -282,6 +289,13 @@ export class TrackingView {
       oval(c, '#ffbd36', cx, cy, width, 12)
       oval(c, '#fff4b1', cx - 2, cy - 3, width * 0.64, 6.8)
       if (Math.sin(t * 4 + cx * 0.01) > 0.72) sparkle(c, cx + 8, cy - 10, 6)
+    }
+    for (const point of this.collected) {
+      const u = point.age / 0.28
+      c.globalAlpha = 1 - u
+      sparkle(c, point.x, point.y - 40 * u, 26 - 9 * u, '#fff6b8')
+      sparkle(c, point.x + 31 * u, point.y - 70 * u, 10)
+      sparkle(c, point.x - 34 * u, point.y - 52 * u, 8)
     }
     const floor = p.terrain.sample(x)
     const height = floor.y - y

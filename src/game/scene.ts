@@ -154,6 +154,8 @@ export class HillScene extends Phaser.Scene {
       this.view.camera.beforeStep(p)
       const wasTurning = p.rotating
       const event = p.step(STEP, this.held, this.pressed, this.pumping)
+      for (const coin of p.collected) this.view.coin(coin.x, coin.y)
+      if (p.collected.length) this.audioFx.cue('coin')
       if (!wasTurning && p.rotating) this.audioFx.cue('turn')
       this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)

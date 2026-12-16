@@ -32,6 +32,7 @@ export class RunPhysics {
   vy = 0
   grounded = true
   coins = 0
+  readonly collected: { x: number; y: number }[] = []
   readonly pickups: { x: number; y: number }[] = []
   private row = 0
   crashed = false
@@ -161,6 +162,7 @@ export class RunPhysics {
     if (this.grounded && pressed && !this.extending) this.armed = true
     const jump = this.armed && !held
     const releaseDive = this.loading && !pump && !held && this.pump > 0.22 && this.grounded
+    this.collected.length = 0
     this.wasHeld = held
     this.loading = pump || (this.armed && held)
     this.holdTime = held ? this.holdTime + dt : 0
@@ -187,7 +189,10 @@ export class RunPhysics {
       const coin = this.pickups[i]
       if (coin.x > this.x + 200) break
       const hit = Math.hypot(coin.x - this.x, coin.y - this.y + 46) <= 58 + 40 * this.levels.magnet
-      if (hit) this.coins++
+      if (hit) {
+        this.coins++
+        this.collected.push(coin)
+      }
       if (hit || coin.x < this.x - 200) this.pickups.splice(i--, 1)
     }
     return event
@@ -226,17 +231,34 @@ export class RunPhysics {
     this.course.populate(this.x, this.terrain)
     // Alternate easy ground lines with arcs spanning the local terrain.
     while (this.row * 1400 < this.x + 4800) {
+      // The first airborne line follows the unmodified board through the
+      // centre of the release window. A full carve can collect every coin.
+      if (this.row === 1) {
+        const apex = 1430
+        const speed = 805
+        for (let x = 1120; x <= 2320; x += 150) {
+          const t = (x - apex) / speed
+          this.pickups.push({ x, y: 115 + GRAVITY * t * t * 0.5 })
+        }
+        this.row++
+        continue
+      }
       const start = 200 + this.row * 1400
       const arc = this.row++ % 2 === 1
-      const length = arc ? 860 : 440
+      const high = arc && this.row % 4 === 0
+      const length = arc ? (high ? 1190 : 860) : 440
       const from = this.terrain.sample(start).y
       const to = this.terrain.sample(start + length).y
-      const count = arc ? 7 : 5
+      const count = high ? 9 : arc ? 7 : 5
       for (let i = 0; i < count; i++) {
         const u = i / (count - 1)
         const x = start + length * u
         const ground = this.terrain.sample(x).y
-        const path = from + (to - from) * u - 4 * u * (1 - u) * 245
+        // Long aerial lines hang above the mean grade so even the highest
+        // launches have a line to aim for. Other rows hug the local hill.
+        const path = high
+          ? FALL * x - 295 - 4 * u * (1 - u) * 300
+          : from + (to - from) * u - 4 * u * (1 - u) * 245
         const near = this.course.items.find((item) => Math.abs(item.x - x) < 155)
         if (near?.kind === 'bell') continue
         const rise = near && (near.kind === 'logs' || near.kind === 'stone') ? near.height + 32 : 0
