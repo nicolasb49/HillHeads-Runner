@@ -252,7 +252,14 @@ function grabArm(
   c.restore()
 }
 
-/** The local origin stays on the board's edge for every pose. */
+// Shared by the deck and the trail emitter, in the rider's 200-unit frame.
+export function deckPose(pose?: Pose) {
+  const { tail = 0, nose = 0, method = 0, rocket = 0 } = pose ?? {}
+  const strength = tail + nose + method + rocket
+  const tip = 0.62 * tail - 0.62 * nose + 1.15 * method - 1.03 * rocket
+  return { strength, tip, pivot: 64, lift: 17 * strength }
+}
+
 export function drawRider(c: Ctx, options: RiderOptions) {
   const { size, style, face, time, crouch, air, speed, portrait, angle = 0, light = titleLight } = options
   const s = outfit(options.skin === 'aurora' || options.skin === 'solar' ? options.skin : style, light)
@@ -267,13 +274,12 @@ export function drawRider(c: Ctx, options: RiderOptions) {
     const pitch = Math.max(-1, Math.min(1, angle))
     const motion = Math.sin(time * 2.6)
     const { tail = 0, nose = 0, method = 0, rocket = 0 } = options.pose ?? {}
-    const strength = tail + nose + method + rocket
+    const { strength, tip, pivot, lift } = deckPose(options.pose)
     const rest = 1 - strength
     const bend = (0.73 * crouch + 0.38 * air + 0.04 * motion) * rest + 0.94 * strength
     const grab = (options.grab ?? 0) * rest
     // Tip the deck around the pelvis. Counter-rotate the shoulders, so
     // each trick has a different silhouette even within a full backflip.
-    const tip = 0.62 * tail - 0.62 * nose + 1.15 * method - 1.03 * rocket
     const lean =
       rest * Math.min(1.05, 0.22 + 0.15 * speed + 0.43 * bend - 0.61 * pitch) -
       0.96 * tail +
@@ -282,9 +288,9 @@ export function drawRider(c: Ctx, options: RiderOptions) {
       1.36 * rocket
     const x = (-5 - 10 * bend - 3 * pitch) * rest - 19 * tail + 16 * nose - 3 * method + 9 * rocket
     const y = (-93 + 24 * bend) * rest + grab * 19 - 45 * (tail + nose) - 35 * method - 60 * rocket
-    c.translate(0, -64)
+    c.translate(0, -pivot)
     c.rotate(tip)
-    c.translate(0, 64 - 17 * strength)
+    c.translate(0, pivot - lift)
     board(c, s, options.boardColor)
     const edge = mix('#435461', light.rim, light.night * 0.6)
     leg(c, x + 8, y, bend, true, edge, nose + method - rocket * 0.8)

@@ -216,7 +216,7 @@ export class HillScene extends Phaser.Scene {
       }
       this.elapsed -= STEP
     }
-    this.view.update(p, dt, this.held || this.pumping, p.over ? 1 : this.elapsed / STEP)
+    this.view.update(p, dt, this.held || this.pumping, p.over ? 1 : this.elapsed / STEP, this.w, this.h)
     this.hooks.hud(p)
     if (p.over) {
       this.freeze()

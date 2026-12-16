@@ -1,6 +1,6 @@
 import { highline, obstacle, trickRing } from './trailside'
 import { FALL, PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
-import { drawRider } from './rider'
+import { deckPose, drawRider } from './rider'
 import { type Ctx, line, oval, polygon, random, sparkle } from './shapes'
 import type { Outfit } from './menu'
 import { type Light, mix } from './light'
@@ -170,6 +170,11 @@ function bowWave(c: Ctx, p: RunPhysics, size: number, t: number) {
   c.restore()
 }
 
+const worldScale = (w: number, h: number, zoom: number) =>
+  Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom
+const boardSize = (scale: number) => Math.max(92, Math.min(171, 74 / scale))
+const pivotRatio = 0.36
+
 export class TrackingView {
   readonly camera: RideCamera
   rush = 0
@@ -205,10 +210,10 @@ export class TrackingView {
     c.fillStyle = g
     for (const k of [0, 1]) {
       c.beginPath()
-      for (const point of this.wake) c.lineTo(point.x, point.y - k * 16 - point.life * 17)
+      for (const point of this.wake) c.lineTo(point.x, point.y - point.life * (k ? 42 : 13))
       for (let i = this.wake.length - 1; i >= 0; i--) {
         const point = this.wake[i]
-        c.lineTo(point.x, point.y - k * 16 + point.life * (k ? -3 : 22))
+        c.lineTo(point.x, point.y + point.life * (k ? -31 : 14))
       }
       c.fill()
     }
@@ -253,7 +258,7 @@ export class TrackingView {
       this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips + p.landedMoves.length, age: 0 }
   }
 
-  update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
+  update(p: RunPhysics, dt: number, held: boolean, alpha: number, w: number, h: number) {
     this.camera.update(p, alpha, dt)
     if (this.motion) this.rush = ease(this.rush, Math.min(1, Math.max(0, (p.speed - 970) / 1300)), 6, dt)
     this.crouch = ease(
@@ -283,12 +288,21 @@ export class TrackingView {
     for (const point of this.wake) point.life -= dt
     this.wake = this.wake.filter((point) => point.life > 0)
     if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding || p.line.active)) {
-      const { x, y, angle } = this.camera
-      const rot = angle - this.camera.turns * 2 * Math.PI
-      const radius = 32
+      // Follow both centres of rotation, then sample the rear edge of
+      // the deck. A nose grab lifts the emitter away from the contact point.
+      const { x, y, angle, pose, turns, zoom } = this.camera
+      const { tip, pivot, lift } = deckPose(pose)
+      const unit = boardSize(worldScale(w, h, zoom)) / 200
+      const radius = 200 * pivotRatio
+      const rot = angle - turns * 2 * Math.PI
+      const deck = rot + tip
+      const along = -76,
+        below = pivot - lift - 6
+      const dx = radius * Math.sin(angle) - (radius - pivot) * Math.sin(rot)
+      const dy = -radius * Math.cos(angle) + (radius - pivot) * Math.cos(rot)
       this.wake.push({
-        x: x - radius * Math.sin(rot) - 22 * Math.cos(rot) + radius * Math.sin(angle),
-        y: y + radius * (Math.cos(rot) - Math.cos(angle)) - 22 * Math.sin(rot) - 5,
+        x: x + unit * (dx + along * Math.cos(deck) - below * Math.sin(deck)),
+        y: y - 1 + unit * (dy + along * Math.sin(deck) + below * Math.cos(deck)),
         life: p.rotating ? 0.2 : p.combo >= 3 ? 0.36 : 0.26,
       })
     }
@@ -312,12 +326,12 @@ export class TrackingView {
 
   draw(c: Ctx, w: number, h: number, t: number, p: RunPhysics, outfit: Outfit, light: Light) {
     const { x, y, zoom, focusY, anchor, angle } = this.camera
-    const scale = Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom
+    const scale = worldScale(w, h, zoom)
     const front = w / h < 0.9 ? Math.max(0.25, anchor) : anchor
     const left = x - (w * front) / scale
     const right = left + w / scale
     const bottom = focusY + (0.4 * h) / scale + 90
-    const playerSize = Math.max(92, Math.min(171, 74 / scale))
+    const playerSize = boardSize(scale)
     c.save()
     c.translate(-left * scale, h * 0.615 - focusY * scale)
     c.scale(scale, scale)
@@ -402,7 +416,7 @@ export class TrackingView {
         c.stroke()
       }
       c.save()
-      c.translate(x, y - playerSize * 0.36)
+      c.translate(x, y - playerSize * pivotRatio)
       c.lineCap = 'round'
       c.globalAlpha = Math.min(1, p.spinRate * 4)
       sweep('#15364559', 0, 1, 3.8)
@@ -457,9 +471,9 @@ export class TrackingView {
     if (p.boostLeft && this.motion && !p.rotating) bowWave(c, p, playerSize, t)
     c.rotate(angle)
     // Rotate around the tucked rider’s centre of mass.
-    c.translate(0, -playerSize * 0.36)
+    c.translate(0, -playerSize * pivotRatio)
     c.rotate(-this.camera.turns * Math.PI * 2)
-    c.translate(0, playerSize * 0.36)
+    c.translate(0, playerSize * pivotRatio)
     drawRider(c, {
       size: playerSize,
       time: t,
