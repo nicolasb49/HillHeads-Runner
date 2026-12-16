@@ -24,6 +24,10 @@ pnpm dev
 3. **Halte weiter gedrückt**, um einen Rückwärtssalto einzuleiten. Lass beim grünen Ring los. Für eine zweite Drehung hältst du bis zum nächsten grünen Signal.
 4. **Lande von oben auf einer Rail.** Spring erneut ab oder fahre bis ans Ende. Erst die Schneelandung sichert die Trickpunkte. Jeder Salto und jede neue aktiv genutzte Rail erhöhen den Multiplikator. Längere Grinds bringen mehr Punkte.
 
+**Schwung holen** · Halte bergab die Pfeiltaste ↓, die rechte Maustaste oder den Doppelpfeil unten links. Lass in der Mulde los. Das Board federt am Gegenhang nach oben. In der Luft kannst du mit derselben Taste schneller zur Piste zurückkehren.
+
+**Strecke und Zeitdruck** · Alle 200 Meter beginnt ein anderes Gebiet. Auf Alpenglühen folgen Eisfjord, Polarlicht und Goldgrat. Unter zwölf Sekunden Restzeit kommt die Lawine näher. Ein Zeitbonus verschafft dir wieder Abstand.
+
 Der [Mechanikvergleich](docs/mechanics.md) erklärt die Steuerung und die Unterschiede zur Referenz.
 
 Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
@@ -57,7 +61,7 @@ Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränk
 - Der [Geländegenerator](src/game/terrain.ts) mischt je nach Seed lange Abfahrten, kurze Hügelketten, tiefe Mulden, flache Passagen und Sprungrampen. Höhe, Neigung und Krümmung der Polynomkurven fünften Grades stimmen an den Übergängen überein. Ein Ringpuffer hält acht Streckenabschnitte vor. Die Kamera kann beliebig weit vorausschauen, ohne den Verlauf zu verändern.
 - Die [Fahrphysik](src/game/physics.ts) nutzt dieselbe Kurve wie die Grafik. Der Höhenunterschied bestimmt die Änderung der Bewegungsenergie. Krümmung, Tempo und gespeicherter Schwung bestimmen den Absprung. Der Luftwiderstand wächst quadratisch mit dem Tempo.
 - [Phaser-Szene](src/game/scene.ts) führt die Simulation in festen Schritten von 1/120 Sekunde aus. Ein eigenes Canvas-Spielobjekt zeichnet die Welt. Die Ansicht folgt der Figur und zoomt bei mehr Tempo heraus.
-- [Grafik](src/art/) enthält die gezeichnete Figur, Schneepartikel, die Piste und zwischengespeicherte Parallax-Ebenen. Der Himmel wechselt streckenabhängig zwischen Tag, Abend und Nacht.
+- [Grafik](src/art/) enthält die gezeichnete Figur, Schneepartikel, die Piste und zwischengespeicherte Parallax-Ebenen. Die Landschaft wechselt mit der zurückgelegten Strecke.
 - [Oberfläche](src/ui/) enthält Menüs und Fotoeditor. [Profile](src/game/profiles.ts) verwaltet die lokalen Daten. [Sound](src/game/sound.ts) erzeugt die Geräusche über die Web Audio API.
 
 HillHeads verwendet Phaser 3, TypeScript und Vite. Die Schrift Manrope ist über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.

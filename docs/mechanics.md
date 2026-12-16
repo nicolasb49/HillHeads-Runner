@@ -13,22 +13,23 @@ Bisher hatte ein Tastendruck am Boden zunächst nur das Board geduckt. Erst das 
 | Situation | Entscheidung in HillHeads |
 | --- | --- |
 | Freie Abfahrt | Das Board rollt selbstständig. Die Hangneigung liefert Energie, Schneereibung und Luftwiderstand begrenzen das Tempo. |
+| Schwung holen | Bergab mit ↓, rechter Maustaste oder der Pfeiltaste auf dem Bildschirm Druck aufbauen. Beim Loslassen bleibt der Impuls 360 ms für den Absprung am Gegenhang erhalten. Zu langes Halten bremst bergauf. In der Luft erhöht der Druck die Fallbeschleunigung. |
 | Sprung | Der erste Druck löst den Absprung im nächsten Physikschritt aus. Selbst ein Klick zwischen zwei Bildern bleibt gespeichert. Die Leertaste im Hauptmenü startet nur die Runde. |
 | Kurzer Tastendruck | In den ersten 140 ms bleibt das Board stabil. Ein kurzer Tap löst keine Rotation aus. |
-| Gedrückt halten | Bei längerer Eingabe zieht die Figur die Beine an. Die Drehgeschwindigkeit nähert sich ohne Upgrade 1,12 Umdrehungen pro Sekunde. Nach dem Loslassen dreht sie etwas weiter. |
-| Landung | Der grüne Ring berücksichtigt die erwartete Restdrehung. Entscheidend ist die tatsächliche Ausrichtung beim Kontakt. Wer zu spät mit der Drehung beginnt, kann trotz grüner Prognose vorher aufkommen. |
+| Gedrückt halten | Bei längerer Eingabe zieht die Figur die Beine an. Die Drehgeschwindigkeit nähert sich ohne Upgrade 0,85 Umdrehungen pro Sekunde. Nach jeder vollen Drehung bleibt das Board für 160 ms stabil. Weiterhalten leitet den nächsten Salto ein. |
+| Landung | Der grüne Ring berücksichtigt die erwartete Restdrehung. Beim Loslassen innerhalb von ±0,155 Umdrehungen um einen vollen Salto richtet sich das Board aus. Jede Balance-Stufe erweitert das Fenster um 9°. Eine verfehlte Drehung beim Kontakt mit Schnee oder Rail beendet die Fahrt. |
 | Rail | Die Oberkante fängt das Board nur beim Kreuzen von oben. Von unten ist sie durchlässig. Ein neuer Druck löst den nächsten Sprung aus. |
 | Trickkette | Ein Salto auf die Rail hält die Kette offen. Ein weiterer Sprung verlängert sie. Erst der Schnee sichert Punkte, Münzprämie und Schub. Ein Sturz löscht nur die offene Kette und beendet die Fahrt. |
 | Tempo | Eine gute Landung gibt einen kurzen Impuls. Bis zu drei Sekunden lang wirkt zusätzlich Vortrieb am Boden. Das hilft beim nächsten Absprung. Die goldene Geschwindigkeit und die Spur markieren diesen Zeitraum. |
 
 ## Zusammenspiel und Grenzen
 
-Die Startposition eines Sprungs bestimmt, wie viel Zeit zum Drehen bleibt. Ein Gegenhang verkürzt die Flugbahn, ein abfallender Hang verlängert sie. Die Kamera blickt bei Tempo weiter voraus. Bei einem hohen Sprung begrenzt sie den Abstand zur Figur. Eine passende Flugrichtung bewahrt mehr Schwung als ein steiler Einschlag. Der Rotationsfehler entscheidet getrennt davon über den Sturz.
+Die Startposition eines Sprungs bestimmt, wie viel Zeit zum Drehen bleibt. Ein Gegenhang verkürzt die Flugbahn, ein abfallender Hang verlängert sie. Die Kamera blickt bei Tempo weiter voraus und zoomt zwischen rund 39 und 104 km/h stufenlos von 100 % auf 60 % heraus. Bei einem hohen Sprung begrenzt sie den Abstand zur Figur. Eine passende Flugrichtung bewahrt mehr Schwung als ein steiler Einschlag. Der Rotationsfehler entscheidet getrennt davon über den Sturz.
 
 Die HillHeads-Wertung zählt 100 Punkte je Salto, 50 pro aktiv genutzter Rail und vier pro vollem Grind-Meter. Die Summe wird mit der Anzahl der Saltos und aktiven Rails multipliziert. Ein Salto, zehn Meter Grind und ein zweiter Salto ergeben 870 Punkte. Die Bestenliste bleibt nach Distanz sortiert. Trickpunkte und beste Kombo stehen im Rundenergebnis.
 
-HillHeads behält die 50-Sekunden-Uhr mit Zeitgewinn, Fotofiguren und kaufbaren Upgrades. Ein ruhiger Lauf endet deshalb auch ohne Sturz. Die Referenz bietet weitere Herausforderungen wie Abgründe, Verfolgungen, Figurenfähigkeiten und spezielle Flugausrüstung. Diese Systeme sind in HillHeads nicht umgesetzt.
+Die 50-Sekunden-Uhr bleibt die Grundlage der Runde. Die Lawine bildet die letzten zwölf Sekunden ab. Jede gewonnene Sekunde verschiebt ihre Front zurück. Die vier Landschaften wechseln alle 200 Meter mit einer Überblendung auf den letzten 50 Metern. Das Gelände läuft an den Übergängen durch und das Board behält seinen Schwung.
 
 ## Nachspielen
 
-Für den ersten Doppelsalto etwa 1,67 Sekunden rollen lassen, dann rund 1,91 Sekunden durchgehend drücken und loslassen. Für einen absichtlichen Sturz am gleichen Absprung nach etwa 0,58 Sekunden loslassen. Diese Zeiten gelten für das Standardboard ohne Drehupgrade. Die automatisierten Tests prüfen zusätzlich das Überqueren von Kuppen, das Passieren unter einer Rail, die Zwischenlandung, den erneuten Absprung und das Verwerfen einer offenen Kombo.
+Auf der ersten Rampe etwa 1,67 Sekunden rollen lassen und dann abspringen. Für einen einfachen Salto rund 1,3 Sekunden halten und loslassen. Im Test mit Seed 42 gelingt die Landung bei 137 bis 207 Physikschritten Haltedauer, also etwa 1,14 bis 1,73 Sekunden. Für einen Doppelsalto rund 2,62 Sekunden halten. Loslassen nach 0,75 Sekunden führt zum Sturz. Diese Zeiten gelten für das Standardboard ohne Drehupgrade. Die automatisierten Tests prüfen zusätzlich das Überqueren von Kuppen, das Passieren unter einer Rail, die Zwischenlandung, den erneuten Absprung und das Verwerfen einer offenen Kombo.

@@ -13,3 +13,7 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #10 New dawn palette, cableway, menu and rotation gauge. Chromium replays at 1366×768, 375×812 and 740×360 verified a missed half rotation, restart, pause, home and a landed double. 28 tests and both builds passed. Real-device touch testing remains open.
 
 #12 and #13 Direct jump, sustained spin, timed boost and grind combinations. 30 tests pass. Chromium confirmed a grind at 114 m, missed rotations, restart and a 400-point double in three viewport sizes. Both builds pass. Reference timing remains unmeasured, see docs/mechanics.md.
+
+#15 and #16 Slower turns, assisted release, downhill compression, earlier zoom, landing feedback and a four-region cycle. The avalanche tracks the last 12 seconds. All 36 tests and both builds passed. Chromium replays at 1366×768, 375×812 and 740×360 covered landing, failed rotation, downhill loading, pause, restart, changing regions and timeout. A 320×640 touch simulation also covered the double, gear purchase and persistence. Physical touch devices remain untested.
+
+#17 Development now runs on dev with a release PR to main. Kept the existing Vercel Git connection and specified both deployment branches and the Vite output in vercel.json.
