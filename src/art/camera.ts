@@ -1,3 +1,4 @@
+import { directions, type Pose } from '../game/tricks.ts'
 import { FALL, MAX_SPEED, type RunPhysics } from '../game/physics.ts'
 
 const LOOK_AHEAD = 210
@@ -24,7 +25,18 @@ class Spring {
 }
 
 export class RideCamera {
-  private previous = { x: 0, y: 0, grounded: true, angle: 0 }
+  private previous = {
+    x: 0,
+    y: 0,
+    grounded: true,
+    angle: 0,
+    turns: 0,
+    grab: 0,
+    pose: { tail: 0, nose: 0, rocket: 0, method: 0 },
+  }
+  readonly pose: Pose = { tail: 0, nose: 0, rocket: 0, method: 0 }
+  turns = 0
+  grab = 0
   // Height is tracked relative to the mean descent. Following the absolute
   // position would make the spring lag behind further the faster you ride.
   private height = new Spring(-32)
@@ -50,6 +62,9 @@ export class RideCamera {
   }
 
   beforeStep(run: RunPhysics) {
+    this.previous.turns = run.turns
+    this.previous.grab = run.grab
+    for (const move of directions) this.previous.pose[move] = run.line.pose[move]
     this.previous.x = run.x
     this.previous.y = run.y
     this.previous.angle = run.angle
@@ -60,6 +75,10 @@ export class RideCamera {
     // The accumulator's remainder locates the render pose between fixed ticks.
     // Reproject on contact to follow even the tightest lip exactly.
     const prev = this.previous
+    // Clearing a landed turn must not interpolate 360° back to zero.
+    this.turns = p.grounded ? p.turns : blend(prev.turns, p.turns, alpha)
+    this.grab = blend(prev.grab, p.grab, alpha)
+    for (const move of directions) this.pose[move] = blend(prev.pose[move], p.line.pose[move], alpha)
     this.x = blend(prev.x, p.x, alpha)
     const ground = p.terrain.sample(this.x)
     const riding = prev.grounded && p.grounded && !p.grinding

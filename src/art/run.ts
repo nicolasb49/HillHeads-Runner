@@ -243,7 +243,8 @@ export class TrackingView {
     const leaving = event === 'jump' || event === 'lift'
     this.puff(p, leaving ? 16 : 34, true)
     if (!leaving) this.impact = 0.42 + 0.46 * (1 - p.landingQuality)
-    if (event === 'perfect') this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips, age: 0 }
+    if (event === 'perfect')
+      this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips + p.landedMoves.length, age: 0 }
   }
 
   update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
@@ -257,10 +258,10 @@ export class TrackingView {
           : held
             ? 0.32
             : 0,
-      12,
+      p.grounded ? 15 : 19,
       dt,
     )
-    this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
+    this.air = ease(this.air, p.grounded ? 0 : Math.min(1, p.airtimeLeft * 5), 18, dt)
     this.impact *= Math.exp(-10 * dt)
     if (this.crossing) {
       this.crossing.age += dt
@@ -269,10 +270,10 @@ export class TrackingView {
     for (const point of this.collected) point.age += dt
     while (this.collected.length && this.collected[0].age > 0.28) this.collected.shift()
     for (const point of this.wake) point.life -= dt
-    while (this.wake.length && this.wake[0].life <= 0) this.wake.shift()
-    if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding)) {
+    this.wake = this.wake.filter((point) => point.life > 0)
+    if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding || p.line.active)) {
       const { x, y, angle } = this.camera
-      const rot = angle - p.turns * 2 * Math.PI
+      const rot = angle - this.camera.turns * 2 * Math.PI
       const radius = 32
       this.wake.push({
         x: x - radius * Math.sin(rot) - 22 * Math.cos(rot) + radius * Math.sin(angle),
@@ -305,7 +306,7 @@ export class TrackingView {
     const left = x - (w * front) / scale
     const right = left + w / scale
     const bottom = focusY + (0.4 * h) / scale + 90
-    const playerSize = Math.max(87, Math.min(135, 61 / scale))
+    const playerSize = Math.max(92, Math.min(171, 74 / scale))
     c.save()
     c.translate(-left * scale, h * 0.615 - focusY * scale)
     c.scale(scale, scale)
@@ -366,7 +367,7 @@ export class TrackingView {
     if (p.rotating && !p.crashed) {
       // Keep the timing cue beside the deck. A warm segment marks the
       // upcoming release, even when the player's eyes track the rider.
-      const turn = p.turns % 1
+      const turn = this.camera.turns % 1
       const release = !!p.releaseTurn
       const radius = playerSize * 0.79
       const top = -Math.PI * 0.5
@@ -435,18 +436,19 @@ export class TrackingView {
     c.rotate(angle)
     // Rotate around the tucked rider’s centre of mass.
     c.translate(0, -playerSize * 0.36)
-    c.rotate(-p.turns * Math.PI * 2)
+    c.rotate(-this.camera.turns * Math.PI * 2)
     c.translate(0, playerSize * 0.36)
     drawRider(c, {
       size: playerSize,
       time: t,
       air: this.air,
-      grab: p.grab,
-      turns: p.turns,
+      grab: this.camera.grab,
+      turns: this.camera.turns,
+      pose: this.camera.pose,
       angle,
       light,
       crouch: Math.min(1, this.crouch + this.impact),
-      speed: Math.min(1, p.speed / 1_500),
+      speed: Math.min(1, p.speed / 2_000),
       ...outfit,
     })
     c.restore()
