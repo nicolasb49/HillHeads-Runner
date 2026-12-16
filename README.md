@@ -17,7 +17,13 @@ pnpm dev
 
 Öffne die von Vite ausgegebene Adresse, normalerweise [localhost:5173](http://localhost:5173/). Für den Test auf einem Smartphone im selben vertrauenswürdigen WLAN starte Vite mit `pnpm dev --host` und öffne die angezeigte Netzwerkadresse auf dem Telefon.
 
-## Erste Abfahrt
+## Spielmodus wechseln
+
+Oben im Startmenü wechselst du zwischen **Freestyle** und **Ein Finger**. Freestyle ist auf der Startseite vorausgewählt. Figuren, Guthaben, Outfits und Boards kannst du in beiden Modi nutzen. Jeder Modus hat seine eigene Bestenliste. Frühere Rekorde bleiben unter **Ein Finger** gespeichert.
+
+**Ein Finger** ist auch direkt unter `/klassik/` erreichbar. Halte die Piste, die Maustaste oder die Leertaste bergab gedrückt und lass bei den goldenen Pfeilen in der Mulde los. Drücke im Flug, um schneller zu sinken. Auf hohen Sprüngen dreht sich die Figur automatisch. Am meisten Zeit holst du heraus, wenn du im passenden Winkel auf dem nächsten Abhang landest. Die [Fahrtests](docs/balance.md) beschreiben die Ein-Finger-Physik.
+
+## Erste Abfahrt in Freestyle
 
 1. Wähle **Abfahrt**. Das Board fährt sofort los. Tippe auf die Piste, klicke mit der linken Maustaste oder drücke die Leertaste, um zu springen.
 2. **Halte für einen Salto gedrückt.** Die Figur zieht die Beine an und greift ans Board. Lass los, sobald der Bogen um die Figur gold aufleuchtet. Ein heller Ton markiert das gleiche Zeitfenster.
@@ -65,7 +71,7 @@ Münzen, Käufe, Figuren, Ton und Rekorde liegen in `localStorage` im jeweiligen
 | `pnpm offline` | Eigenständige Datei `dist/HillHeads.html` mit eingebetteten Schriften und Spielcode |
 | `pnpm format` | Formatiert den Quellcode mit Prettier |
 
-Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränken den dauerhaften Speicher bei lokalen Dateien. Wenn du beide Varianten erzeugen möchtest, führe zuerst `pnpm build` und danach `pnpm offline` aus. Der Web-Build leert das Ausgabeverzeichnis.
+Die Offline-Datei enthält Freestyle und lässt sich direkt im Browser öffnen. Manche Browser beschränken den dauerhaften Speicher bei lokalen Dateien. Wenn du beide Varianten erzeugen möchtest, führe zuerst `pnpm build` und danach `pnpm offline` aus. Der Web-Build leert das Ausgabeverzeichnis.
 
 ## Aufbau
 
