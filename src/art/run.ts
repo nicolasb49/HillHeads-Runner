@@ -3,6 +3,7 @@ import { drawRider } from './rider'
 import { type Ctx, line, oval, polygon, random } from './shapes'
 import type { Outfit } from './menu'
 import { type Light, mix } from './light'
+import { avalanche, serac } from './weather'
 import { fir } from './forest'
 import { RideCamera } from './camera'
 
@@ -168,7 +169,9 @@ export class TrackingView {
       for (let k = 0; k < 3; k++) {
         const u = base + k * 28
         const height = 68 + rand() * (k === 1 ? 149 : 81)
-        fir(c, u, p.terrain.sample(u).y + 18, height, i * 3 + k, light.forest, light.rock)
+        const root = p.terrain.sample(u).y + 18
+        if (light.ice < 1) fir(c, u, root, height * (1 - light.ice), i * 3 + k, light.forest, light.rock)
+        if (light.ice > 0) serac(c, u, root, height * light.ice, light)
       }
     }
     const a = p.railStart,
@@ -230,5 +233,6 @@ export class TrackingView {
       ...outfit,
     })
     c.restore()
+    avalanche(c, w, h, w * front, h * 0.615 + (y - focusY) * scale, t, p.avalanche)
   }
 }

@@ -1,34 +1,86 @@
 // The sky, exposed rock, forests and snow share the same light cycle.
 // Colours are in sRGB, ordered from the zenith to the closest snow shadows.
 const day = {
-  zenith: '#52649a', sky: '#f39489', horizon: '#ffe6ad', glow: '#ffb162',
-  distant: '#e69d8c', ridge: '#ba7d92', rock: '#74638c', sunlit: '#ffdbaf',
-  foothill: '#554878', forest: '#37395e', tree: '#252840',
-  rim: '#fff3d4', snow: '#e8cad4', shade: '#a494c1', deep: '#514d81',
+  zenith: '#52649a',
+  sky: '#f39489',
+  horizon: '#ffe6ad',
+  glow: '#ffb162',
+  distant: '#e69d8c',
+  ridge: '#ba7d92',
+  rock: '#74638c',
+  sunlit: '#ffdbaf',
+  foothill: '#554878',
+  forest: '#37395e',
+  tree: '#252840',
+  rim: '#fff3d4',
+  snow: '#e8cad4',
+  shade: '#a494c1',
+  deep: '#514d81',
 }
-const sunset = {
-  zenith: '#454663', sky: '#df8c7c', horizon: '#ffd4a0', glow: '#ff9e50',
-  distant: '#de9e8c', ridge: '#ae777d', rock: '#73536b', sunlit: '#ffdbac',
-  foothill: '#63485e', forest: '#473953', tree: '#2b293e',
-  rim: '#fff1cb', snow: '#efb9a2', shade: '#ad8294', deep: '#675977',
+const glacier = {
+  zenith: '#1d5778',
+  sky: '#4bacba',
+  horizon: '#e3fcdf',
+  glow: '#b4f1cc',
+  distant: '#92cdd0',
+  ridge: '#579aac',
+  rock: '#326786',
+  sunlit: '#e5fff9',
+  foothill: '#345e7b',
+  forest: '#214462',
+  tree: '#17344b',
+  rim: '#f3ffff',
+  snow: '#bfebe9',
+  shade: '#71adc7',
+  deep: '#3c598b',
 }
 const night = {
-  zenith: '#0d192f', sky: '#263d61', horizon: '#8198ae', glow: '#b5dbef',
-  distant: '#435875', ridge: '#344563', rock: '#1f304e', sunlit: '#95b3cb',
-  foothill: '#1c3045', forest: '#14283e', tree: '#0c182b',
-  rim: '#dbedf2', snow: '#8daac5', shade: '#526b90', deep: '#2f4161',
+  zenith: '#0d192f',
+  sky: '#263d61',
+  horizon: '#8198ae',
+  glow: '#b5dbef',
+  distant: '#435875',
+  ridge: '#344563',
+  rock: '#1f304e',
+  sunlit: '#95b3cb',
+  foothill: '#1c3045',
+  forest: '#14283e',
+  tree: '#0c182b',
+  rim: '#dbedf2',
+  snow: '#8daac5',
+  shade: '#526b90',
+  deep: '#2f4161',
 }
-const dawn = {
-  zenith: '#364761', sky: '#c097a3', horizon: '#ffdfbe', glow: '#ffc083',
-  distant: '#d8b1aa', ridge: '#918194', rock: '#565672', sunlit: '#ffe2c6',
-  foothill: '#51506b', forest: '#333a51', tree: '#1e293c',
-  rim: '#fff3d4', snow: '#d5b9b8', shade: '#9288a7', deep: '#5e5b7c',
+const gold = {
+  zenith: '#775584',
+  sky: '#eb8b59',
+  horizon: '#fff2b0',
+  glow: '#ffbd46',
+  distant: '#e6ab74',
+  ridge: '#bf7665',
+  rock: '#91535a',
+  sunlit: '#fff2be',
+  foothill: '#924d51',
+  forest: '#643e4e',
+  tree: '#372940',
+  rim: '#fff9e6',
+  snow: '#fce2c1',
+  shade: '#da9c82',
+  deep: '#955c74',
 }
-
 export const titleLight = {
-  ...day, zenith:'#343b70',sky:'#ec8386',horizon:'#ffda96',
-  snow:'#a69bc4',shade:'#57558b',deep:'#202445',tree:'#191d39',
-  night: 0, warmth: 0.84,
+  ...day,
+  zenith: '#343b70',
+  sky: '#ec8386',
+  horizon: '#ffda96',
+  snow: '#a69bc4',
+  shade: '#57558b',
+  deep: '#202445',
+  tree: '#191d39',
+  night: 0,
+  warmth: 0.84,
+  ice: 0,
+  balloons: 0,
 }
 
 export type Light = typeof titleLight
@@ -40,18 +92,29 @@ export function mix(a: string, b: string, t: number) {
   return '#' + ((1 << 24) | (channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).slice(1)
 }
 
-const cycle = [day, sunset, night, dawn, day]
+export const regions = ['Alpenglühen', 'Eisfjord', 'Polarlicht', 'Goldgrat']
+export const regionLength = 200
+const cycle = [day, glacier, night, gold]
 const keys = Object.keys(day) as (keyof typeof day)[]
 
-export function daylight(x: number): Light {
-  const phase = ((x + 112_000) % 112_000) / 28_000
-  const i = Math.floor(phase)
-  const t = phase - i
+export function regionIndex(meters: number) {
+  return Math.floor(Math.max(0, meters) / regionLength) % regions.length
+}
+
+export function daylight(meters: number): Light {
+  const phase = Math.max(0, meters) / regionLength
+  const i = regionIndex(meters)
+  const j = (i + 1) % regions.length
+  // Hold a distinct palette, then crossfade over the last 50 metres.
+  const t = Math.max(0, (phase - Math.floor(phase)) * 4 - 3)
   const blend = t * t * (3 - 2 * t)
+  const weight = (k: number) => (i === k ? 1 - blend : j === k ? blend : 0)
   const light = {
-    night: i === 1 ? blend : i === 2 ? 1 - blend : 0,
-    warmth: [0.65,1,0,1][i]*(1-blend)+[1,0,1,0.65][i]*blend,
+    night: weight(2),
+    ice: weight(1),
+    balloons: weight(3),
+    warmth: weight(0) * 0.65 + weight(3),
   } as Light
-  for (const key of keys) light[key] = mix(cycle[i][key], cycle[i + 1][key], blend)
+  for (const key of keys) light[key] = mix(cycle[i][key], cycle[j][key], blend)
   return light
 }

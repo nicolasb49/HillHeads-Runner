@@ -35,7 +35,7 @@ class Panorama extends Phaser.GameObjects.GameObject {
     c.scale(ratio, ratio)
     const travel = run ? scene.view.camera.x : 0
     const elevation = run ? scene.view.camera.elevation : 0
-    const light = run ? daylight(travel) : titleLight
+    const light = run ? daylight(run.distance) : titleLight
     this.alps.draw(c, w, h, travel, elevation, t, light, !run)
     if (run) scene.view.draw(c, w, h, t, run, outfit, light)
     else drawMenu(c, w, h, t, outfit)
@@ -148,6 +148,6 @@ export class HillScene extends Phaser.Scene {
     if (p.over) {
       this.freeze()
       this.hooks.finish(p, this.maxSpeed)
-    } else this.audioFx.ride(Math.min(1, p.speed / 1_600), p.grounded, this.held)
+    } else this.audioFx.ride(Math.min(1, p.speed / 1_600), p.grounded, this.held, p.avalanche)
   }
 }

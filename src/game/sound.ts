@@ -24,7 +24,9 @@ function startNoise(buffer: AudioBuffer, output: GainNode) {
   const wind = noiseChannel(source, output, 'lowpass')
   const board = noiseChannel(source, output, 'bandpass')
   source.start()
-  return { source, wind, board }
+  const rumble = noiseChannel(source, output, 'lowpass')
+  rumble.frequency.value = 155
+  return { source, wind, board, rumble }
 }
 
 export class GameSound {
@@ -97,19 +99,21 @@ export class GameSound {
   }
 
   /** Speed is normalized. Stop the source completely on pause and on the menu. */
-  ride(speed: number, grounded: boolean, held: boolean) {
+  ride(speed: number, grounded: boolean, held: boolean, pressure = 0) {
     if (!this.audio || !this.output || !this.noise) return
     const now = this.audio.currentTime
     if (!this.enabled || speed <= 0) {
       if (this.loop) {
         this.loop.wind.volume.setTargetAtTime(0, now, 0.015)
         this.loop.board.volume.setTargetAtTime(0, now, 0.015)
+        this.loop.rumble.volume.setTargetAtTime(0, now, 0.02)
         this.loop.source.stop(now + 0.1)
         this.loop = undefined
       }
       return
     }
-    const { wind, board } = (this.loop ??= startNoise(this.noise, this.output))
+    const { wind, board, rumble } = (this.loop ??= startNoise(this.noise, this.output))
+    rumble.volume.setTargetAtTime(pressure ** 2 * 0.72, now, 0.24)
     wind.frequency.setTargetAtTime(240 + speed * 930, now, 0.12)
     wind.volume.setTargetAtTime(speed * speed * (grounded ? 0.055 : 0.095), now, 0.08)
     board.frequency.setTargetAtTime(900 + speed * 1450, now, 0.08)

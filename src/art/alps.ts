@@ -1,5 +1,6 @@
 import { type Ctx, gradient, oval, polygon, random } from './shapes'
 import { type Light, mix } from './light'
+import { aurora, balloons } from './weather'
 import { mountains, paintMountains } from './mountains'
 
 // In panorama coordinates the screen is 1000 units high. All the layers
@@ -24,6 +25,7 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
   c.fillStyle = g
   c.fillRect(0, 0, w, 1000)
 
+  aurora(c, w, t, night)
   const rand = random(3787)
   const stars = menu ? 0.54 : night + warmth * 0.1
   if (stars > 0) {
@@ -42,7 +44,7 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
   c.globalAlpha = 1 - night
   glow(c, x, y, 510, warm + '9c')
   glow(c, x, y, 190, '#fff0bdad')
-  for (const radius of [1.32,1.72,2.25]) oval(c,'#ffe9a817',x,y,r*radius)
+  for (const radius of [1.32, 1.72, 2.25]) oval(c, '#ffe9a817', x, y, r * radius)
   oval(c, '#fffbe2', x, y, r)
   const moonX = w * 0.6
   const moonY = 480 - night * 285
@@ -72,8 +74,9 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
     c.fill()
   }
   c.globalAlpha = 1
+  balloons(c, w, t, travel, light.balloons)
   if (night < 1) birds(c, w, t, travel, light)
-  return {x, y}
+  return { x, y }
 }
 
 function birds(c: Ctx, w: number, t: number, travel: number, light: Light) {
@@ -81,7 +84,13 @@ function birds(c: Ctx, w: number, t: number, travel: number, light: Light) {
   c.save()
   c.globalAlpha = (1 - light.night) * 0.68
   c.fillStyle = light.tree
-  for (const [dx, dy, s] of [[-60, -8, 0.68], [-34, 3, 0.8], [-15, 15, 0.68], [10, 4, 1], [41, -15, 0.76]]) {
+  for (const [dx, dy, s] of [
+    [-60, -8, 0.68],
+    [-34, 3, 0.8],
+    [-15, 15, 0.68],
+    [10, 4, 1],
+    [41, -15, 0.76],
+  ]) {
     c.save()
     c.translate(cx + dx, 280 + dy + 6 * Math.sin(t * 0.8 + s * 5))
     c.scale(s, s)
@@ -105,8 +114,13 @@ function woodland(span: number, layer: number) {
   const path = new Path2D()
   const ground = (x: number) => {
     const u = (x / span) * Math.PI * 2
-    return 563 + layer * 64 - (72 - layer * 9) * Math.cos(u + 0.9 - 0.83 * layer)
-      + 32 * Math.sin(u * 2 + layer * 2.6) + 10 * Math.cos(u * 4 - 0.5 * layer)
+    return (
+      563 +
+      layer * 64 -
+      (72 - layer * 9) * Math.cos(u + 0.9 - 0.83 * layer) +
+      32 * Math.sin(u * 2 + layer * 2.6) +
+      10 * Math.cos(u * 4 - 0.5 * layer)
+    )
   }
   path.moveTo(0, 1080)
   path.lineTo(0, ground(0))
@@ -140,11 +154,11 @@ function village(c: Ctx, x: number, ground: (x: number) => number, light: Light)
     c.scale(size, size)
     c.fillStyle = light.forest
     c.fillRect(-10, -13, 20, 17)
-    polygon(c, light.tree, -14,-12, -6,-21, 6,-21, 14,-12)
-    polygon(c, light.shade, -14,-12, -6,-21, 6,-21, -1,-12)
+    polygon(c, light.tree, -14, -12, -6, -21, 6, -21, 14, -12)
+    polygon(c, light.shade, -14, -12, -6, -21, 6, -21, -1, -12)
     if (i === 3) {
-      c.fillRect(8,-30,6,30)
-      polygon(c,light.tree,7,-30,11,-45,15,-30)
+      c.fillRect(8, -30, 6, 30)
+      polygon(c, light.tree, 7, -30, 11, -45, 15, -30)
     }
     c.fillStyle = light.rim
     c.globalAlpha = 0.4 + 0.6 * light.night
@@ -167,38 +181,38 @@ function tile(c: Ctx, width: number, span: number, offset: number, draw: () => v
 }
 
 // Gondolas crossing the saddle behind the foreground pines.
-function cableway(c:Ctx,width:number,t:number,light:Light){
-  const narrow=width<980
-  const length= Math.min(width*0.52,850)
-  const start=width-length
-  const height=(u:number)=> 690- (narrow?289:414)*u+48*u*(1-u)
+function cableway(c: Ctx, width: number, t: number, light: Light) {
+  const narrow = width < 980
+  const length = Math.min(width * 0.52, 850)
+  const start = width - length
+  const height = (u: number) => 690 - (narrow ? 289 : 414) * u + 48 * u * (1 - u)
   c.save()
-  c.translate(start,0)
-  c.strokeStyle=light.tree
-  c.globalAlpha=0.76
-  c.lineWidth=1.6
+  c.translate(start, 0)
+  c.strokeStyle = light.tree
+  c.globalAlpha = 0.76
+  c.lineWidth = 1.6
   c.beginPath()
-  c.moveTo(0,height(0))
-  c.quadraticCurveTo(length/2,(height(0)+height(1))/2+24,length,height(1))
+  c.moveTo(0, height(0))
+  c.quadraticCurveTo(length / 2, (height(0) + height(1)) / 2 + 24, length, height(1))
   c.stroke()
-  for(let i=0;i<3;i++){
-    const u=wrap(0.69+i*0.4-t*0.009,1.2)
+  for (let i = 0; i < 3; i++) {
+    const u = wrap(0.69 + i * 0.4 - t * 0.009, 1.2)
     c.save()
-    c.translate(u*length,height(u))
-    c.scale(narrow?0.68:1,narrow?0.68:1)
-    c.rotate(0.048*Math.sin(t*1.7+i))
+    c.translate(u * length, height(u))
+    c.scale(narrow ? 0.68 : 1, narrow ? 0.68 : 1)
+    c.rotate(0.048 * Math.sin(t * 1.7 + i))
     c.beginPath()
-    c.moveTo(-5,2)
-    c.lineTo(5,-2)
-    c.moveTo(0,0)
-    c.lineTo(0,14)
+    c.moveTo(-5, 2)
+    c.lineTo(5, -2)
+    c.moveTo(0, 0)
+    c.lineTo(0, 14)
     c.stroke()
-    c.fillStyle=light.tree
+    c.fillStyle = light.tree
     c.beginPath()
-    c.roundRect(-14,13,28,22,6)
+    c.roundRect(-14, 13, 28, 22, 6)
     c.fill()
-    c.fillStyle='#ffb377'
-    for(const x of [-10,1])c.fillRect(x,17,9,8)
+    c.fillStyle = '#ffb377'
+    for (const x of [-10, 1]) c.fillRect(x, 17, 9, 8)
     c.restore()
   }
   c.restore()
@@ -209,13 +223,22 @@ export class Alps {
   private ridges: ReturnType<typeof mountains>[] = []
   private woods: ReturnType<typeof woodland>[] = []
 
-  draw(c: Ctx, w: number, h: number, travel: number, elevation: number, t: number, light: Light, menu: boolean) {
+  draw(
+    c: Ctx,
+    w: number,
+    h: number,
+    travel: number,
+    elevation: number,
+    t: number,
+    light: Light,
+    menu: boolean,
+  ) {
     const width = (w / h) * 1000
     const span = Math.max(width, 1080)
     if (span !== this.width) {
       this.width = span
-      this.ridges = [0,1,2].map(i => mountains(span, i))
-      this.woods = [0,1,2].map(i => woodland(span, i))
+      this.ridges = [0, 1, 2].map((i) => mountains(span, i))
+      this.woods = [0, 1, 2].map((i) => woodland(span, i))
     }
     c.save()
     c.scale(h / 1000, h / 1000)
@@ -236,7 +259,7 @@ export class Alps {
     c.globalAlpha = 1
     c.fillStyle = gradient(c, 396, 693, light.horizon + '00', light.horizon + '91')
     c.fillRect(0, 396, width, 310)
-    if(menu) cableway(c,width,t,light)
+    if (menu) cableway(c, width, t, light)
     const base = [mix(light.ridge, light.horizon, 0.24), light.foothill, light.forest]
     for (const [i, woods] of this.woods.entries()) {
       const offset = center + travel * [0.097, 0.17, 0.285][i]
