@@ -284,3 +284,35 @@ test('a centered launch can collect the entire first coin arc before landing', (
     assert.equal(count, arc.length)
   }
 })
+
+test('even the fastest spin upgrade gives at least a quarter second to react and brake', () => {
+  for (const spin of [0, 1, 2, 3]) {
+    const gear = { wax: 0, pop: 0, balance: 0, magnet: 0, spin }
+    const start = () => {
+      const r = new RunPhysics(new Terrain(42), gear)
+      for (let i = 0; i < 200; i++) r.step(dt, false)
+      r.step(dt, true)
+      return r
+    }
+    const probe = start()
+    const window: number[] = []
+    for (let i = 1; !probe.grounded; i++) {
+      probe.step(dt, true)
+      if (probe.releaseTurn === 1) window.push(i)
+    }
+    assert.ok((window.at(-1)! - window[0]) * dt >= 0.25)
+    for (const until of window) {
+      const r = start()
+      for (let i = 1; !r.grounded; i++) r.step(dt, i <= until)
+      assert.equal(r.totalFlips, 1, 'spin ' + spin + ', release tick ' + until)
+    }
+  }
+})
+
+test('continuing well past the first window can still over-rotate and lose the trick', () => {
+  const r = launch()
+  for (let i = 0; !r.grounded; i++) r.step(dt, i < 188)
+  assert.ok(r.crashed && r.turns > 1 && r.turns < 2)
+  assert.equal(r.trickScore, 0)
+  assert.equal(r.boostLeft, 0)
+})

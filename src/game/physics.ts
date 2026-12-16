@@ -18,7 +18,6 @@ const AIR_DRAG = 0.000078
 const SNOW_FRICTION = 0.024
 const FLIP_SECONDS = 1.04
 const TUCK_DELAY = 0.145
-const BRAKE_TIME = 0.065
 const railLength = 960
 
 function advanceFlight(body: { x: number; y: number; vx: number; vy: number }, dt: number, gravity: number) {
@@ -130,6 +129,11 @@ export class RunPhysics {
   get flipSeconds() {
     return FLIP_SECONDS / (1 + this.levels.spin * 0.15)
   }
+  // Upgrades shorten both the turn and the time it takes to open up.
+  // Leave the slow part around the landing long enough to react to the cue.
+  private get brakeTime() {
+    return 0.065 * (this.flipSeconds / FLIP_SECONDS) ** 2
+  }
   get canFlip() {
     return !this.grounded && !this.rotating && this.airtimeLeft >= this.flipSeconds + TUCK_DELAY
   }
@@ -140,7 +144,7 @@ export class RunPhysics {
   // lights once the board itself is already inside the touchdown window.
   get releaseTurn() {
     const n = Math.round(this.turns)
-    const stop = this.turns + this.spinRate * BRAKE_TIME
+    const stop = this.turns + this.spinRate * this.brakeTime
     return this.tuck &&
       n > 0 &&
       this.turns >= n - this.landingTolerance + 0.01 &&
@@ -421,14 +425,16 @@ export class RunPhysics {
     if (this.tuck) {
       // The legs draw in through inversion and extend as the deck comes
       // back underfoot. No hard stop or queued turn at 360 degrees.
+      const taper = 0.32 + this.levels.spin * 0.05
       const speed =
-        (1 - 0.32 * Math.cos(this.turns * 2 * Math.PI)) / (this.flipSeconds * Math.sqrt(1 - 0.32 ** 2))
-      this.spinRate += (speed - this.spinRate) * (1 - Math.exp(-dt / 0.057))
+        (1 - taper * Math.cos(this.turns * 2 * Math.PI)) / (this.flipSeconds * Math.sqrt(1 - taper ** 2))
+      const response = 0.057 * (this.flipSeconds / FLIP_SECONDS)
+      this.spinRate += (speed - this.spinRate) * (1 - Math.exp(-dt / response))
       this.turns += this.spinRate * dt
     } else {
       const previousRate = this.spinRate
-      this.spinRate *= Math.exp(-dt / BRAKE_TIME)
-      this.turns += (previousRate - this.spinRate) * BRAKE_TIME
+      this.spinRate *= Math.exp(-dt / this.brakeTime)
+      this.turns += (previousRate - this.spinRate) * this.brakeTime
       // Only a nearly level board can settle. Letting go upside down
       // preserves that pose until the rider corrects it or crashes.
       const correction = Math.round(this.turns) - this.turns
