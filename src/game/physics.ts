@@ -58,6 +58,13 @@ export class RunPhysics {
   grinding = false
   grinds = 0
   pendingFlips = 0
+  grindMeters = 0
+  trickScore = 0
+  bestTrick = 0
+  get pendingScore() {
+    const count = this.pendingFlips + this.grinds
+    return (this.pendingFlips * 100 + this.grinds * 50 + Math.floor(this.grindMeters) * 4) * count
+  }
   private lastRail = -1
   landedGrinds = 0
   private pressTime = 0
@@ -162,6 +169,7 @@ export class RunPhysics {
     const drag = DRAG * initial * initial + friction
     const drive = Math.min(1, this.boostLeft * 2) * Math.max(0, 1 - initial / 1450) * 360
     const midSpeed = Math.max(MIN_SPEED, initial + ((GRAVITY * this.vy) / initial + drive - drag) * dt * 0.5)
+    if (this.grinding) this.grindMeters += (midSpeed * dt) / PX_PER_METER
     this.x += (this.vx / initial) * midSpeed * dt
     const ground = this.grinding
       ? { y: this.railY(this.x), slope: FALL, curvature: 0 }
@@ -226,7 +234,7 @@ export class RunPhysics {
     this.spinRate = 0
     if (miss > this.landingTolerance) {
       this.combo = 0
-      this.grinds = this.pendingFlips = 0
+      this.grindMeters = this.grinds = this.pendingFlips = 0
       this.crashed = true
       this.vx = this.vy = 0
       return 'crash'
@@ -242,7 +250,11 @@ export class RunPhysics {
       return 'grind'
     }
 
-    rotations += this.pendingFlips
+    this.pendingFlips += rotations
+    rotations = this.pendingFlips
+    this.trickScore += this.pendingScore
+    this.bestTrick = Math.max(this.bestTrick, this.pendingScore)
+    this.grindMeters = 0
     this.landedGrinds = this.grinds
     this.grinds = this.pendingFlips = 0
     this.flips = rotations

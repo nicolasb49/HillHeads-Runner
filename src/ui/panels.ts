@@ -313,13 +313,22 @@ export class Panels {
     )
   }
 
-  result(s: Score, record: boolean, coins: number, flips: number, crashed: boolean) {
+  result(
+    s: Score,
+    record: boolean,
+    coins: number,
+    flips: number,
+    crashed: boolean,
+    score: number,
+    best: number,
+  ) {
     this.show(
       crashed ? 'Salto misslungen' : record ? 'Neuer Rekord' : 'Zeit vorbei',
       `
       ${crashed ? `<p>${record ? 'Neuer Rekord · ' : ''}Lass los, wenn der Ring grün wird.</p>` : ''}
       <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
       <p class="loot">+${coins} Münzen · ${flips} ${flips === 1 ? 'Backflip' : 'Backflips'}</p>
+      ${score ? `<p>${format.format(score)} Trickpunkte · Beste Kombo ${format.format(best)}</p>` : ''}
       <div class="summary"><div><strong>${s.speed} km/h</strong>Höchsttempo</div><div><strong>${s.perfect}</strong>${s.perfect === 1 ? 'Perfekte Landung' : 'Perfekte Landungen'}</div></div>
       ${button('start', 'Nochmal', 'again', 'primary')}
       <footer>${button('home', 'Menü', 'home')}${button('scores', 'Bestenliste', 'cup')}</footer>`,

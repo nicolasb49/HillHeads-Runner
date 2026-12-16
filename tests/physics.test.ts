@@ -174,6 +174,8 @@ test('rail defers a flip until the snow landing and allows a second takeoff', ()
     assert.equal(r.totalFlips, miss ? 0 : 1)
     assert.equal(r.pendingFlips, 0)
     assert.equal(r.boostLeft > 0, !miss)
+    assert.equal(r.trickScore, miss ? 0 : 300)
+    assert.equal(r.bestTrick, r.trickScore)
   }
 })
 

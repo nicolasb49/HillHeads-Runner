@@ -88,7 +88,10 @@ const scene = new HillScene({
       message(ring.firstElementChild as HTMLElement, (ready ? release : Math.ceil(p.releaseTurns)) + '×')
     }
     const hint = p.grinding
-      ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') + 'Grind · Abspringen'
+      ? (p.pendingFlips ? p.pendingFlips + '× Backflip + ' : '') +
+        'Grind · ' +
+        Math.floor(p.grindMeters) +
+        ' m'
       : !p.grounded
         ? ready
           ? scene.held
@@ -149,7 +152,7 @@ const scene = new HillScene({
     scene.audioFx.cue(record && !p.crashed ? 'record' : 'over')
     profiles.save(result)
     message(byId('best'), meters(profiles.best))
-    panels.result(result, record, p.coins, p.totalFlips, p.crashed)
+    panels.result(result, record, p.coins, p.totalFlips, p.crashed, p.trickScore, p.bestTrick)
   },
 })
 
@@ -315,6 +318,8 @@ if (import.meta.env.DEV) {
           spinRate: p.spinRate,
           boostLeft: p.boostLeft,
           grinding: p.grinding,
+          trickScore: p.trickScore,
+          bestTrick: p.bestTrick,
           pendingFlips: p.pendingFlips,
           rail: [p.railStart, p.railEnd, p.railY(p.railStart)],
           flips: p.totalFlips,
