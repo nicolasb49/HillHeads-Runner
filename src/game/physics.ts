@@ -72,6 +72,9 @@ export class RunPhysics {
   get angle() {
     return Math.atan2(this.vy, this.vx)
   }
+  get landingTolerance() {
+    return 0.115 + 0.025 * this.levels.balance
+  }
   get releaseTurns() {
     // Integral of the remaining angular velocity after extending.
     return this.turns + this.spinRate / 9
@@ -167,7 +170,7 @@ export class RunPhysics {
       this.charge = 0
     }
 
-    // A convex crest falls away faster than gravity and grip can follow.
+    // A convex crest falls away faster than gravity can follow.
     const support = (GRAVITY * this.vx) / speed
     if (ground.curvature * speed * speed <= support) return null
     this.takeOff(0)
@@ -203,7 +206,7 @@ export class RunPhysics {
     const rotations = Math.round(this.turns)
     const miss = Math.abs(this.turns - rotations)
     this.spinRate = 0
-    if (miss > 0.115 + 0.025 * this.levels.balance) {
+    if (miss > this.landingTolerance) {
       this.combo = 0
       this.crashed = true
       this.vx = this.vy = 0

@@ -1,6 +1,6 @@
 /* Shared material and controls for the in-game panels and the photo editor. */
 dialog {
-  --muted: #c1ced5;
+  --muted: #d3cbde;
   --hairline: rgb(229 240 247 / 15%);
   --gutter: clamp(18px, 5vw, 32px);
   --action-height: 48px;
@@ -11,7 +11,7 @@ dialog {
   margin: auto;
   border: 1px solid rgb(255 249 235 / 20%);
   border-radius: 20px;
-  background: linear-gradient(155deg, #253e50e8, #142a3aef 82%);
+  background: linear-gradient(155deg, #393351ed, #1d1b37f5 82%);
   color: var(--snow);
   font: inherit;
   font-size: 15px;
@@ -50,7 +50,7 @@ dialog header {
   text-align: left;
 }
 dialog h2 {
-  font: 450 clamp(24px, 6.7vw, 30px) / 1.15 var(--font);
+  font: 700 clamp(24px, 6.7vw, 30px) / 1.15 var(--font);
   letter-spacing: -0.035em;
 }
 dialog h3 {

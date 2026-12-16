@@ -78,7 +78,14 @@ const scene = new HillScene({
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
     byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
     const release = Math.round(p.releaseTurns)
-    const ready = release > 0 && Math.abs(release - p.releaseTurns) < 0.1
+    const ready = release > 0 && Math.abs(release - p.releaseTurns) <= p.landingTolerance
+    const ring = byId('rotation')
+    ring.hidden = p.grounded || p.turns < 0.015
+    if (!ring.hidden) {
+      ring.classList.toggle('ready', ready)
+      ring.style.setProperty('--turn', (ready ? 1 : p.releaseTurns % 1) * 360 + 'deg')
+      message(ring.firstElementChild as HTMLElement, (ready ? release : Math.ceil(p.releaseTurns)) + '×')
+    }
     const hint = !p.grounded
       ? ready
         ? scene.held
@@ -86,7 +93,7 @@ const scene = new HillScene({
           : release + '× Backflip'
         : p.turns > 0.15
           ? 'Weiterdrehen'
-          : p.distance < 90 && p.y + 55 < p.terrain.sample(p.x).y
+          : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
             ? 'Für Salto erneut halten'
             : ''
       : p.distance > 90
@@ -149,7 +156,6 @@ function start() {
   feedback.textContent = ''
   banked = 0
   scene.startRun(profiles.gear.levels)
-  scene.cameras.main.flash(180, 246, 232, 213)
 }
 
 function pause() {
@@ -168,6 +174,7 @@ function resume() {
 function menu() {
   clearControls()
   scene.home()
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
   refresh()
   panels.hide()
   home.hidden = false
