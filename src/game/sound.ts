@@ -1,4 +1,5 @@
 type Cue =
+  | 'turn'
   | 'bell'
   | 'pass'
   | 'bump'
@@ -42,6 +43,8 @@ function startNoise(buffer: AudioBuffer, output: GainNode) {
 
 export class GameSound {
   enabled = true
+  private pickedAt = -1
+  private picked = 0
   private audio?: AudioContext
   private output?: GainNode
   private noise?: AudioBuffer
@@ -77,6 +80,25 @@ export class GameSound {
     }
   }
 
+  // A low open fifth anchors each landing. Chained landings climb a pentatonic scale.
+  chord(streak: number, flips: number) {
+    if (!this.enabled || !this.audio || !this.output) return
+    const audio = this.audio
+    const base = [130.81, 146.83, 164.81, 196, 220, 261.63][Math.min(5, streak - 1)]
+    for (const [i, ratio] of (flips > 1 ? [1, 1.5, 2, 3] : [1, 1.5]).entries()) {
+      const at = audio.currentTime + i * 0.045
+      const tone = audio.createOscillator()
+      const gain = audio.createGain()
+      tone.frequency.value = base * ratio
+      gain.gain.setValueAtTime(0, at)
+      gain.gain.linearRampToValueAtTime(0.085 / (i + 1), at + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.35)
+      tone.connect(gain).connect(this.output)
+      tone.start(at)
+      tone.stop(at + 1.4)
+    }
+  }
+
   cue(event: Cue) {
     if (!this.enabled || !this.audio || !this.output) return
     const audio = this.audio
@@ -104,13 +126,19 @@ export class GameSound {
     }
     if (event === 'pass') return note(660, 0, 0.26, 0.048, 988)
     if (event === 'bump') return note(122, 0, 0.32, 0.14, 35)
-    if (event === 'coin') return note(1175, 0, 0.12, 0.034, 1760)
+    if (event === 'turn') return note(165, 0, 0.32, 0.045, 494)
+    if (event === 'coin') {
+      const scale = [784, 880, 988, 1175, 1319, 1568]
+      this.picked = now - this.pickedAt < 0.34 ? Math.min(scale.length - 1, this.picked + 1) : 0
+      this.pickedAt = now
+      return note(scale[this.picked], 0, 0.22, 0.043)
+    }
     if (event === 'click') return note(720, 0, 0.1, 0.07, 530)
     if (event === 'jump') return note(253, 0, 0.25, 0.06, 800)
     if (event === 'land') return note(144, 0, 0.18, 0.13, 53)
     if (event === 'perfect') {
       note(176, 0, 0.24, 0.14, 56)
-      note(330, 0.025, 0.5, 0.064, 329.63)
+      note(330, 0.025, 0.5, 0.026, 329.63)
     }
     const interval = event === 'over' ? 0.16 : event === 'perfect' ? 0.055 : 0.085
     melodies[event].forEach((hz, i, sequence) => {

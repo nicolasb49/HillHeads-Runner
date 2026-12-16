@@ -11,7 +11,7 @@ import { RideCamera } from './camera'
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; r: number }
 const ease = (a: number, b: number, rate: number, dt: number) => a + (b - a) * (1 - Math.exp(-rate * dt))
 
-// A thin wooden stake and a single windsock at each 50 m split.
+// A thin wooden stake and a single windsock at each 100 m split.
 function marker(c: Ctx, x: number, y: number, t: number, light: Light) {
   c.save()
   c.translate(x, y)
@@ -124,9 +124,44 @@ export class TrackingView {
   private emission = 0
   private impact = 0
   private burst?: Burst
+  private crossing?: { x: number; y: number; age: number; hit: boolean }
+  private wake: { x: number; y: number; life: number }[] = []
+  private motion =
+    typeof matchMedia === 'undefined' || !matchMedia('(prefers-reduced-motion: reduce)').matches
 
   constructor(run?: RunPhysics) {
     this.camera = new RideCamera(run)
+  }
+
+  // Trace the actual path, including the board's orbit through a flip.
+  // Samples expire in seconds, so the streak length is independent of FPS.
+  private drawWake(c: Ctx, p: RunPhysics) {
+    if (this.wake.length < 2) return
+    c.save()
+    const first = this.wake[0],
+      last = this.wake[this.wake.length - 1]
+    const g = c.createLinearGradient(first.x, first.y, last.x, last.y)
+    g.addColorStop(0, '#ffb04e00')
+    g.addColorStop(0.64, p.combo >= 3 ? '#5cffe4b0' : '#ffb344aa')
+    g.addColorStop(1, '#fffae4')
+    c.globalAlpha = Math.min(1, last.life * 5)
+    c.fillStyle = g
+    for (const k of [0, 1]) {
+      c.beginPath()
+      for (const point of this.wake) c.lineTo(point.x, point.y - k * 16 - point.life * 17)
+      for (let i = this.wake.length - 1; i >= 0; i--) {
+        const point = this.wake[i]
+        c.lineTo(point.x, point.y - k * 16 + point.life * (k ? -3 : 22))
+      }
+      c.fill()
+    }
+    c.restore()
+  }
+
+  encounter(p: RunPhysics) {
+    const o = p.encounter!
+    this.crossing = { x: o.x, y: o.y - o.height * 0.72, age: 0, hit: o.result === 'hit' }
+    if (o.result === 'hit') this.impact = 0.85
   }
 
   private puff(p: RunPhysics, count: number, burst = false) {
@@ -168,6 +203,22 @@ export class TrackingView {
     )
     this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
     this.impact *= Math.exp(-8 * dt)
+    if (this.crossing) {
+      this.crossing.age += dt
+      if (this.crossing.age > 0.45) this.crossing = undefined
+    }
+    for (const point of this.wake) point.life -= dt
+    while (this.wake.length && this.wake[0].life <= 0) this.wake.shift()
+    if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding)) {
+      const { x, y, angle } = this.camera
+      const rot = angle - p.turns * 2 * Math.PI
+      const radius = 32
+      this.wake.push({
+        x: x - radius * Math.sin(rot) - 22 * Math.cos(rot) + radius * Math.sin(angle),
+        y: y + radius * (Math.cos(rot) - Math.cos(angle)) - 22 * Math.sin(rot) - 5,
+        life: p.rotating ? 0.2 : p.combo >= 3 ? 0.36 : 0.26,
+      })
+    }
     if (this.burst) {
       this.burst.age += dt
       if (this.burst.age >= burstLife) this.burst = undefined
@@ -188,12 +239,14 @@ export class TrackingView {
 
   draw(c: Ctx, w: number, h: number, t: number, p: RunPhysics, outfit: Outfit, light: Light) {
     const { x, y, zoom, focusY, anchor, angle } = this.camera
-    const scale = Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom
+    const beat = this.burst && this.motion ? this.burst.age / burstLife : 0
+    const recoil = 1 + Math.sin(beat * Math.PI) * 0.035 * (1 - beat)
+    const scale = Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom * recoil
     const front = w / h < 0.9 ? anchor - 0.065 : anchor
     const left = x - (w * front) / scale
     const right = left + w / scale
     const bottom = focusY + (0.4 * h) / scale + 90
-    const playerSize = Math.max(89, Math.min(120, 55 / scale))
+    const playerSize = Math.max(92, Math.min(128, 60 / scale))
     c.save()
     c.translate(-left * scale, h * 0.615 - focusY * scale)
     c.scale(scale, scale)
@@ -240,26 +293,34 @@ export class TrackingView {
     }
     c.globalAlpha = 1
     if (this.burst) touchdown(c, this.burst)
-    if (p.boostLeft > 0) {
+    if (p.sweetSpot) {
       c.save()
       c.translate(x, y)
       c.rotate(angle)
-      const length = Math.min(290, p.speed * 0.27)
-      c.globalAlpha = Math.min(1, p.boostLeft * 3)
-      const glow = c.createLinearGradient(-length, 0, 0, 0)
-      glow.addColorStop(0, '#ffb74700')
-      glow.addColorStop(1, '#fff6b8eb')
-      c.fillStyle = glow
-      for (let j = 0; j < 4; j++) {
-        const d = -4 - j * 9
-        const reach = length * (1 - j * 0.15 + 0.12 * Math.sin(t * 9 + j))
-        c.beginPath()
-        c.moveTo(-14, d + 4)
-        c.quadraticCurveTo(-reach * 0.5, d, -reach, d - 12 - j * 6)
-        c.quadraticCurveTo(-reach * 0.5, d - 9, -14, d - 4)
-        c.fill()
+      const glow = c.createRadialGradient(0, 0, 1, 0, 0, 90)
+      glow.addColorStop(0, '#ffcf599e')
+      glow.addColorStop(1, '#ffcf5900')
+      oval(c, glow, 0, 0, 90, 54)
+      for (const dx of [-92, -63]) {
+        const v = 6 * Math.sin(t * 8)
+        line(c, '#b26f27', 10, dx - 8, -21 + v, dx, -30 + v, dx + 8, -21 + v)
+        line(c, '#ffeb99', 6, dx - 8, -21 + v, dx, -30 + v, dx + 8, -21 + v)
       }
       c.restore()
+    }
+    this.drawWake(c, p)
+    if (this.crossing) {
+      const { x: cx, y: cy, age, hit } = this.crossing
+      const u = age / 0.45
+      const rand = random(324)
+      for (let i = 0; i < 16; i++) {
+        c.globalAlpha = 1 - u
+        const dx = cx + (rand() - 0.25) * u * 210,
+          dy = cy - rand() * u * 175 + 100 * u * u
+        if (hit) oval(c, '#ee7659', dx, dy, (1 - u) * 7)
+        else sparkle(c, dx, dy, rand() * 10 + 3, i % 2 ? '#ffcd57' : '#fffbe6')
+      }
+      c.globalAlpha = 1
     }
     c.translate(x, y - 1)
     c.rotate(angle)

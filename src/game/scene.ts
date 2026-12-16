@@ -132,6 +132,7 @@ export class HillScene extends Phaser.Scene {
     this.view.event(event, run)
     if (event !== 'touch' && event !== 'lift')
       this.audioFx.cue(event === 'grind' ? 'coin' : event === 'crash' ? 'land' : event)
+    if (event === 'perfect') this.audioFx.chord(run.combo, run.flips)
     if (event === 'perfect' || event === 'crash') this.hooks.landing(run, event === 'crash')
   }
 
@@ -151,11 +152,14 @@ export class HillScene extends Phaser.Scene {
     this.elapsed += dt
     while (this.elapsed >= STEP && !p.over) {
       this.view.camera.beforeStep(p)
+      const wasTurning = p.rotating
       const event = p.step(STEP, this.held, this.pressed, this.pumping)
+      if (!wasTurning && p.rotating) this.audioFx.cue('turn')
       this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
       if (p.encounter) {
+        this.view.encounter(p)
         this.hooks.crossing(p)
         this.audioFx.cue(
           p.encounter.result === 'hit' ? 'bump' : p.encounter.kind === 'bell' ? 'bell' : 'pass',

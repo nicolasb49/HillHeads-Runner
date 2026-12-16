@@ -66,6 +66,7 @@ export class RideCamera {
     this.y = riding ? ground.y : Math.min(ground.y, blend(prev.y, p.y, alpha))
     const speed = p.zoomSpeed
     const clearance = Math.min(1, (ground.y - this.y) / 340)
+    const altitude = Math.min(1, Math.max(0, (ground.y - this.y - 360) / 400))
     const ahead = p.terrain.sample(this.x + 120 + 0.34 * p.vx)
     const near = p.terrain.sample(this.x + 0.18 * p.vx)
     // Keep the horizon quiet across successive rollers. Give fast runs more
@@ -74,9 +75,10 @@ export class RideCamera {
     const target = 0.24 * relief + 0.13 * near.relief + 0.09 * ahead.relief
     this.elevation = this.height.follow(Math.min(relief + 158, target), 6.5, dt)
     // Look down the mountain, so the rider sits above the middle of the screen.
-    this.focusY = Math.min(this.y + 305, this.elevation + FALL * (this.x + LOOK_AHEAD))
+    const reach = 305 + altitude * 120
+    this.focusY = Math.min(this.y + reach, this.elevation + FALL * (this.x + LOOK_AHEAD) + altitude * 88)
     this.anchor = this.lead.follow(0.35 - speed * 0.065 - clearance * 0.025, 5, dt)
-    this.zoom = this.scale.follow(1 - 0.4 * speed - clearance * 0.08, 4.5, dt)
+    this.zoom = this.scale.follow(1 - 0.4 * speed - clearance * 0.07 - altitude * 0.06, 4.5, dt)
 
     const flight = blend(prev.angle, p.angle, alpha)
     const tangent = Math.atan(p.grinding ? FALL : ground.slope)
