@@ -11,7 +11,7 @@ dialog {
   margin: auto;
   border: 1px solid rgb(255 249 235 / 20%);
   border-radius: 26px;
-  background: linear-gradient(155deg, #234b51ed, #0d2935f5 82%);
+  background: linear-gradient(155deg, #2a3559f5, #101c39f7 82%);
   color: var(--snow);
   font: inherit;
   font-size: 15px;
@@ -23,7 +23,7 @@ dialog {
   scrollbar-width: thin;
 }
 dialog::backdrop {
-  background: #0e203743;
+  background: #11193357;
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
 }
@@ -50,7 +50,7 @@ dialog header {
   text-align: left;
 }
 dialog h2 {
-  font: 500 clamp(26px, 6.7vw, 34px) / 1.15 var(--display);
+  font: 800 clamp(25px, 6.7vw, 33px) / 1.15 var(--font);
   letter-spacing: -0.035em;
 }
 dialog h3 {
@@ -137,18 +137,41 @@ dialog :is(input, button):focus-visible {
   margin: 0;
 }
 #panel.help {
+  width: min(520px, 100vw - 28px);
   text-align: left;
 }
+#panel .poses {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 20px;
+  padding: 6px 0 12px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, #e4d7e6, #ffdbb0);
+  text-align: center;
+  font-size: clamp(10px, 2.85vw, 13px);
+  font-weight: 750;
+  color: var(--ink);
+}
+#panel .poses canvas {
+  display: block;
+  width: 100%;
+  max-width: 103px;
+  margin: 0 auto;
+}
+#panel .poses kbd {
+  display: block;
+  font: 750 18px/1.1 system-ui;
+}
 #panel .intro {
-  margin-block: -10px 24px;
+  margin-block: -10px 16px;
 }
 #panel .guide li {
   display: flex;
   align-items: flex-start;
-  gap: 18px;
-  margin-bottom: 22px;
+  gap: 14px;
+  margin-bottom: 16px;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.45;
   color: var(--muted);
 }
 #panel .guide svg {
@@ -370,6 +393,20 @@ dialog :is(input, button):focus-visible {
   font: 500 21px/1.25 var(--font);
 }
 
+@media (max-width: 520px) {
+  #panel .guide li {
+    line-height: 1.38;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  #panel .guide h3 {
+    font-size: 15px;
+    margin-bottom: 2px;
+  }
+  #panel .poses {
+    margin-bottom: 14px;
+  }
+}
 @media (max-width: 390px) {
   dialog footer {
     gap: 8px;
@@ -415,7 +452,7 @@ dialog :is(input, button):focus-visible {
   }
   #panel .guide {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 16px;
   }
   #panel .guide li {
@@ -453,21 +490,87 @@ dialog :is(input, button):focus-visible {
     margin-top: 0;
   }
 }
-.shop .tabs,.shop b,.upgrade,.shop .swatches{display:flex;align-items:center;gap:7px}
-.shop .tabs{margin-bottom:14px}
-.shop .tabs button{padding:9px 12px;border-radius:22px}
-.shop [aria-pressed=true]{background:#ffffff20;color:#ffda99}
-.shop b{margin-left:auto;color:#ffda99}
-.upgrade{width:100%;text-align:left;border-top:1px solid var(--hairline);padding:13px 0;font-weight:650}
-.upgrade small{color:var(--muted);font-weight:450}
-.upgrade small:last-child{display:block;font-size:12px}
-.upgrade b{background:#ffdfa7;color:#193046;padding:7px 12px;border-radius:22px}
-.shop button:disabled{cursor:default}
-.shop :disabled b,.shop .primary:disabled{background:#ffffff12;color:var(--muted)}
-.shop .try canvas{display:block;width:100%;border-radius:14px}
-.shop .swatches{margin:12px 0 18px;gap:2px}
-.shop .swatches button{display:block;flex:1;font-size:clamp(10px,2.7vw,12px);padding:9px 0;border-radius:10px}
-.shop .swatches i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 6px}
-.shop .primary{margin-top:12px}
-.shop .note{margin:16px 0 0}
-.shop button:enabled:hover{filter:brightness(1.15)}
+.shop .tabs,
+.shop b,
+.upgrade,
+.shop .swatches {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.shop .tabs {
+  margin-bottom: 14px;
+}
+.shop .tabs button {
+  padding: 9px 12px;
+  border-radius: 22px;
+}
+.shop [aria-pressed='true'] {
+  background: #ffffff20;
+  color: #ffda99;
+}
+.shop b {
+  margin-left: auto;
+  color: #ffda99;
+}
+.upgrade {
+  width: 100%;
+  text-align: left;
+  border-top: 1px solid var(--hairline);
+  padding: 13px 0;
+  font-weight: 650;
+}
+.upgrade small {
+  color: var(--muted);
+  font-weight: 450;
+}
+.upgrade small:last-child {
+  display: block;
+  font-size: 12px;
+}
+.upgrade b {
+  background: #ffdfa7;
+  color: #193046;
+  padding: 7px 12px;
+  border-radius: 22px;
+}
+.shop button:disabled {
+  cursor: default;
+}
+.shop :disabled b,
+.shop .primary:disabled {
+  background: #ffffff12;
+  color: var(--muted);
+}
+.shop .try canvas {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+}
+.shop .swatches {
+  margin: 12px 0 18px;
+  gap: 2px;
+}
+.shop .swatches button {
+  display: block;
+  flex: 1;
+  font-size: clamp(10px, 2.7vw, 12px);
+  padding: 9px 0;
+  border-radius: 10px;
+}
+.shop .swatches i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  margin: 0 auto 6px;
+}
+.shop .primary {
+  margin-top: 12px;
+}
+.shop .note {
+  margin: 16px 0 0;
+}
+.shop button:enabled:hover {
+  filter: brightness(1.15);
+}

@@ -12,7 +12,9 @@ Die Fahrt beginnt mit der Auswahl von „Abfahrt“. Beim Drücken springt das B
 
 Der Höhenverlust treibt das Board an. Der Hang ist weitgehend befahrbar, ohne dass jede kleine Kuppe einen Sprung auslöst. Nur an schnellen, steilen Kanten lässt der Anpressdruck so weit nach, dass die Figur von selbst abhebt. Beim aktiven Sprung bestimmen Tempo, Neigung und die Form der nächsten Kante den Absprungwinkel. An einer steilen Wand lenkt die Figur einen Teil ihres Schwungs nach oben. Die Physik läuft in 120 Schritten pro Sekunde.
 
-Für zusätzlichen Schwung hältst du den Doppelpfeil, ↓ oder die rechte Maustaste bergab und lässt in der Mulde los. Dieselbe Eingabe duckt die Figur unter einem Tor. Im Flug erhöht sie die Fallbeschleunigung auf das 1,85-Fache.
+Für zusätzlichen Schwung hältst du den Doppelpfeil, ↓ oder die rechte Maustaste bergab und lässt in der Mulde los. Dieselbe Eingabe duckt die Figur unter einem Tor. Im Flug erhöhen der Doppelpfeil und die rechte Maustaste die Fallbeschleunigung auf das 1,85-Fache. Ein neuer Druck auf ↓ im Flug löst einen Rocket aus.
+
+Saubere Landungen nehmen mehr Tempo in den nächsten Hang mit. Die Höchstgeschwindigkeit liegt bei 216 km/h. Ab 99 km/h beim Absprung verkürzt das Spiel die Flugkurve, damit die nächste Landung auch bei hohem Tempo erreichbar bleibt. Besonders steile Kicker begrenzen zusätzlich die Höhe über dem mittleren Gefälle. Die Vorhersage des Landepunkts verwendet dieselbe Bewegungsgleichung wie der Flug.
 
 ### Tricks
 
@@ -24,7 +26,21 @@ Ein [Lichtbogen am Board](release.png) und ein hoher Ton markieren den Moment zu
 
 Das Drehupgrade erhöht die Drehgeschwindigkeit um 15 Prozent pro Stufe. Die Figur öffnet sich auch schneller und drosselt die Rotation stärker, wenn die Füße unter den Körper kommen. Beim ersten Testsprung liegt das Zeitfenster ohne Upgrades bei rund 0,32 Sekunden und mit maximalem Drehupgrade ohne zusätzliche Balance bei rund 0,26 Sekunden.
 
-Ein Salto zählt 100 Punkte. Ein Indy Grab bringt einmal pro Trickkette 45 Punkte. Ein aktiv genutztes Seil zählt 50 Punkte plus vier pro vollem Grind-Meter. Die Summe wird mit der Anzahl der Saltos und aktiven Seile multipliziert. Ein Doppelsalto mit Grab ergibt 490 Punkte. Landest du auf einem Seil, bleibt die Kette bis zum nächsten Schneekontakt offen. Bei einem Sturz verfällt die offene Kette.
+### Kombinationen
+
+Mit ← greifst du ans hintere Boardende, mit → ans vordere. ↑ löst einen Method aus und ↓ im Flug einen Rocket. Ein kurzer Druck genügt. Die ersten drei Richtungen lösen am Boden gleich den passenden Sprung aus. Ein Griff braucht 0,1 Sekunden, bis er zählt. Für das Ausstrecken vor der Landung reserviert das Spiel weitere 0,1 Sekunden. Wenn du früh die Richtung wechselst, merkt sich das Spiel die nächste Pose. Die Drehung mit der Leertaste läuft unabhängig davon weiter.
+
+| Aktion | Grundpunkte | Beitrag zum Multiplikator |
+| --- | --- | --- |
+| Salto | 100 | Je Drehung +1 |
+| Automatischer Indy | 45 | Kein eigener Faktor, entfällt bei einem gewählten Grab |
+| Gewählter Grab | 65 | Je verschiedener Richtung +1 |
+| Trick im Ring | 100 | Je Ring +1 |
+| Aktiver Grind | 50 plus 4 je vollem Meter | Je Grind +1 |
+
+Beim Aufsetzen im Schnee multipliziert das Spiel die Grundpunkte mit der Summe der Faktoren. Ein Doppelsalto mit Indy ergibt 490 Punkte. Ein Backflip mit Method ergibt 330 Punkte. Auf einem Seil bleibt die Kette offen. Wenn du stürzt, verfällt sie.
+
+Ein Ring zählt, wenn du ihn während einer Drehung oder eines ausgeführten Grabs durchquerst. Bei der Landung bringt jeder Ring drei Münzen und jede gewählte Richtung eine Münze zusätzlich. Eine verpasste Ringdurchfahrt kostet nichts.
 
 ### Strecken und Rückmeldung
 
@@ -39,6 +55,7 @@ Die Lawine zeigt die letzten zwölf Sekunden an. Alle 200 Meter beginnt ein ande
 | Start des Sprungs | Gedrückt halten | Ergebnis |
 | --- | --- | --- |
 | 1,66 s | 1,135 s | Ein Salto mit Grab, 145 Punkte und alle neun Münzen des ersten Bogens |
+| 1,66 s | 1,135 s, nach 0,3 s zusätzlich ↑ antippen | Backflip und Method, 330 Punkte |
 | 1,35 s | 2,15 s | Zwei Saltos mit Grab und 490 Punkte |
 | 1,60 s | 0,71 s | Drehung auf halber Strecke abgebrochen, Sturz bei der Landung |
 

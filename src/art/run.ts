@@ -1,6 +1,6 @@
-import { highline, obstacle } from './trailside'
+import { highline, obstacle, trickRing } from './trailside'
 import { FALL, PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
-import { drawRider } from './rider'
+import { deckPose, drawRider } from './rider'
 import { type Ctx, line, oval, polygon, random, sparkle } from './shapes'
 import type { Outfit } from './menu'
 import { type Light, mix } from './light'
@@ -170,14 +170,21 @@ function bowWave(c: Ctx, p: RunPhysics, size: number, t: number) {
   c.restore()
 }
 
+const worldScale = (w: number, h: number, zoom: number) =>
+  Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom
+const boardSize = (scale: number) => Math.max(92, Math.min(171, 74 / scale))
+const pivotRatio = 0.36
+
 export class TrackingView {
   readonly camera: RideCamera
+  rush = 0
   private crouch = 0
   private air = 0
   private trail: Particle[] = []
   private emission = 0
   private impact = 0
   private burst?: Burst
+  private ringFlash?: { x: number; y: number; age: number }
   private crossing?: { x: number; y: number; age: number; hit: boolean }
   private collected: { x: number; y: number; age: number }[] = []
   private wake: { x: number; y: number; life: number }[] = []
@@ -203,10 +210,10 @@ export class TrackingView {
     c.fillStyle = g
     for (const k of [0, 1]) {
       c.beginPath()
-      for (const point of this.wake) c.lineTo(point.x, point.y - k * 16 - point.life * 17)
+      for (const point of this.wake) c.lineTo(point.x, point.y - point.life * (k ? 42 : 13))
       for (let i = this.wake.length - 1; i >= 0; i--) {
         const point = this.wake[i]
-        c.lineTo(point.x, point.y - k * 16 + point.life * (k ? -3 : 22))
+        c.lineTo(point.x, point.y + point.life * (k ? -31 : 14))
       }
       c.fill()
     }
@@ -215,6 +222,10 @@ export class TrackingView {
 
   coin(x: number, y: number) {
     this.collected.push({ x, y, age: 0 })
+  }
+
+  ring(p: RunPhysics) {
+    this.ringFlash = { x: p.ringX, y: p.ringY, age: 0 }
   }
 
   encounter(p: RunPhysics) {
@@ -243,11 +254,13 @@ export class TrackingView {
     const leaving = event === 'jump' || event === 'lift'
     this.puff(p, leaving ? 16 : 34, true)
     if (!leaving) this.impact = 0.42 + 0.46 * (1 - p.landingQuality)
-    if (event === 'perfect') this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips, age: 0 }
+    if (event === 'perfect')
+      this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips + p.landedMoves.length, age: 0 }
   }
 
-  update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
+  update(p: RunPhysics, dt: number, held: boolean, alpha: number, w: number, h: number) {
     this.camera.update(p, alpha, dt)
+    if (this.motion) this.rush = ease(this.rush, Math.min(1, Math.max(0, (p.speed - 970) / 1300)), 6, dt)
     this.crouch = ease(
       this.crouch,
       p.grounded
@@ -257,11 +270,15 @@ export class TrackingView {
           : held
             ? 0.32
             : 0,
-      12,
+      p.grounded ? 15 : 19,
       dt,
     )
-    this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
+    this.air = ease(this.air, p.grounded ? 0 : Math.min(1, p.airtimeLeft * 5), 18, dt)
     this.impact *= Math.exp(-10 * dt)
+    if (this.ringFlash) {
+      this.ringFlash.age += dt
+      if (this.ringFlash.age >= 0.43) this.ringFlash = undefined
+    }
     if (this.crossing) {
       this.crossing.age += dt
       if (this.crossing.age > 0.45) this.crossing = undefined
@@ -269,14 +286,23 @@ export class TrackingView {
     for (const point of this.collected) point.age += dt
     while (this.collected.length && this.collected[0].age > 0.28) this.collected.shift()
     for (const point of this.wake) point.life -= dt
-    while (this.wake.length && this.wake[0].life <= 0) this.wake.shift()
-    if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding)) {
-      const { x, y, angle } = this.camera
-      const rot = angle - p.turns * 2 * Math.PI
-      const radius = 32
+    this.wake = this.wake.filter((point) => point.life > 0)
+    if (this.motion && (p.boostLeft > 0 || p.rotating || p.grinding || p.line.active)) {
+      // Follow both centres of rotation, then sample the rear edge of
+      // the deck. A nose grab lifts the emitter away from the contact point.
+      const { x, y, angle, pose, turns, zoom } = this.camera
+      const { tip, pivot, lift } = deckPose(pose)
+      const unit = boardSize(worldScale(w, h, zoom)) / 200
+      const radius = 200 * pivotRatio
+      const rot = angle - turns * 2 * Math.PI
+      const deck = rot + tip
+      const along = -76,
+        below = pivot - lift - 6
+      const dx = radius * Math.sin(angle) - (radius - pivot) * Math.sin(rot)
+      const dy = -radius * Math.cos(angle) + (radius - pivot) * Math.cos(rot)
       this.wake.push({
-        x: x - radius * Math.sin(rot) - 22 * Math.cos(rot) + radius * Math.sin(angle),
-        y: y + radius * (Math.cos(rot) - Math.cos(angle)) - 22 * Math.sin(rot) - 5,
+        x: x + unit * (dx + along * Math.cos(deck) - below * Math.sin(deck)),
+        y: y - 1 + unit * (dy + along * Math.sin(deck) + below * Math.cos(deck)),
         life: p.rotating ? 0.2 : p.combo >= 3 ? 0.36 : 0.26,
       })
     }
@@ -300,12 +326,12 @@ export class TrackingView {
 
   draw(c: Ctx, w: number, h: number, t: number, p: RunPhysics, outfit: Outfit, light: Light) {
     const { x, y, zoom, focusY, anchor, angle } = this.camera
-    const scale = Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom
+    const scale = worldScale(w, h, zoom)
     const front = w / h < 0.9 ? Math.max(0.25, anchor) : anchor
     const left = x - (w * front) / scale
     const right = left + w / scale
     const bottom = focusY + (0.4 * h) / scale + 90
-    const playerSize = Math.max(87, Math.min(135, 61 / scale))
+    const playerSize = boardSize(scale)
     c.save()
     c.translate(-left * scale, h * 0.615 - focusY * scale)
     c.scale(scale, scale)
@@ -333,6 +359,17 @@ export class TrackingView {
       c.restore()
     }
     if (p.railStart < right && p.railEnd > left) highline(c, p, light, t)
+    if (
+      p.ringX > left - 140 &&
+      p.ringX < right + 140 &&
+      p.ringX >= p.x - 150 &&
+      p.ringX !== this.ringFlash?.x
+    )
+      trickRing(c, p.ringX, p.ringY, t, Math.min(1, 1 + (p.ringX - p.x) / 150))
+    if (this.ringFlash) {
+      const { x: rx, y: ry, age } = this.ringFlash
+      trickRing(c, rx, ry, t, 1 - age / 0.43, age / 0.43)
+    }
     snowfield(c, p.terrain, left, right, bottom, light)
     for (const item of p.course.items)
       if (item.x >= left - 160 && item.x < right + 160) obstacle(c, item, p, light, t)
@@ -366,7 +403,7 @@ export class TrackingView {
     if (p.rotating && !p.crashed) {
       // Keep the timing cue beside the deck. A warm segment marks the
       // upcoming release, even when the player's eyes track the rider.
-      const turn = p.turns % 1
+      const turn = this.camera.turns % 1
       const release = !!p.releaseTurn
       const radius = playerSize * 0.79
       const top = -Math.PI * 0.5
@@ -379,7 +416,7 @@ export class TrackingView {
         c.stroke()
       }
       c.save()
-      c.translate(x, y - playerSize * 0.36)
+      c.translate(x, y - playerSize * pivotRatio)
       c.lineCap = 'round'
       c.globalAlpha = Math.min(1, p.spinRate * 4)
       sweep('#15364559', 0, 1, 3.8)
@@ -434,19 +471,20 @@ export class TrackingView {
     if (p.boostLeft && this.motion && !p.rotating) bowWave(c, p, playerSize, t)
     c.rotate(angle)
     // Rotate around the tucked rider’s centre of mass.
-    c.translate(0, -playerSize * 0.36)
-    c.rotate(-p.turns * Math.PI * 2)
-    c.translate(0, playerSize * 0.36)
+    c.translate(0, -playerSize * pivotRatio)
+    c.rotate(-this.camera.turns * Math.PI * 2)
+    c.translate(0, playerSize * pivotRatio)
     drawRider(c, {
       size: playerSize,
       time: t,
       air: this.air,
-      grab: p.grab,
-      turns: p.turns,
+      grab: this.camera.grab,
+      turns: this.camera.turns,
+      pose: this.camera.pose,
       angle,
       light,
       crouch: Math.min(1, this.crouch + this.impact),
-      speed: Math.min(1, p.speed / 1_500),
+      speed: Math.min(1, p.speed / 2_000),
       ...outfit,
     })
     c.restore()

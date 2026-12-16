@@ -9,6 +9,7 @@ import {
   type Skill,
   type Skin,
 } from '../game/gear'
+import { directions, moves, type Pose } from '../game/tricks'
 import { Alps } from '../art/alps'
 import { titleLight } from '../art/light'
 import { type Ctx, gradient, oval } from '../art/shapes'
@@ -155,16 +156,35 @@ export class Panels {
     this.show(
       'So spielst du',
       `
-      <p class="intro">Du startest mit 50 Sekunden. Tricks bringen Zeit und Tempo.</p>
+      <p class="intro">Du hast 50 Sekunden. Lande Tricks für mehr Zeit und Tempo.</p>
+      <div class="poses">
+        ${directions.map((key) => `<div><canvas aria-hidden="true" width="220" height="180"></canvas><kbd>${moves[key].arrow}</kbd>${moves[key].name}</div>`).join('')}
+      </div>
       <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Tippen zum Springen</h3>Du fährst von allein los. Tippe auf die Piste, klicke oder drücke die Leertaste. An einer Kuppe fliegst du besonders weit.</div></li>
-        <li>${icon('star')}<div><h3>Halten für einen Salto</h3>Halte nach dem Absprung weiter gedrückt. Lass los, wenn der Bogen am Board gold aufleuchtet. Für einen zweiten Salto hältst du länger. Landest du verdreht, stürzt du.</div></li>
-        <li>${icon('uphill')}<div><h3>Schwung holen</h3>Halte ↓, den Doppelpfeil oder die rechte Maustaste bergab und lass in der Mulde los. Damit duckst du dich auch unter Toren und sinkst im Flug schneller. Wimpelseile verlängern deine Kombo.</div></li>
-        <li>${icon('clock')}<div><h3>Der Lawine entkommen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Leuchtet die Spitze des Boards, kannst du Hindernisse durchbrechen. Unter zwölf Sekunden holt die Lawine auf.</div></li>
+        <li>${icon('downhill')}<div><h3>Springen und drehen</h3>Tippe auf die Piste oder drücke die Leertaste. Halte für einen Salto gedrückt. Lass beim goldenen Bogen los, sonst riskierst du einen Sturz.</div></li>
+        <li>${icon('star')}<div><h3>Tricks kombinieren</h3>Nutze im Flug die Pfeiltasten oder tippe auf die Pfeile. Jede Richtung zählt einmal. Grinds und Tricks im Ring erhöhen den Multiplikator. Die Landung im Schnee sichert deine Punkte.</div></li>
+        <li>${icon('uphill')}<div><h3>Schwung holen</h3>Halte bergab ↓ zum Ducken. Lass in der Mulde los. Mit dem Doppelpfeil oder der rechten Maustaste sinkst du im Flug schneller.</div></li>
+        <li>${icon('clock')}<div><h3>Hindernisse durchbrechen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Leuchtet die Boardspitze, kannst du durchfahren.</div></li>
       </ol>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',
     )
+    this.el.querySelectorAll<HTMLCanvasElement>('.poses canvas').forEach((canvas, index) => {
+      const c = canvas.getContext('2d')!
+      c.translate(116, 140)
+      const pose: Pose = { tail: 0, nose: 0, method: 0, rocket: 0 }
+      pose[directions[index]] = 1
+      drawRider(c, {
+        size: 146,
+        style: this.profiles.current.style,
+        ...appearance(this.profiles.gear),
+        air: 1,
+        time: 0,
+        speed: 0,
+        crouch: 0,
+        pose,
+      })
+    })
   }
 
   riders(error = '') {

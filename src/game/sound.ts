@@ -1,4 +1,5 @@
 type Cue =
+  | 'trick'
   | 'turn'
   | 'release'
   | 'bell'
@@ -100,7 +101,7 @@ export class GameSound {
     }
   }
 
-  cue(event: Cue) {
+  cue(event: Cue, step = 0) {
     if (!this.enabled || !this.audio || !this.output) return
     const audio = this.audio
     const output = this.output
@@ -120,6 +121,11 @@ export class GameSound {
       osc.stop(t + duration)
     }
 
+    if (event === 'trick') {
+      const pitch = [392, 494, 587, 784][step]
+      note(pitch, 0, 0.23, 0.061, pitch * 1.01)
+      return note(pitch * 2, 0.018, 0.36, 0.022)
+    }
     if (event === 'bell') {
       note(784, 0, 1.2, 0.09)
       note(1568, 0.01, 1.6, 0.035)

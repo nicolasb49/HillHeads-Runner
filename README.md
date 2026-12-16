@@ -22,16 +22,26 @@ pnpm dev
 1. Wähle **Abfahrt**. Das Board fährt sofort los. Tippe auf die Piste, klicke mit der linken Maustaste oder drücke die Leertaste, um zu springen.
 2. **Halte für einen Salto gedrückt.** Die Figur zieht die Beine an und greift ans Board. Lass los, sobald der Bogen um die Figur gold aufleuchtet. Ein heller Ton markiert das gleiche Zeitfenster.
 3. **Entscheide in der Luft.** Weiterhalten führt direkt in die nächste Drehung. Zu früh losgelassen? Drücke erneut, solange die Höhe für eine Korrektur reicht. Bei einer verdrehten Landung stürzt du.
-4. **Nutze die Mulden.** Halte bergab zusätzlich den Doppelpfeil, ↓ oder die rechte Maustaste und lass am Fuß des Hangs los. Mit dieser Taste duckst du dich auch unter Toren. Im Flug verkürzt sie die Flugzeit.
-5. **Wähle deine Linie.** Überspringe Felsen und Holzstapel. Eis beschleunigt dich, Schanzen lassen dich abheben und Glocken bringen fünf Münzen. Lande auf einem Wimpelseil und spring wieder ab. Die Schneelandung sichert die Trickpunkte und die Münzprämie für Saltos.
+4. **Kombiniere Tricks.** Drücke im Flug die Pfeiltasten oder tippe auf die Pfeile unten rechts. Versuche beim ersten Sprung erst ←, dann →. Nach einer sicheren Landung bringen dir beide Grabs zusammen 260 Punkte, zwei Bonusmünzen und einen Temposchub.
+5. **Nutze die Mulden.** Halte bergab ↓, den Doppelpfeil oder die rechte Maustaste und lass am Fuß des Hangs los. So duckst du dich auch unter Toren. Nutze im Flug den Doppelpfeil oder die rechte Maustaste, um schneller zu sinken.
+6. **Wähle deine Linie.** Überspringe Felsen und Holzstapel. Eis beschleunigt dich, Schanzen lassen dich abheben und Glocken bringen fünf Münzen. Lande auf einem Wimpelseil und spring wieder ab oder fliege mit einem Trick durch den leuchtenden Ring darüber. Die Schneelandung sichert die Trickpunkte und die Münzprämie für Saltos.
 
-![Backflip mit Indy Grab und Zeitgewinn](docs/landing.png)
+| Pfeil | Im Flug | Auf der Piste |
+| --- | --- | --- |
+| ← | Tail Grab | Absprung mit Tail Grab |
+| ↑ | Method | Absprung mit Method |
+| ↓ | Rocket | Ducken und Schwung holen |
+| → | Nose Grab | Absprung mit Nose Grab |
+
+Jede Richtung zählt pro Kombo einmal. Grabs lassen sich während eines Saltos ausführen. Die Leertaste steuert weiterhin die Drehung. Die bebilderte Übersicht findest du im Menü unter **?**.
+
+![Backflip mit Method und Zeitgewinn](docs/landing.png)
 
 **Strecke und Zeitdruck** · Alle 200 Meter beginnt ein anderes Gebiet. Auf Alpenglühen folgen Eisfjord, Polarlicht und Goldgrat. Unter zwölf Sekunden Restzeit kommt die Lawine näher. Ein Zeitbonus verschafft dir wieder Abstand.
 
 Der [Mechanikvergleich](docs/mechanics.md) erklärt die Steuerung und die Unterschiede zur Referenz.
 
-Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
+Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Salto für einen Stern. Serien bringen mehr Zeit und Tempo. Mit guten Kombinationen kannst du bis zu 216 km/h erreichen. Die Uhr fasst höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus. Eine verdrehte Landung beendet die Abfahrt sofort. Deine Münzen und die gefahrene Strecke zählen trotzdem.
 
 **Shop** · Sammle Münzen entlang der Piste und in der Luft. Jeder gelandete Salto bringt drei weitere Münzen. Unter „Upgrades“ verbesserst du Drehung, Balance, Sprungkraft, Wachs und Magnet in jeweils drei Stufen. Unter „Styles“ kannst du Outfits und Boards anprobieren, kaufen und wieder ablegen. Guthaben und Ausrüstung gelten für alle Figuren im selben Browserprofil.
 

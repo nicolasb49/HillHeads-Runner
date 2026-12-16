@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { RunPhysics, Terrain } from '../src/game/physics.ts'
+import { RunPhysics, Terrain, kmh, MAX_SPEED } from '../src/game/physics.ts'
 
 const hz = 120
 
@@ -8,6 +8,7 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
   const run = new RunPhysics(new Terrain(seed))
   let ticks = 0,
     skips = 0
+  let peak = 0
   let held = false
   let remaining = run.maxTime * hz
 
@@ -20,6 +21,8 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
     if (event === 'perfect' && run.hills >= 2) skips++
     assert.ok(ticks <= 300 * hz, 'run did not finish within five simulated minutes')
 
+    peak = Math.max(peak, run.speed)
+    assert.ok(run.speed <= MAX_SPEED + 1e-8)
     assert.ok(run.x > x && Number.isFinite(run.speed))
     const ground = run.terrain.sample(run.x)
     assert.ok(run.y <= ground.y)
@@ -42,7 +45,7 @@ function finish(seed: number, input: (run: RunPhysics) => boolean) {
     assert.ok(Math.abs(run.timeLeft * hz - remaining) < 1e-6)
   }
   assert.equal(run.timeLeft, 0)
-  return { ticks, distance: run.distance, flips: run.totalFlips, skips }
+  return { ticks, peak: kmh(peak), distance: run.distance, flips: run.totalFlips, skips }
 }
 
 function lip(r: RunPhysics) {
@@ -59,6 +62,7 @@ for (const seed of [0, 7, 42, 0x1234abcd, 0x7fffffff]) {
     const coast = finish(seed, () => false)
     const timed = finish(seed, lip)
     const tricks = finish(seed, oneFlip)
+    assert.ok(tricks.peak >= 200 && tricks.peak > coast.peak)
     assert.ok(tricks.flips >= 5)
     assert.ok(tricks.skips > 0)
     assert.ok(timed.ticks > coast.ticks)

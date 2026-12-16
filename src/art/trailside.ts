@@ -128,3 +128,42 @@ export function obstacle(c: Ctx, item: Obstacle, p: RunPhysics, l: Light, t: num
   }
   c.restore()
 }
+
+// An optional upper line. The bright centre stays open so the board and
+// rotation cue are readable when they pass through the same screen space.
+export function trickRing(c: Ctx, x: number, y: number, t: number, alpha: number, burst = 0) {
+  c.save()
+  c.translate(x, y)
+  c.globalAlpha = alpha
+  const bloom = c.createRadialGradient(0, 0, 20, 0, 0, 178)
+  bloom.addColorStop(0, '#8effed08')
+  bloom.addColorStop(0.65, '#8effed6a')
+  bloom.addColorStop(1, '#8effed00')
+  oval(c, bloom, 0, 0, 178)
+  const width = 77 + Math.sin(t * 2.7) * 5 + burst * 135
+  const height = 116 + burst * 128
+  c.lineCap = 'round'
+  for (const [color, weight] of [
+    ['#19537566', 14],
+    ['#76fff5', 9],
+    ['#f5fff0', 4],
+  ] as const) {
+    c.strokeStyle = color
+    c.lineWidth = weight
+    c.beginPath()
+    c.ellipse(0, 0, width, height, -0.16, 0, 2 * Math.PI)
+    c.stroke()
+  }
+  for (let i = 0; i < (burst ? 18 : 4); i++) {
+    const a = i * Math.PI * 0.5 + t * 1.7 + i * burst
+    const radius = 1 + burst * (i % 4) * 0.25
+    sparkle(c, Math.cos(a) * width * radius, Math.sin(a) * height * radius, 8 + Math.sin(t * 4 + i) * 4)
+  }
+  if (!burst) {
+    for (const dx of [-11, 11]) {
+      line(c, '#19537580', 11, dx - 6, -16, dx + 8, 0, dx - 6, 16)
+      line(c, '#efffff', 6, dx - 6, -16, dx + 8, 0, dx - 6, 16)
+    }
+  }
+  c.restore()
+}

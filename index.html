@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#23354d" />
+    <meta name="theme-color" content="#182647" />
     <meta
       name="description"
       content="Surfe mit deinem eigenen Gesicht über endlose Schneehügel und knacke den Distanzrekord."
@@ -18,7 +18,7 @@
         <div class="top">
           <div class="brand" aria-hidden="true">
             <svg viewBox="0 0 64 40" fill="none">
-              <circle cx="43" cy="11" r="8" fill="#ed6041" />
+              <circle cx="43" cy="11" r="8" fill="#ffab70" />
               <path
                 d="M2 32 23 5l21 27M17 32l14-17M39 25l8-10 15 17"
                 stroke="currentColor"
@@ -60,7 +60,24 @@
       <section id="hud" hidden aria-label="Rundenstatistik">
         <div class="top">
           <div class="metrics">
-            <div><strong id="distance">0 m</strong><span id="speed">0 km/h</span></div>
+            <strong id="distance">0 m</strong>
+            <div class="pace">
+              <svg
+                viewBox="0 0 30 18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m3 3 6 6-6 6" />
+                <path d="m12 3 6 6-6 6" />
+                <path d="m21 3 6 6-6 6" />
+              </svg>
+              <span id="speed">0</span><small>km/h</small>
+              <i id="thrust"></i>
+            </div>
             <span class="landings"
               ><span data-icon="star"></span><b id="perfect">0</b><i class="gold"></i
               ><b id="coins">0</b></span
@@ -85,7 +102,7 @@
         <button
           id="pump"
           aria-label="Ducken und Schwung holen"
-          title="Ducken, Schwung holen oder schneller sinken (↓)"
+          title="Ducken, Schwung holen oder schneller sinken"
         >
           <svg
             viewBox="0 0 24 24"
@@ -98,6 +115,10 @@
             <path d="m5 6 7 6 7-6M5 13l7 6 7-6" />
           </svg>
         </button>
+        <div class="trick-controls">
+          <div id="sequence"></div>
+          <div id="moves" role="group" aria-label="Tricks"></div>
+        </div>
         <div id="guide">
           <div id="advice"></div>
         </div>

@@ -62,3 +62,18 @@ test('framing leaves space ahead and keeps the rider clear of the HUD over tall 
   }
   assert.ok(jumped > 6)
 })
+
+test('render pose interpolates a grab and never unwinds a completed turn at contact', () => {
+  const run = new RunPhysics(new Terrain(42))
+  const camera = new RideCamera(run)
+  camera.beforeStep(run)
+  run.step(1 / 120, true, true, false, 'nose')
+  camera.update(run, 0.5, 1 / 240)
+  assert.equal(camera.pose.nose, run.line.pose.nose / 2)
+  run.turns = 0.98
+  camera.beforeStep(run)
+  run.turns = 0
+  run.grounded = true
+  camera.update(run, 0.4, 1 / 240)
+  assert.equal(camera.turns, 0)
+})
