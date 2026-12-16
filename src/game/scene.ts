@@ -41,7 +41,7 @@ class Panorama extends Phaser.GameObjects.GameObject {
     this.alps.draw(c, w, h, travel, elevation, t, light, !run)
     if (run) scene.view.draw(c, w, h, t, run, outfit, light)
     else drawMenu(c, w, h, t, outfit)
-    flurries(c, w, h, t, travel)
+    flurries(c, w, h, t, travel, run ? scene.view.rush : 0)
     c.restore()
   }
 }

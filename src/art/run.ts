@@ -172,6 +172,7 @@ function bowWave(c: Ctx, p: RunPhysics, size: number, t: number) {
 
 export class TrackingView {
   readonly camera: RideCamera
+  rush = 0
   private crouch = 0
   private air = 0
   private trail: Particle[] = []
@@ -249,6 +250,7 @@ export class TrackingView {
 
   update(p: RunPhysics, dt: number, held: boolean, alpha: number) {
     this.camera.update(p, alpha, dt)
+    if (this.motion) this.rush = ease(this.rush, Math.min(1, Math.max(0, (p.speed - 970) / 1300)), 6, dt)
     this.crouch = ease(
       this.crouch,
       p.grounded
