@@ -17,8 +17,8 @@ function random(seed: number) {
 const BLOCK = 5_650
 const START = -66
 type Feature = 'runout' | 'rollers' | 'bowl' | 'shelf' | 'kicker' | 'flow'
-type Knot = { x: number; y: number; bend: number }
-type Profile = { relief: number; y: number; slope: number; curvature: number; rise: number }
+type Knot = { ramp?: boolean; x: number; y: number; bend: number }
+type Profile = { ramp: boolean; relief: number; y: number; slope: number; curvature: number; rise: number }
 
 // At a stationary point y'' is the signed curvature. Limit it using BOTH
 // neighbours so a tight lip can smoothly join a much longer landing slope.
@@ -50,6 +50,7 @@ function span(a: Knot, b: Knot, start: number, end: number) {
       return {
         y: y + FALL * x,
         relief: y,
+        ramp: !!b.ramp,
         slope,
         curvature: d2 / (1 + slope * slope) ** 1.5,
         rise: Math.max(0, y - b.y - FALL * (b.x - x)),
@@ -64,7 +65,9 @@ export class Terrain {
   private readonly seed: number
   private readonly blocks: Block[] = []
 
-  constructor(seed: number) {
+  private readonly ramps: boolean
+  constructor(seed: number, ramps = true) {
+    this.ramps = ramps
     this.seed = Math.imul(seed, 0x85ebca6b)
   }
 
@@ -97,7 +100,7 @@ export class Terrain {
       features[j] = previous
     }
 
-    const pending: { y: number; bend: number; width: number; weight: number }[] = []
+    const pending: { ramp?: boolean; y: number; bend: number; width: number; weight: number }[] = []
     for (const [i, feature] of features.entries()) {
       const level = difficulty(start.x + ((end.x - start.x) * i) / features.length)
       const last = i === features.length - 1
@@ -121,6 +124,7 @@ export class Terrain {
           const offset = pick(-42, 48)
           add(offset + pick(58, 95), 0.65)
           add(offset - pick(54, 82 + 24 * level), 0.55)
+          pending.at(-1)!.ramp = this.ramps
           add(pick(65, 110), 0.85)
           add(peak, 0.7, lip)
           break
@@ -138,7 +142,7 @@ export class Terrain {
         }
         case 'kicker':
           add(pick(76, 110 + 18 * level), 1.5, pick(2, 4))
-          add(peak, 0.25, lip)
+          add(peak, this.ramps ? 0.38 : 0.25, this.ramps ? Math.min(9, lip + 1) : lip)
           break
         case 'flow':
           add(pick(73, 132), 1.4)
@@ -151,8 +155,8 @@ export class Terrain {
     const reserved = pending.reduce((s, p) => s + p.width, 0)
     const extra = Math.max(0, available - reserved) / pending.reduce((s, p) => s + p.weight, 0)
     const scale = Math.min(1, available / reserved)
-    for (const { y, bend, width, weight } of pending) {
-      knots.push({ x: knots.at(-1)!.x + width * scale + extra * weight, y, bend })
+    for (const { y, bend, width, weight, ramp } of pending) {
+      knots.push({ x: knots.at(-1)!.x + width * scale + extra * weight, y, bend, ramp })
     }
     knots[knots.length - 1] = end
     return knots

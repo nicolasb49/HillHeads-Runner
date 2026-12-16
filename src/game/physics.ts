@@ -110,6 +110,12 @@ export class RunPhysics {
     // ramp already supplied, so short rollers don't get a full bowl-sized kick.
     const lift = Math.sqrt(2 * GRAVITY * ground.rise * 1.32) + this.vy
     this.vy -= this.charge * Math.min(315, Math.max(65, lift))
+    // A fully loaded lip at the start of a roller pair can clear both crests.
+    if (ground.ramp) {
+      const pop = this.charge ** 2 * Math.min(1, speed / 620)
+      this.vx += Math.max(0, cap - this.vx) * pop * 0.82
+      this.vy -= 360 * pop
+    }
     this.charge = 0
     this.takeoff = this.x
     this.grounded = false
