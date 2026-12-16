@@ -188,7 +188,7 @@ export class TrackingView {
     if (event === 'touch' || event === 'grind' || p.y < p.terrain.sample(p.x).y - 10) return
     const leaving = event === 'jump' || event === 'lift'
     this.puff(p, leaving ? 16 : 34, true)
-    if (!leaving) this.impact = event === 'perfect' ? 0.66 : 0.85
+    if (!leaving) this.impact = 0.42 + 0.46 * (1 - p.landingQuality)
     if (event === 'perfect') this.burst = { x: p.x, y: p.y, angle: p.angle, flips: p.flips, age: 0 }
   }
 
@@ -197,7 +197,7 @@ export class TrackingView {
     this.crouch = ease(
       this.crouch,
       p.grounded
-        ? Math.max(p.pump, p.boostLeft > 0 ? 0.68 : Math.min(0.55, p.speed / 1600))
+        ? Math.max(p.pump, p.boostLeft > 0 ? 0.66 : Math.min(0.48, p.speed / 1800))
         : p.rotating
           ? 0.84
           : held
@@ -207,7 +207,7 @@ export class TrackingView {
       dt,
     )
     this.air = ease(this.air, p.grounded ? 0 : 1, 10, dt)
-    this.impact *= Math.exp(-8 * dt)
+    this.impact *= Math.exp(-10 * dt)
     if (this.crossing) {
       this.crossing.age += dt
       if (this.crossing.age > 0.45) this.crossing = undefined
@@ -246,14 +246,12 @@ export class TrackingView {
 
   draw(c: Ctx, w: number, h: number, t: number, p: RunPhysics, outfit: Outfit, light: Light) {
     const { x, y, zoom, focusY, anchor, angle } = this.camera
-    const beat = this.burst && this.motion ? this.burst.age / burstLife : 0
-    const recoil = 1 + Math.sin(beat * Math.PI) * 0.035 * (1 - beat)
-    const scale = Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom * recoil
-    const front = w / h < 0.9 ? anchor - 0.065 : anchor
+    const scale = Math.min(h / 760, w / Math.max(760, Math.min(1570, (w / h) * 920))) * zoom
+    const front = w / h < 0.9 ? Math.max(0.25, anchor) : anchor
     const left = x - (w * front) / scale
     const right = left + w / scale
     const bottom = focusY + (0.4 * h) / scale + 90
-    const playerSize = Math.max(92, Math.min(128, 60 / scale))
+    const playerSize = Math.max(87, Math.min(135, 61 / scale))
     c.save()
     c.translate(-left * scale, h * 0.615 - focusY * scale)
     c.scale(scale, scale)
@@ -347,6 +345,7 @@ export class TrackingView {
       time: t,
       air: this.air,
       grab: p.grab,
+      turns: p.turns,
       angle,
       light,
       crouch: Math.min(1, this.crouch + this.impact),

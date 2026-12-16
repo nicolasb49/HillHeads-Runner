@@ -1,6 +1,6 @@
 import { FALL, type RunPhysics } from '../game/physics.ts'
 
-const LOOK_AHEAD = 270
+const LOOK_AHEAD = 210
 const blend = (from: number, to: number, amount: number) => from + (to - from) * amount
 
 // Closed-form critically damped spring. Unlike a frame-based lerp the
@@ -28,7 +28,7 @@ export class RideCamera {
   // Height is tracked relative to the mean descent. Following the absolute
   // position would make the spring lag behind further the faster you ride.
   private height = new Spring(-32)
-  private lead = new Spring(0.33)
+  private lead = new Spring(0.25)
   private scale = new Spring(1)
   private pitch = new Spring(0)
 
@@ -37,7 +37,7 @@ export class RideCamera {
   focusY = -32
   /** Vertical offset from the mean descent, for the distant panorama. */
   elevation = 0
-  anchor = 0.33
+  anchor = 0.25
   zoom = 1
   angle = 0
 
@@ -72,18 +72,21 @@ export class RideCamera {
     // Keep the horizon quiet across successive rollers. Give fast runs more
     // space in front of the board and anticipate the landing on a long jump.
     const relief = this.y - FALL * this.x
-    const target = 0.24 * relief + 0.13 * near.relief + 0.09 * ahead.relief
-    this.elevation = this.height.follow(Math.min(relief + 158, target), 6.5, dt)
+    const target = 0.31 * relief + 0.12 * near.relief + 0.08 * ahead.relief
+    this.elevation = this.height.follow(Math.min(relief + 192, target), 5.2, dt)
     // Look down the mountain, so the rider sits above the middle of the screen.
-    const reach = 305 + altitude * 120
+    const reach = 258 + altitude * 94
     this.focusY = Math.min(this.y + reach, this.elevation + FALL * (this.x + LOOK_AHEAD) + altitude * 88)
-    this.anchor = this.lead.follow(0.35 - speed * 0.065 - clearance * 0.025, 5, dt)
-    this.zoom = this.scale.follow(1 - 0.4 * speed - clearance * 0.07 - altitude * 0.06, 4.5, dt)
+    this.anchor = this.lead.follow(0.25 - speed * 0.036 - clearance * 0.009, 3.8, dt)
+    this.zoom = this.scale.follow(1 - 0.34 * speed - clearance * 0.045 - altitude * 0.085, 3.6, dt)
 
     const flight = blend(prev.angle, p.angle, alpha)
     const tangent = Math.atan(p.grinding ? FALL : ground.slope)
-    const pitch = riding ? tangent : blend(tangent, flight * 0.67, Math.min(1, clearance * 5))
-    const eased = this.pitch.follow(pitch, p.grounded ? 42 : 16, dt)
-    this.angle = p.grounded ? blend(eased, tangent, 0.74) : blend(tangent, eased, Math.min(1, clearance * 5))
+    // The undulating surface under a jump must not steer the board.
+    // Aim into the landing only during the last part of the descent.
+    const approach = p.vy > 0 ? Math.max(0, 1 - clearance * 2.4) : 0
+    const pitch = p.grounded ? tangent : blend(flight * 0.63, tangent, approach)
+    const eased = this.pitch.follow(pitch, p.grounded ? 42 : 19, dt)
+    this.angle = p.grounded ? blend(eased, tangent, 0.74) : blend(eased, tangent, approach ** 3)
   }
 }

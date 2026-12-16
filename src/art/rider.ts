@@ -21,6 +21,7 @@ export interface RiderOptions {
   light?: Light
   portrait?: boolean
   grab?: number
+  turns?: number
 }
 
 type Ctx = CanvasRenderingContext2D
@@ -188,10 +189,16 @@ function arm(c: Ctx, s: Suit, reach: number, elbow: number, front: boolean) {
   c.restore()
 }
 
-function ribbon(c: Ctx, s: Suit, t: number, wind: number) {
-  const length = 140 + 96 * wind
+function ribbon(c: Ctx, s: Suit, t: number, wind: number, rotation: number) {
+  const length = 140 + 114 * wind
   const wave = (u: number) =>
-    u * (12 - 46 * wind) + Math.sin(u * 7 - t * 5) * (2 + 11 * u) + Math.sin(u * 13 - t * 7) * u * 5
+    u * (12 - 33 * wind) +
+    Math.sin(u * 7 - t * 5) * (2 + 11 * u) +
+    Math.sin(u * 13 - t * 7) * u * 5 +
+    42 *
+      (Math.cos(rotation) - Math.cos(rotation - u * 2.3)) *
+      Math.min(1, Math.abs(rotation)) *
+      Math.sin(rotation * 0.5) ** 2
   const band = (lengthRatio: number, top: number, bottom: number, color: string) => {
     const point = (u: number, edge: number) => {
       const drape = u * (1 - lengthRatio) * (22 + Math.sin(9 * u - 4 * t) * 13)
@@ -238,8 +245,10 @@ export function drawRider(c: Ctx, options: RiderOptions) {
     c.rotate(lean)
     c.save()
     c.translate(-6, -66)
-    c.rotate(-lean - 0.57 * pitch)
-    ribbon(c, s, time, speed)
+    // Keep the loose end in the slipstream as the neck circles the hips.
+    const rotation = (options.turns ?? 0) * 2 * Math.PI
+    c.rotate(rotation - lean - (0.57 + 0.39 * air) * pitch)
+    ribbon(c, s, time, speed, rotation)
     c.restore()
     // The far arm reaches toward the nose. On takeoff both arms open out.
     const spread = air * (1 - 0.72 * crouch)

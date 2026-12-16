@@ -23,7 +23,7 @@ test('camera widens smoothly with speed even on snow and recovers when slowing d
   camera.update(run, 1, 1 / 60)
   assert.ok(camera.zoom > 0.99 && camera.zoom < 1)
   for (let i = 0; i < 120; i++) camera.update(run, 1, 1 / 60)
-  assert.ok(Math.abs(camera.zoom - 0.6) < 0.002)
+  assert.ok(Math.abs(camera.zoom - 0.66) < 0.003)
   run.vx = 350
   run.vy = 0
   for (let i = 0; i < 120; i++) camera.update(run, 1, 1 / 60)
@@ -44,4 +44,21 @@ test('landing a backflip buys distance from the avalanche', () => {
     }
   }
   assert.fail('expected a scored landing')
+})
+
+test('framing leaves space ahead and keeps the rider clear of the HUD over tall jumps', () => {
+  const run = new RunPhysics(new Terrain(123))
+  const camera = new RideCamera(run)
+  let held = false
+  let jumped = 0
+  for (let i = 0; i < 4000 && !run.over; i++) {
+    camera.beforeStep(run)
+    if (i % 12 === 0) held = run.grounded && run.terrain.sample(run.x).slope < 0.05
+    if (run.step(1 / 120, held) === 'jump') jumped++
+    camera.update(run, 1, 1 / 120)
+    assert.ok(camera.anchor > 0.19 && camera.anchor <= 0.251)
+    const board = 0.615 + ((camera.y - camera.focusY) * camera.zoom) / 760
+    assert.ok(board > 0.23 && board < 0.86)
+  }
+  assert.ok(jumped > 6)
 })
