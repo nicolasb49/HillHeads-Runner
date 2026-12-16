@@ -61,3 +61,11 @@ Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränk
 - [Oberfläche](src/ui/) enthält Menüs und Fotoeditor. [Profile](src/game/profiles.ts) verwaltet die lokalen Daten. [Sound](src/game/sound.ts) erzeugt die Geräusche über die Web Audio API.
 
 HillHeads verwendet Phaser 3, TypeScript und Vite. Die Schrift Manrope ist über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.
+
+## Entwicklung und Veröffentlichung
+
+- `dev` sammelt die Änderungen aus kleinen, einem Issue zugeordneten Commits. Vercel erstellt dafür eine Vorschau.
+- Für eine Veröffentlichung öffnest du einen Pull Request von `dev` nach `main`. Prüfe die Tests und die Vorschau. GitHub verlangt die Freigabe des Codeowners.
+- `main` ist für die Produktion vorgesehen. Über die bestehende [Git-Anbindung von Vercel](https://vercel.com/docs/git) löst jeder Push auf diesen Branch, auch ein Merge, einen neuen Build aus. Nach erfolgreichem Build wird die Version auf [HillHeads](https://hill-heads-runner.vercel.app/) veröffentlicht.
+
+[vercel.json](vercel.json) aktiviert Deployments für beide Branches, startet den Vite-Build und legt `dist` als Ausgabe fest. Die Zuordnung von `main` zur Produktionsumgebung erfolgt im Vercel-Projekt. Die Offline-Datei wird separat lokal gebaut.
