@@ -1,3 +1,4 @@
+import type { Gear } from './gear'
 import Phaser from 'phaser'
 import { Alps, flurries } from '../art/alps'
 import { drawMenu, type Outfit } from '../art/menu'
@@ -91,8 +92,8 @@ export class HillScene extends Phaser.Scene {
     }
   }
 
-  startRun() {
-    this.run = new RunPhysics(new Terrain(Math.floor(Math.random() * 2 ** 31)))
+  startRun(levels: Gear['levels']) {
+    this.run = new RunPhysics(new Terrain(Math.floor(Math.random() * 2 ** 31)), levels)
     this.view = new TrackingView(this.run)
     this.elapsed = 0
     this.maxSpeed = 0

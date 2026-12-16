@@ -143,7 +143,7 @@ function start() {
   hud.hidden = false
   feedback.textContent = ''
   banked = 0
-  scene.startRun()
+  scene.startRun(profiles.gear.levels)
   scene.cameras.main.flash(180, 246, 232, 213)
 }
 

@@ -1,3 +1,4 @@
+import { baseLevels } from './gear.ts'
 import { difficulty, FALL, Terrain } from './terrain.ts'
 
 export { FALL, Terrain }
@@ -55,7 +56,9 @@ export class RunPhysics {
   // A press carried over from a flight must not fire a jump on touchdown.
   private carried = false
 
-  constructor(terrain: Terrain) {
+  private levels: typeof baseLevels
+  constructor(terrain: Terrain, levels = baseLevels) {
+    this.levels = { ...levels }
     this.terrain = terrain
     const start = terrain.sample(this.x)
     this.y = start.y
@@ -90,7 +93,7 @@ export class RunPhysics {
     for (let i = 0; i < this.pickups.length; i++) {
       const coin = this.pickups[i]
       if (coin.x > this.x + 200) break
-      const hit = Math.hypot(coin.x - this.x, coin.y - this.y + 46) <= 58
+      const hit = Math.hypot(coin.x - this.x, coin.y - this.y + 46) <= 58 + 40 * this.levels.magnet
       if (hit) this.coins++
       if (hit || coin.x < this.x - 200) this.pickups.splice(i--, 1)
     }
@@ -132,7 +135,7 @@ export class RunPhysics {
     // Tucking adds weight and cuts through the air. The weight pulls down a
     // slope but drags on a climb, so momentum comes from pumping the terrain.
     const gravity = GRAVITY + (held ? TUCK_GRAVITY : 0)
-    const drag = (held ? TUCK_DRAG : DRAG) * initial * initial
+    const drag = (held ? TUCK_DRAG : DRAG) * (1 - 0.08 * this.levels.wax) * initial * initial
     const midSpeed = Math.max(MIN_SPEED, initial + ((gravity * this.vy) / initial - drag) * dt * 0.5)
     this.x += (this.vx / initial) * midSpeed * dt
     const ground = this.terrain.sample(this.x)
@@ -150,7 +153,7 @@ export class RunPhysics {
       const jump = !this.carried
       this.tucked = this.carried = false
       if (jump) {
-        this.takeOff(280 + 240 * this.charge)
+        this.takeOff((280 + 240 * this.charge) * (1 + 0.07 * this.levels.pop))
         return 'jump'
       }
       this.charge = 0
@@ -166,7 +169,7 @@ export class RunPhysics {
   private fly(dt: number, held: boolean): RunEvent | null {
     this.airTime += dt
     if (!held) this.armed = true
-    if (held && this.armed) this.turns += dt * 1.28
+    if (held && this.armed) this.turns += dt * 1.28 * (1 + 0.15 * this.levels.spin)
     else {
       // Unwind short taps, finish the last fraction of a committed flip.
       const target = Math.floor(this.turns + 0.18)
@@ -191,7 +194,7 @@ export class RunPhysics {
     const rotations = Math.round(this.turns)
     const miss = Math.abs(this.turns - rotations)
     this.turns = 0
-    if (miss > 0.14) {
+    if (miss > 0.14 + 0.025 * this.levels.balance) {
       this.combo = 0
       this.timeLeft = Math.max(0, this.timeLeft - 2)
       this.align(Math.max(MIN_SPEED, this.speed * 0.42), slope)
