@@ -1,3 +1,4 @@
+import { skins, validGear, type Gear, type Skin } from './gear.ts'
 import type { RiderStyle } from '../art/rider'
 
 export type Profile = { id: string; name: string; style: RiderStyle; face?: string }
@@ -20,6 +21,26 @@ function read<T>(name: string, fallback: T, isValid: (value: T) => boolean): T {
 
 // Keep runs separate from pictures. A full photo store must not prevent a new record.
 export class Profiles {
+  readonly gear = read<Gear>('.gear', { coins: 0, owned: [], suit: null, board: null }, validGear)
+  get coins() {
+    return this.gear.coins
+  }
+  earn(amount: number) {
+    if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(this.coins + amount)) return
+    this.gear.coins += amount
+    this.write('.gear', this.gear)
+  }
+  equip(id: Skin) {
+    const { slot, price } = skins[id]
+    const g = this.gear
+    if (!g.owned.includes(id)) {
+      if (g.coins < price) return
+      g.coins -= price
+      g.owned.push(id)
+    }
+    g[slot] = g[slot] === id ? null : id
+    this.write('.gear', g)
+  }
   private custom = read<Profile[]>(
     '.photos',
     [],
