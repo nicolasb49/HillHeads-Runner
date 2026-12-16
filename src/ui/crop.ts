@@ -1,3 +1,5 @@
+import { faceOutline } from '../art/rider'
+import { icon } from './icons'
 import './crop.css'
 
 type Point = { x: number; y: number }
@@ -11,37 +13,38 @@ const markup = `
   <form class="crop-form">
     <header class="crop-header">
       <h2 id="crop-title">Foto zuschneiden</h2>
-      <button type="button" class="crop-cancel" aria-label="Abbrechen" title="Abbrechen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
-      </button>
+      <button type="button" class="round crop-cancel" aria-label="Abbrechen" title="Abbrechen">${icon('close')}</button>
     </header>
     <div class="crop-frame">
       <canvas width="${SIZE}" height="${SIZE}" tabindex="0" autofocus
         aria-label="Bildausschnitt" aria-describedby="crop-help"></canvas>
+      <svg viewBox="-8 -9 26 26" aria-hidden="true">
+        <path fill-rule="evenodd" d="M-8 -9h26v26H-8Z ${faceOutline}"/>
+        <path fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" d="${faceOutline}"/>
+      </svg>
     </div>
     <div class="crop-settings">
       <p id="crop-help">Verschiebe das Foto mit dem Finger, der Maus oder den Pfeiltasten.</p>
       <div class="crop-tools">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        <button type="button" data-zoom="-0.1" aria-label="Verkleinern">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path stroke="currentColor" stroke-width="1.5" d="M4 12h16"/></svg>
+        </button>
         <input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
-        <button type="button" class="crop-rotate" aria-label="Um 90 Grad nach rechts drehen" title="Drehen">
+        <button type="button" data-zoom="0.1" aria-label="Vergrößern">${icon('plus')}</button>
+        <button type="button" class="round crop-rotate" aria-label="Um 90 Grad nach rechts drehen" title="Drehen">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 5v6h-6M20 11a8 8 0 1 0-2 6"/>
+            <path fill="none" stroke="currentColor" stroke-width="1.5" d="M20 5v6h-6M20 11a8 8 0 1 0-2 6"/>
           </svg>
         </button>
       </div>
       <label class="crop-name">Name
         <input type="text" required maxlength="16" placeholder="Dein Name" autocomplete="off">
       </label>
-      <button type="submit" class="crop-save">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
-        Figur speichern
-      </button>
+      <button type="submit" class="primary crop-save">${icon('check')} Figur speichern</button>
     </div>
   </form>`
 
-/** The unmasked square under the circular CSS guide is also the exported photo. */
+/** Keep the exported square intact. The helmet-shaped guide only overlays the preview. */
 function setupPreview(dialog: HTMLDialogElement, image: HTMLImageElement) {
   const canvas = dialog.querySelector('canvas')!
   const context = canvas.getContext('2d', { alpha: false })
@@ -135,6 +138,9 @@ function setupPreview(dialog: HTMLDialogElement, image: HTMLImageElement) {
     draw()
   }
   slider.oninput = () => transform(slider.valueAsNumber)
+  dialog.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((button) => {
+    button.onclick = () => transform(zoom + Number(button.dataset.zoom))
+  })
   dialog.querySelector<HTMLButtonElement>('.crop-rotate')!.onclick = () => {
     turns = (turns + 1) % 4
     const oldX = x

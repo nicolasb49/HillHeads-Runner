@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#47bdf8" />
+    <meta name="theme-color" content="#23354d" />
     <meta
       name="description"
       content="Surfe mit deinem eigenen Gesicht über endlose Schneehügel und knacke den Distanzrekord."
@@ -16,7 +16,13 @@
       <div id="game"></div>
       <section id="home" hidden>
         <h1 aria-label="HillHeads">
-          <canvas width="1600" height="484" aria-hidden="true" id="logo"></canvas>
+          <svg class="crest" viewBox="0 0 170 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="95" cy="10" r="5" fill="#ffcf99" stroke="none"/>
+          <path d="M1 30h53L77 4l21 26M77 30 95 14l21 16h53" />
+          </svg>
+          <svg class="wordmark" viewBox="0 0 584 62" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+            <path d="M3 3v56M3 31h38M41 3v56M76 3v56M111 3v54h34M171 3v54h34M231 3v56M231 31h38M269 3v56M338 5h-35v52h35M303 30h30M361 59l25-55 25 55M437 5h15a26 26 0 0 1 0 52h-15zM542 11c-8-10-33-10-34 7-1 16 36 10 36 27 0 16-27 19-40 5" transform="scale(1.066 1)"/>
+          </svg>
         </h1>
         <div class="top">
           <div class="record badge">
@@ -40,11 +46,11 @@
             <button data-action="riders" class="pill">
               <canvas id="portrait" width="100" height="100"></canvas>Figuren
             </button>
-            <button data-action="scores" class="pill"><span data-icon="cup"></span>Bestenliste</button>
+            <button data-action="scores" class="pill"><span data-icon="podium"></span>Bestenliste</button>
           </div>
         </nav>
         <div class="instructions">
-          <span class="desktop"><kbd>Leertaste</kbd> / <span data-icon="mouse"></span></span>
+          <span class="desktop"><kbd>Leertaste</kbd><span data-icon="mouse"></span></span>
           <span data-icon="touch" class="mobile"></span>
           <span>Halten zum Beschleunigen</span><i></i><span>Loslassen zum Springen</span>
         </div>

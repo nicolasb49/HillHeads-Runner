@@ -3,7 +3,6 @@ import './ui/game.css'
 import { HillScene } from './game/scene'
 import { kmh } from './game/physics'
 import { Profiles } from './game/profiles'
-import { paintLogo } from './art/menu'
 import { icon } from './ui/icons'
 import { meters, paintAvatar, Panels } from './ui/panels'
 
@@ -86,7 +85,7 @@ const scene = new HillScene({
     }
   },
   perfect(combo) {
-    message(feedback, 'Perfekt! ' + (combo > 1 ? '×' + combo + ' ' : '') + '+2 s')
+    message(feedback, 'Perfekt  ' + (combo > 1 ? '×' + combo + ' ' : '') + '+2 s')
     feedback.getAnimations().forEach((a) => a.cancel())
     feedback.animate(
       [
@@ -127,7 +126,7 @@ function start() {
   hud.hidden = false
   feedback.textContent = ''
   scene.startRun()
-  scene.cameras.main.flash(240, 255, 255, 255)
+  scene.cameras.main.flash(180, 246, 232, 213)
 }
 
 function pause() {
@@ -236,12 +235,12 @@ document.addEventListener('visibilitychange', () => {
 })
 window.addEventListener('blur', pause)
 
-document.fonts.load('280px "Lilita One"').finally(() => paintLogo(byId('logo') as HTMLCanvasElement))
+document.fonts.load('500 16px "Manrope Variable"')
 new Phaser.Game({
   type: Phaser.CANVAS,
   parent: 'game',
   scene: [scene],
-  backgroundColor: '#64ccff',
+  backgroundColor: '#344760',
   width: window.innerWidth,
   height: window.innerHeight,
   scale: { mode: Phaser.Scale.NONE },

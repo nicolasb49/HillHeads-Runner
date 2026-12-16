@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { Alps, flurries } from '../art/alps'
 import { drawMenu, type Outfit } from '../art/menu'
+import { daylight, titleLight } from '../art/light'
 import { TrackingView } from '../art/run'
 import { RunPhysics, Terrain, type RunEvent } from './physics'
 import { GameSound } from './sound'
@@ -31,10 +32,13 @@ class Panorama extends Phaser.GameObjects.GameObject {
     const { w, h, ratio, t, outfit, run } = scene
     c.save()
     c.scale(ratio, ratio)
-    this.alps.draw(c, w, h, ratio, run?.x ?? 0, t, !run)
-    if (run) scene.view.draw(c, w, h, t, run, outfit)
+    const travel = run ? scene.view.camera.x : 0
+    const elevation = run ? scene.view.camera.focusY : 0
+    const light = run ? daylight(travel) : titleLight
+    this.alps.draw(c, w, h, travel, elevation, t, light, !run)
+    if (run) scene.view.draw(c, w, h, t, run, outfit, light)
     else drawMenu(c, w, h, t, outfit)
-    flurries(c, w, h, t, run?.x ?? 0)
+    flurries(c, w, h, t, travel)
     c.restore()
   }
 }
@@ -89,7 +93,7 @@ export class HillScene extends Phaser.Scene {
 
   startRun() {
     this.run = new RunPhysics(new Terrain(Math.floor(Math.random() * 2 ** 31)))
-    this.view = new TrackingView()
+    this.view = new TrackingView(this.run)
     this.elapsed = 0
     this.maxSpeed = 0
     this.paused = false
@@ -124,12 +128,13 @@ export class HillScene extends Phaser.Scene {
     if (!p) return
     this.elapsed += dt
     while (this.elapsed >= STEP && !p.over) {
+      this.view.camera.beforeStep(p)
       const event = p.step(STEP, this.held)
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
       this.elapsed -= STEP
     }
-    this.view.update(p, dt, this.held)
+    this.view.update(p, dt, this.held, p.over ? 1 : this.elapsed / STEP)
     this.hooks.hud(p)
     if (p.over) {
       this.freeze()

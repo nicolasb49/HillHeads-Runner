@@ -1,3 +1,6 @@
+import { Alps } from '../art/alps'
+import { titleLight } from '../art/light'
+import { type Ctx, gradient, oval } from '../art/shapes'
 import { drawRider, type RiderStyle } from '../art/rider'
 import { type Profile, type Profiles, type Score } from '../game/profiles'
 import { icon } from './icons'
@@ -6,21 +9,36 @@ import './panels.css'
 
 const format = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
 export const meters = (n: number) => format.format(Math.floor(n)) + ' m'
-const palettes: Record<RiderStyle, string> = { sunset: 'Orange', mint: 'Türkis', berry: 'Violett' }
+const palettes: Record<RiderStyle, string> = { sunset: 'Kupfer', mint: 'Petrol', berry: 'Pflaume' }
 const button = (action: string, label: string, symbol: Parameters<typeof icon>[0], css = 'pill') =>
   `<button data-action="${action}" class="${css}">${icon(symbol)}${label}</button>`
 const close =
   '<button class="round" data-action="close" aria-label="Schließen">' + icon('close') + '</button>'
 
+const preview = new Alps()
+
+function drawPreview(c: Ctx, w: number, h: number) {
+  preview.draw(c, w, h, 0, 0, 0, titleLight, true)
+  c.beginPath()
+  c.moveTo(0, h)
+  c.lineTo(0, h * 0.79)
+  c.bezierCurveTo(w * 0.26, h * 0.73, w * 0.6, h * 0.94, w, h * 0.79)
+  c.lineTo(w, h)
+  c.fillStyle = gradient(c, h * 0.79, h, titleLight.rim, titleLight.snow, titleLight.shade)
+  c.fill()
+  oval(c, '#2c405b47', w * 0.46, h * 0.9, h * 0.5, h * 0.013)
+}
+
 export function paintAvatar(canvas: HTMLCanvasElement, profile: Profile, full = false) {
   const c = canvas.getContext('2d')!
   const w = canvas.width,
     h = canvas.height
-  const size = full ? h * 0.94 : h / 0.67
+  const size = full ? h * 0.81 : h / 0.67
   function paint(face?: HTMLImageElement) {
     c.clearRect(0, 0, w, h)
     c.save()
-    c.translate(full ? w * 0.55 : w * 0.47, full ? h * 0.967 : h * 0.5 + 0.71 * size)
+    if (full) drawPreview(c, w, h)
+    c.translate(full ? w * 0.51 : w * 0.47, full ? h * 0.9 : h * 0.5 + 0.71 * size)
     drawRider(c, {
       size,
       style: profile.style,
@@ -73,9 +91,9 @@ export class Panels {
     this.el.close()
   }
 
-  private show(title: string, html: string, kind: string, closeButton = close) {
+  private show(title: string, html: string, kind: string, accessory = close) {
     this.el.className = kind
-    this.el.innerHTML = `<header><h2 id="heading">${title}</h2>${closeButton}</header>${html}`
+    this.el.innerHTML = `<header><h2 id="heading">${title}</h2>${accessory}</header>${html}`
     if (!this.el.open) this.el.showModal()
     this.el.querySelector<HTMLElement>('[autofocus]')?.focus({ preventScroll: true })
   }
@@ -86,9 +104,9 @@ export class Panels {
       `
       <p class="intro">Fahre in 50 Sekunden so weit wie möglich.</p>
       <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Bergab gedrückt halten</h3>Halte die Leertaste, die linke Maustaste oder den Bildschirm gedrückt, um Tempo aufzubauen.</div></li>
-        <li>${icon('uphill')}<div><h3>Im Tal loslassen</h3>Mit Schwung hebst du am nächsten Hügel ab. Halte in der Luft erneut gedrückt, um schneller zu sinken.</div></li>
-        <li>${icon('star')}<div><h3>Perfekt landen</h3>Triff den nächsten Abhang im passenden Winkel. Das gibt Tempo und bis zu 2 Sekunden extra.</div></li>
+        <li>${icon('downhill')}<div><h3>Bergab beschleunigen</h3>Halte die Leertaste oder die linke Maustaste gedrückt. Auf dem Handy hältst du den Finger auf der Piste.</div></li>
+        <li>${icon('uphill')}<div><h3>Im Tal loslassen</h3>Mit genug Schwung hebst du ab. Drücke im Flug erneut, um schneller zu sinken.</div></li>
+        <li>${icon('star')}<div><h3>Perfekt landen</h3>Triff den nächsten Abhang im passenden Winkel. So gewinnst du Tempo und bis zu zwei Sekunden.</div></li>
       </ol>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',
@@ -101,16 +119,19 @@ export class Panels {
     this.show(
       'Deine Figuren',
       `
-      <div class="showcase"><canvas width="550" height="360"></canvas></div>
-      <div class="selected"><h3></h3>${p.face ? `<button aria-label="Figur löschen" data-action="delete">${icon('trash')}</button>` : ''}</div>
+      <div class="showcase" aria-hidden="true"><canvas width="820" height="400"></canvas></div>
       ${
         p.face
-          ? `<div class="suits">${Object.entries(palettes)
-              .map(
-                ([v, n]) =>
-                  `<button class="${v}" data-color="${v}" data-action="style" aria-pressed="${v === p.style}" aria-label="${n}">${v === p.style ? icon('check') : ''}</button>`,
-              )
-              .join('')}</div>`
+          ? `<div class="selected">
+              <h3></h3>
+              <div class="suits" role="group" aria-label="Jackenfarbe">${Object.entries(palettes)
+                .map(
+                  ([v, n]) =>
+                    `<button class="${v}" data-color="${v}" data-action="style" aria-pressed="${v === p.style}" aria-label="${n}" title="${n}">${v === p.style ? icon('check') : ''}</button>`,
+                )
+                .join('')}</div>
+              <button class="round" aria-label="Figur löschen" data-action="delete">${icon('trash')}</button>
+            </div>`
           : ''
       }
       <div class="roster">${list.map((r, i) => `<button data-action="select" data-index="${i}" aria-pressed="${r === p}"><canvas width="124" height="124"></canvas><span></span></button>`).join('')}</div>
@@ -119,7 +140,7 @@ export class Panels {
       <p class="note">Fotos bleiben auf diesem Gerät.</p>`,
       'riders',
     )
-    this.el.querySelector('h3')!.textContent = p.name
+    if (p.face) this.el.querySelector('h3')!.textContent = p.name
     this.el.querySelector('[role=alert]')!.textContent = error
     paintAvatar(this.el.querySelector('.showcase canvas')!, p, true)
     this.el.querySelectorAll<HTMLButtonElement>('.roster button').forEach((el, i) => {
@@ -206,7 +227,9 @@ export class Panels {
     this.el.querySelectorAll('.ranking li').forEach((li, i) => {
       const p = this.profiles.find(scores[i].rider)
       li.querySelector('span')!.textContent = p?.name ?? 'Gast'
-      if (p) paintAvatar(li.querySelector('canvas')!, p)
+      const avatar = li.querySelector('canvas')!
+      if (p) paintAvatar(avatar, p)
+      else avatar.outerHTML = icon('mountain')
     })
   }
 
@@ -223,14 +246,14 @@ export class Panels {
 
   result(s: Score, record: boolean) {
     this.show(
-      record ? 'Neuer Rekord!' : 'Zeit vorbei!',
+      record ? 'Neuer Rekord' : 'Zeit vorbei',
       `
-      <div class="result-score">${icon(record ? 'cup' : 'flag')}${meters(s.distance)}</div>
+      <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
       <div class="summary"><div><strong>${s.speed} km/h</strong>Höchsttempo</div><div><strong>${s.perfect}</strong>${s.perfect === 1 ? 'Perfekte Landung' : 'Perfekte Landungen'}</div></div>
       ${button('start', 'Nochmal', 'again', 'primary')}
       <footer>${button('home', 'Menü', 'home')}${button('scores', 'Bestenliste', 'cup')}</footer>`,
       'result',
-      '',
+      icon(record ? 'cup' : 'flag'),
     )
   }
 }

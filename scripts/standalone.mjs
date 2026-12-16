@@ -17,7 +17,7 @@ const file = (suffix) => {
   return part.type === 'chunk' ? part.code : part.source
 }
 const licenses = await Promise.all(
-  ['phaser/LICENSE.md', '@fontsource/lilita-one/LICENSE', '@fontsource-variable/nunito/LICENSE'].map((path) =>
+  ['phaser/LICENSE.md', '@fontsource-variable/manrope/LICENSE'].map((path) =>
     readFile('node_modules/' + path, 'utf8'),
   ),
 )
