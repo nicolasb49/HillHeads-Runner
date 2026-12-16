@@ -4,7 +4,8 @@ import { Alps, flurries } from '../art/alps'
 import { drawMenu, type Outfit } from '../art/menu'
 import { daylight, titleLight } from '../art/light'
 import { TrackingView } from '../art/run'
-import { RunPhysics, Terrain, type RunEvent } from './physics'
+import type { Trick } from './tricks'
+import { MAX_SPEED, RunPhysics, Terrain, type RunEvent } from './physics'
 import { GameSound } from './sound'
 import type { Profile } from './profiles'
 
@@ -58,6 +59,7 @@ export class HillScene extends Phaser.Scene {
   view = new TrackingView()
   audioFx = new GameSound()
   paused = false
+  move?: Trick
   pumping = false
   held = false
   private pressed = false
@@ -131,6 +133,7 @@ export class HillScene extends Phaser.Scene {
     this.elapsed = 0
     this.maxSpeed = 0
     this.paused = false
+    this.move = undefined
     this.pumping = this.pressed = this.held = false
     this.audioFx.cue('start')
     this.hooks.hud(this.run)
@@ -138,6 +141,7 @@ export class HillScene extends Phaser.Scene {
 
   freeze() {
     this.paused = true
+    this.move = undefined
     this.pumping = this.pressed = this.held = false
     this.audioFx.ride(0, false, false)
   }
@@ -153,7 +157,7 @@ export class HillScene extends Phaser.Scene {
     this.view.event(event, run)
     if (event !== 'touch' && event !== 'lift')
       this.audioFx.cue(event === 'grind' ? 'coin' : event === 'crash' ? 'land' : event)
-    if (event === 'perfect') this.audioFx.chord(run.combo, run.flips)
+    if (event === 'perfect') this.audioFx.chord(run.combo, run.flips + run.landedMoves.length)
     if (event === 'perfect' || event === 'crash') this.hooks.landing(run, event === 'crash')
   }
 
@@ -168,7 +172,10 @@ export class HillScene extends Phaser.Scene {
       this.view.camera.beforeStep(p)
       const wasTurning = p.rotating
       const previousWindow = p.releaseTurn
-      const event = p.step(STEP, this.held, this.pressed, this.pumping)
+      const moves = p.line.pending.length
+      const event = p.step(STEP, this.held, this.pressed, this.pumping, this.move)
+      this.move = undefined
+      if (p.line.pending.length > moves) this.audioFx.cue('trick', moves)
       for (const coin of p.collected) this.view.coin(coin.x, coin.y)
       if (p.collected.length) this.audioFx.cue('coin')
       if (!wasTurning && p.rotating) this.audioFx.cue('turn')
@@ -190,6 +197,7 @@ export class HillScene extends Phaser.Scene {
     if (p.over) {
       this.freeze()
       this.hooks.finish(p, this.maxSpeed)
-    } else this.audioFx.ride(Math.min(1, p.speed / 1_600), p.grounded, this.pumping, p.avalanche)
+    } else
+      this.audioFx.ride(Math.min(1, (p.speed / MAX_SPEED) ** 0.78), p.grounded, this.pumping, p.avalanche)
   }
 }
