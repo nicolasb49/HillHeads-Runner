@@ -36,11 +36,12 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
       oval(c, '#f3f6ff', x, y, 0.4 + rand() ** 3 * 1.6)
     }
   }
-  const x = w * (menu ? (narrow ? 0.72 : 0.686) : 0.715 + 0.025 * Math.cos(travel / 3600))
-  const y = menu ? (narrow ? 399 : 300) : 247 + warmth * 96 + night * 260
-  const r = menu ? (narrow ? 60 : 92) : 65 + warmth * 17
+  const x = w * (menu ? (narrow ? 0.72 : 0.686) : 0.55 + 0.052 * Math.cos(travel / 4900))
+  const y = menu ? (narrow ? 399 : 300) : 268 + warmth * 115 + night * 260
+  const r = menu ? (narrow ? 60 : 92) : 36 + warmth * 19
   c.globalAlpha = 1 - night
-  glow(c, x, y, 535, warm + '88')
+  glow(c, x, y, 560, warm + 'ae')
+  glow(c, x, y, 340, '#fff3ce97')
   glow(c, x, y, 225, '#ffe7a9cd')
   const disk = c.createLinearGradient(x, y - r, x, y + r)
   disk.addColorStop(0, '#ffffed')
@@ -289,21 +290,30 @@ export class Alps {
     }
 
     // Scattered light falls across both the sky and the mountain silhouettes.
-    c.globalAlpha = (1 - light.night) * (0.17 + 0.25 * light.warmth)
+    c.globalAlpha = (1 - light.night) * (0.22 + 0.38 * light.warmth)
     glow(c, sun.x, sun.y + 44, 377, light.glow + 'cf')
     c.globalAlpha = 1
     c.fillStyle = gradient(c, 396, 693, light.horizon + '00', light.horizon + '91')
     c.fillRect(0, 396, width, 310)
     inversion(c, width, travel, t, light)
     for (const [i, woods] of this.woods.entries()) {
-      const offset = center + travel * [0.097, 0.17, 0.285][i]
-      const shift = -elevation * (0.2 + i * 0.12)
+      const offset = center + travel * [0.097, 0.17, 0.25][i]
+      const shift = -elevation * (0.14 + i * 0.07)
       layer(i + 3, offset, shift, 400, (brush, palette) => {
         const base = [mix(palette.ridge, palette.horizon, 0.24), palette.foothill, palette.forest][i]
         if (i === 1) village(brush, span * 0.88, woods.ground, palette)
         brush.fillStyle = gradient(brush, 500 + i * 62, 800 + i * 62, base, mix(base, palette.horizon, 0.61))
         brush.fill(woods.path)
       })
+    }
+    if (!menu) {
+      // The light carries down through the valley. Keep the distant pines
+      // lower in contrast than the silhouette of the board and its landing.
+      c.globalAlpha = 0.54 - 0.23 * light.night
+      c.fillStyle = gradient(c, 360, 960, light.horizon + '00', light.horizon + 'b8', light.rock + '34')
+      c.fillRect(0, 360, width, 610)
+      c.globalAlpha = light.warmth * 0.72
+      glow(c, sun.x, sun.y + 110, 475, '#fff0beac')
     }
     c.restore()
   }

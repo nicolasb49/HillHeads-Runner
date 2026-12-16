@@ -79,6 +79,7 @@ export function obstacle(c: Ctx, item: Obstacle, p: RunPhysics, l: Light, t: num
   if (kind === 'bell') {
     if (!item.result) {
       c.translate(0, -height)
+      c.scale(0.77, 0.77)
       bell(c, t)
     }
   } else if (kind === 'ice') {

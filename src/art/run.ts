@@ -48,7 +48,7 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
   for (let x = start; x < right + 15; x += 5) {
     const { y, slope, relief, reliefSlope } = terrain.sample(x)
     edge.lineTo(x, y)
-    wind.lineTo(x, y + 9 + Math.max(0, 27 * reliefSlope) + 6 * Math.sin(x / 88))
+    wind.lineTo(x, y + 16 + Math.max(0, 36 * reliefSlope) + 11 * Math.sin(x / 104))
     bank.lineTo(x, FALL * x + 0.68 * relief + 88 + 19 * Math.cos(x / 146) - 25 * slope)
   }
   for (const path of [edge, wind, bank]) {
@@ -64,10 +64,29 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
   c.fill(wind)
   c.fillStyle = slopeGradient(c, left, 28, 560, shade + '54', deep + '9c')
   c.fill(bank)
+  // Long blue shadows drift across the warm side of each snowfield.
+  // Clip them to the surface, just like the contact shadow of the rider.
+  for (let i = Math.floor(left / 740) - 1; i * 740 < right + 400; i++) {
+    const rand = random(Math.imul(i, 611729))
+    const x = 740 * (i + rand())
+    const y = terrain.sample(x).y
+    const width = 145 + 330 * rand()
+    c.save()
+    c.translate(x, y)
+    c.rotate(-0.49)
+    const shadeBand = c.createLinearGradient(0, -width, 0, width)
+    shadeBand.addColorStop(0, deep + '00')
+    shadeBand.addColorStop(0.5, deep + '2a')
+    shadeBand.addColorStop(1, deep + '00')
+    c.fillStyle = shadeBand
+    c.fillRect(-1200, -width, 1750, width * 2)
+    polygon(c, deep + '10', -1200, -width * 0.56, 450, -width * 0.1, 0, 0, -940, width * 0.07)
+    c.restore()
+  }
   // Small streaks of spindrift, stationary in world space.
   for (let i = Math.floor(left / 260); i * 260 < right; i++) {
     const rand = random(Math.imul(i, 970087))
-    for (let j = 0; j < 17; j++) {
+    for (let j = 0; j < 8; j++) {
       const x = 260 * (i + rand())
       const g = terrain.sample(x)
       const y = g.y + 7 + rand() ** 2 * 170
@@ -264,15 +283,19 @@ export class TrackingView {
         continue
       }
       const rand = random(Math.imul(i, 94267))
-      if (rand() > 0.23) continue
+      if (rand() > 0.26) continue
       const base = i * 250 + rand() * 67
+      const stand = Math.min(1, Math.abs(x - base - 52) / 270)
+      c.save()
+      c.globalAlpha = 0.16 + stand * 0.75
       for (let k = 0; k < 3; k++) {
-        const u = base + k * 28
-        const height = 68 + rand() * (k === 1 ? 149 : 81)
+        const u = base + k * 49
+        const height = 95 + rand() * (k === 1 ? 284 : 149)
         const root = p.terrain.sample(u).y + 18
         if (light.ice < 1) fir(c, u, root, height * (1 - light.ice), i * 3 + k, light.forest, light.rock)
         if (light.ice > 0) serac(c, u, root, height * light.ice, light)
       }
+      c.restore()
     }
     if (p.railStart < right && p.railEnd > left) highline(c, p, light, t)
     snowfield(c, p.terrain, left, right, bottom, light)
@@ -305,6 +328,40 @@ export class TrackingView {
     }
     c.globalAlpha = 1
     if (this.burst) touchdown(c, this.burst)
+    if (p.rotating && !p.crashed) {
+      // Keep the timing cue beside the deck. A warm segment marks the
+      // upcoming release, even when the player's eyes track the rider.
+      const turn = p.turns - Math.floor(p.turns + p.landingTolerance)
+      const release = !!p.releaseTurn
+      const radius = playerSize * 0.79
+      const top = -Math.PI * 0.5
+      const turnAngle = Math.PI * 2
+      const sweep = (color: string, from: number, to: number, stroke: number) => {
+        c.beginPath()
+        c.strokeStyle = color
+        c.lineWidth = stroke
+        c.arc(0, 0, radius, top - turnAngle * from, top - turnAngle * to, true)
+        c.stroke()
+      }
+      c.save()
+      c.translate(x, y - playerSize * 0.36)
+      c.lineCap = 'round'
+      c.globalAlpha = Math.min(1, p.spinRate * 4)
+      sweep('#15364559', 0, 1, 3.8)
+      sweep('#fffdf3cc', turn - 0.24, turn, 3.4)
+      const zone = p.landingTolerance - 0.045
+      sweep(release ? '#fff4bd' : '#ffc458', -zone, zone, release ? 6.5 : 4.2)
+      const a = top - turn * turnAngle
+      oval(c, release ? '#ffad28' : '#fff', radius * Math.cos(a), radius * Math.sin(a), 6.2)
+      if (release) {
+        const halo = c.createRadialGradient(0, 0, 0, 0, 0, radius)
+        halo.addColorStop(0, '#ffdc7f00')
+        halo.addColorStop(1, '#ffdf794c')
+        oval(c, halo, 0, 0, radius)
+        sparkle(c, 0, -radius, 14, '#fffada')
+      }
+      c.restore()
+    }
     if (p.sweetSpot) {
       c.save()
       c.translate(x, y)
