@@ -19,3 +19,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #17 Development now runs on dev with a release PR to main. Kept the existing Vercel Git connection and specified both deployment branches and the Vite output in vercel.json.
 
 #19 Switched to hold/release on the snow and one air tap per turn. Chromium captured the grab, and a 120 Hz release sweep found a 0.3 s hop inside the opening cue. Adjusted lift relative to the bowl, then checked every indicated opening tick on six seeds (minimum flight 2.15 s). 35 tests pass with new input semantics.
+
+#20 Six encounters per shuffled set after the opening logs and bell. High lines carry pennants. Tested contact, bypass, speed protection, jump pads, storage and placement. 38 tests pass. Chromium confirmed the first grab above the log approach.

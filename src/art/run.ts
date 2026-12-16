@@ -1,3 +1,4 @@
+import { highline, obstacle } from './trailside'
 import { FALL, PX_PER_METER, type RunPhysics, type RunEvent, type Terrain } from '../game/physics'
 import { drawRider } from './rider'
 import { type Ctx, line, oval, polygon, random, sparkle } from './shapes'
@@ -155,7 +156,13 @@ export class TrackingView {
     this.camera.update(p, alpha, dt)
     this.crouch = ease(
       this.crouch,
-      p.grounded ? Math.max(p.pump, p.boostLeft > 0 ? 0.68 : Math.min(0.55, p.speed / 1600)) : held ? 1 : 0,
+      p.grounded
+        ? Math.max(p.pump, p.boostLeft > 0 ? 0.68 : Math.min(0.55, p.speed / 1600))
+        : p.rotating
+          ? 0.84
+          : held
+            ? 0.32
+            : 0,
       12,
       dt,
     )
@@ -186,19 +193,20 @@ export class TrackingView {
     const left = x - (w * front) / scale
     const right = left + w / scale
     const bottom = focusY + (0.4 * h) / scale + 90
-    const playerSize = Math.max(82, Math.min(112, 52 / scale))
+    const playerSize = Math.max(89, Math.min(120, 55 / scale))
     c.save()
     c.translate(-left * scale, h * 0.615 - focusY * scale)
     c.scale(scale, scale)
 
     for (let i = Math.floor((left - 110) / 250); i * 250 < right + 60; i++) {
-      if (i % 8 === 0) {
+      if (p.course.items.some((item) => Math.abs(item.x - i * 250) < 190)) continue
+      if (i % 16 === 0) {
         const at = i * 250
         if (at > 0) marker(c, at, p.terrain.sample(at).y, t, light)
         continue
       }
       const rand = random(Math.imul(i, 94267))
-      if (rand() > 0.51) continue
+      if (rand() > 0.23) continue
       const base = i * 250 + rand() * 67
       for (let k = 0; k < 3; k++) {
         const u = base + k * 28
@@ -208,28 +216,19 @@ export class TrackingView {
         if (light.ice > 0) serac(c, u, root, height * light.ice, light)
       }
     }
-    const a = p.railStart,
-      b = p.railEnd
-    if (a < right && b > left) {
-      for (let u = a + 30; u < b; u += 225) {
-        const top = p.railY(u)
-        line(c, light.tree, 7, u, top, u, p.terrain.sample(u).y + 10)
-        line(c, light.tree, 4, u, top + 45, u + 38, p.railY(u + 38))
-        line(c, '#f77b4a', 8, u, top + 12, u, top + 23)
-      }
-      line(c, light.tree, 12, a, p.railY(a) + 5, b, p.railY(b) + 5)
-      line(c, '#ffb466', 4, a, p.railY(a), b, p.railY(b))
-    }
+    if (p.railStart < right && p.railEnd > left) highline(c, p, light, t)
     snowfield(c, p.terrain, left, right, bottom, light)
+    for (const item of p.course.items)
+      if (item.x >= left - 160 && item.x < right + 160) obstacle(c, item, p, light, t)
     for (const coin of p.pickups) {
       if (coin.x < left - 24 || coin.x > right + 24) continue
       const { x: cx, y: cy } = coin
-      const width = 14 + 3 * Math.sin(t * 5 + cx / 82)
-      oval(c, '#ffdf7740', cx, cy, 24, 24)
-      oval(c, '#9b531c', cx, cy + 1, width, 17)
-      oval(c, '#fff0a2', cx, cy - 1, width - 1, 16)
-      oval(c, '#f0a629', cx, cy, width - 4, 13)
-      polygon(c, '#fff6bd', cx, cy - 9, cx + 5, cy, cx, cy + 9, cx - 5, cy)
+      const width = 10 + 2 * Math.cos(t * 4 + cx * 0.01)
+      oval(c, '#ffbd3940', cx, cy, 20)
+      oval(c, '#aa541e', cx, cy + 1, width + 1, 13)
+      oval(c, '#ffbd36', cx, cy, width, 12)
+      oval(c, '#fff4b1', cx - 2, cy - 3, width * 0.64, 6.8)
+      if (Math.sin(t * 4 + cx * 0.01) > 0.72) sparkle(c, cx + 8, cy - 10, 6)
     }
     const floor = p.terrain.sample(x)
     const height = floor.y - y
@@ -272,6 +271,7 @@ export class TrackingView {
       size: playerSize,
       time: t,
       air: this.air,
+      grab: p.grab,
       angle,
       light,
       crouch: Math.min(1, this.crouch + this.impact),

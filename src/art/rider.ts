@@ -20,13 +20,14 @@ export interface RiderOptions {
   angle?: number
   light?: Light
   portrait?: boolean
+  grab?: number
 }
 
 type Ctx = CanvasRenderingContext2D
 const suits = {
   aurora: { coat: '#238edf', light: '#7effec', dark: '#3442a3', shade: '#242546', scarf: '#61ffcb' },
   solar: { coat: '#f6a723', light: '#fff099', dark: '#b44420', shade: '#553443', scarf: '#fa3855' },
-  sunset: { coat: '#c85b3e', light: '#f39961', dark: '#8a3934', shade: '#572b32', scarf: '#ed643b' },
+  sunset: { coat: '#c85b3e', light: '#f39961', dark: '#8a3934', shade: '#572b32', scarf: '#ff4933' },
   mint: { coat: '#337e7c', light: '#9dcfb9', dark: '#24545d', shade: '#163747', scarf: '#dca459' },
   berry: { coat: '#805275', light: '#d59b98', dark: '#573754', shade: '#362d45', scarf: '#d95f67' },
 }
@@ -188,7 +189,7 @@ function arm(c: Ctx, s: Suit, reach: number, elbow: number, front: boolean) {
 }
 
 function ribbon(c: Ctx, s: Suit, t: number, wind: number) {
-  const length = 102 + 52 * wind
+  const length = 140 + 96 * wind
   const wave = (u: number) =>
     u * (12 - 46 * wind) + Math.sin(u * 7 - t * 5) * (2 + 11 * u) + Math.sin(u * 13 - t * 7) * u * 5
   const band = (lengthRatio: number, top: number, bottom: number, color: string) => {
@@ -226,7 +227,8 @@ export function drawRider(c: Ctx, options: RiderOptions) {
     const bend = 0.73 * crouch + 0.38 * air + 0.04 * motion
     const lean = Math.min(1.05, 0.22 + 0.15 * speed + 0.43 * bend - 0.61 * pitch)
     const x = -5 - 10 * bend - 3 * pitch
-    const y = -93 + 24 * bend
+    const grab = options.grab ?? 0
+    const y = -93 + 24 * bend + grab * 19
     board(c, s, options.boardColor)
     const edge = mix('#435461', light.rim, light.night * 0.6)
     leg(c, x + 8, y, bend, true, edge)
@@ -254,7 +256,11 @@ export function drawRider(c: Ctx, options: RiderOptions) {
     jacket(c, s)
     c.save()
     c.translate(-9, -53)
-    arm(c, s, 2.48 + 0.29 * spread + 0.05 * motion - lean - 0.49 * pitch, 0.26 + 0.24 * crouch, false)
+    const reach = 2.48 + 0.29 * spread + 0.05 * motion - 0.49 * pitch
+    const elbow = 0.26 + 0.24 * crouch
+    // Fold down across the front of the jacket to the heel edge.
+    c.scale(1 + grab * 0.26, 1 + grab * 0.26)
+    arm(c, s, reach * (1 - grab) + 1.55 * grab - lean, elbow * (1 - grab) + 0.61 * grab, false)
     c.restore()
     c.translate(5, -78)
     c.rotate(-lean - 0.67 * pitch + 0.14 * bend + 0.02 * motion)

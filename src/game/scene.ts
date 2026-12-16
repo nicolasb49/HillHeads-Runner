@@ -141,6 +141,10 @@ export class HillScene extends Phaser.Scene {
       this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
+      if (p.encounter)
+        this.audioFx.cue(
+          p.encounter.result === 'hit' ? 'bump' : p.encounter.kind === 'bell' ? 'bell' : 'pass',
+        )
       this.elapsed -= STEP
     }
     this.view.update(p, dt, this.held || this.pumping, p.over ? 1 : this.elapsed / STEP)
