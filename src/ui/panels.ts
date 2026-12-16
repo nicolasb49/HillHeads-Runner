@@ -155,14 +155,13 @@ export class Panels {
     this.show(
       'So spielst du',
       `
-      <p class="intro">Fahre in 50 Sekunden so weit wie möglich.</p>
+      <p class="intro">Du startest mit 50 Sekunden. Tricks bringen Zeit und Tempo.</p>
       <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Schwung holen</h3>Halte bergab ↓, die rechte Maustaste oder die Pfeiltaste unten links. Lass in der Mulde los, um am Gegenhang abzuheben. In der Luft ziehst du das Board damit zum Schnee.</div></li>
-        <li>${icon('uphill')}<div><h3>Tippen zum Springen</h3>Tippe auf die Piste, klicke oder drücke die Leertaste. An der Kuppe hast du mehr Flugzeit.</div></li>
-        <li>${icon('star')}<div><h3>Backflips</h3>Halte nach dem Absprung gedrückt. Lass beim grünen Ring los, damit sich das Board ausrichtet. Für einen zweiten Salto halte weiter. Eine verdrehte Landung beendet die Fahrt.</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Saubere Landungen, weite Sprünge und Tricks bringen Tempo und Zeit. Unter zwölf Sekunden holt die Lawine auf. Ein Zeitbonus drängt sie zurück.</div></li>
+        <li>${icon('downhill')}<div><h3>Bergab halten</h3>Halte die Piste, die Maustaste oder die Leertaste gedrückt. Lass in der Mulde los. Kurzes Antippen springt über Felsen und Holzstapel.</div></li>
+        <li>${icon('star')}<div><h3>In der Luft tippen</h3>Ein Tipp pro Salto. Halten fügt einen Indy Grab hinzu. Der goldene Hinweis zeigt, wann noch eine Drehung passt. Kommst du verdreht auf, endet die Fahrt.</div></li>
+        <li>${icon('uphill')}<div><h3>Deine Linie wählen</h3>Halte unter Toren gedrückt. Triff Glocken für fünf Münzen, nutze Eis und Schanzen oder lande auf einem Wimpelseil. Mit ↓ sinkst du schneller.</div></li>
+        <li>${icon('clock')}<div><h3>Der Lawine entkommen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Mit Schub kannst du Hindernisse durchbrechen. Unter zwölf Sekunden holt die Lawine auf.</div></li>
       </ol>
-      <p>Lande von oben auf einer Rail und spring wieder ab. Die gesamte Trickkette zählt, sobald du im Schnee landest.</p>
-      <p>Sammle Münzen für den Shop. Jeder gelandete Salto bringt drei weitere Münzen.</p>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',
     )
@@ -321,12 +320,15 @@ export class Panels {
     crashed: boolean,
     score: number,
     best: number,
+    passed: number,
+    hits: number,
   ) {
     this.show(
       crashed ? 'Salto misslungen' : record ? 'Neuer Rekord' : 'Von der Lawine eingeholt',
       `
-      ${crashed ? `<p>${record ? 'Neuer Rekord · ' : ''}Lass los, wenn der Ring grün wird.</p>` : ''}
+      ${crashed ? `<p>${record ? 'Neuer Rekord · ' : ''}Starte den Salto, solange der goldene Hinweis sichtbar ist.</p>` : ''}
       <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
+      <p>${passed} Hindernisse gemeistert · ${hits} Treffer</p>
       <p class="loot">+${coins} Münzen · ${flips} ${flips === 1 ? 'Backflip' : 'Backflips'}</p>
       ${score ? `<p>${format.format(score)} Trickpunkte · Beste Kombo ${format.format(best)}</p>` : ''}
       <div class="summary"><div><strong>${s.speed} km/h</strong>Höchsttempo</div><div><strong>${s.perfect}</strong>${s.perfect === 1 ? 'Perfekte Landung' : 'Perfekte Landungen'}</div></div>

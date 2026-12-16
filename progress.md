@@ -21,3 +21,5 @@ Original prompt: Analysierre das Spiel und baue die Meanics und die Physiks deut
 #19 Switched to hold/release on the snow and one air tap per turn. Chromium captured the grab, and a 120 Hz release sweep found a 0.3 s hop inside the opening cue. Adjusted lift relative to the bowl, then checked every indicated opening tick on six seeds (minimum flight 2.15 s). 35 tests pass with new input semantics.
 
 #20 Six encounters per shuffled set after the opening logs and bell. High lines carry pennants. Tested contact, bypass, speed protection, jump pads, storage and placement. 38 tests pass. Chromium confirmed the first grab above the log approach.
+
+#21 New layered landscape and title. Added a launch hold so the clock starts with input. Checked 1440×840, 390×844, 720×360 Chromium replays, including every obstacle, trick, pause, failure and results. Added deterministic ?seed=42 in development. First playthrough exposed instant hops after landing. A compression window and assisted takeoff cleared steep lips, 40 tests pass.

@@ -13,6 +13,7 @@ type Hooks = {
   ready: () => void
   hud: (physics: RunPhysics) => void
   landing: (run: RunPhysics, crash: boolean) => void
+  crossing: (run: RunPhysics) => void
   finish: (physics: RunPhysics, maxSpeed: number) => void
 }
 
@@ -53,6 +54,7 @@ export class HillScene extends Phaser.Scene {
   outfit: Outfit = { style: 'sunset' }
   view = new TrackingView()
   audioFx = new GameSound()
+  waiting = false
   paused = false
   pumping = false
   held = false
@@ -99,7 +101,12 @@ export class HillScene extends Phaser.Scene {
   }
 
   startRun(levels: Gear['levels']) {
-    this.run = new RunPhysics(new Terrain(Math.floor(Math.random() * 2 ** 31)), levels)
+    this.waiting = true
+    const seed = import.meta.env.DEV ? new URLSearchParams(location.search).get('seed') : null
+    this.run = new RunPhysics(
+      new Terrain(seed === null ? Math.floor(Math.random() * 2 ** 31) : Number(seed)),
+      levels,
+    )
     this.view = new TrackingView(this.run)
     this.elapsed = 0
     this.maxSpeed = 0
@@ -134,6 +141,13 @@ export class HillScene extends Phaser.Scene {
     this.t += dt
     const p = this.run
     if (!p) return
+    if (this.waiting) {
+      if (!this.pressed && !this.pumping) {
+        this.view.camera.update(p, 1, dt)
+        return
+      }
+      this.waiting = false
+    }
     this.elapsed += dt
     while (this.elapsed >= STEP && !p.over) {
       this.view.camera.beforeStep(p)
@@ -141,10 +155,12 @@ export class HillScene extends Phaser.Scene {
       this.pressed = false
       this.maxSpeed = Math.max(p.speed, this.maxSpeed)
       if (event) this.effect(event, p)
-      if (p.encounter)
+      if (p.encounter) {
+        this.hooks.crossing(p)
         this.audioFx.cue(
           p.encounter.result === 'hit' ? 'bump' : p.encounter.kind === 'bell' ? 'bell' : 'pass',
         )
+      }
       this.elapsed -= STEP
     }
     this.view.update(p, dt, this.held || this.pumping, p.over ? 1 : this.elapsed / STEP)

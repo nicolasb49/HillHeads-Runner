@@ -80,7 +80,7 @@ const scene = new HillScene({
     }
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
-    message(byId('speed'), kmh(p.speed) + ' km/h')
+    message(byId('speed'), (scene.waiting ? 0 : kmh(p.speed)) + ' km/h')
     byId('speed').classList.toggle('boost', p.boostLeft > 0)
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
@@ -94,39 +94,70 @@ const scene = new HillScene({
     ring.hidden = !p.rotating
     ring.style.setProperty('--turn', (p.turns % 1) * 360 + 'deg')
     message(ring.firstElementChild as HTMLElement, Math.ceil(p.turns) + '×')
-    const hint = p.grinding
-      ? 'Grind · ' + Math.floor(p.grindMeters) + ' m'
-      : p.rotating
-        ? p.grab > 0.8
-          ? 'Indy Grab'
-          : 'Backflip'
-        : p.canFlip
-          ? p.turns
-            ? 'Noch ein Salto?'
-            : 'Tippen für Salto'
-          : !p.grounded
-            ? ''
-            : p.sweetSpot
-              ? 'Loslassen'
-              : p.distance < 35 && !scene.held && !scene.pumping
-                ? 'Bergab halten'
-                : ''
+    const next = p.course.items.find((o) => o.x > p.x && o.x - p.x < Math.max(340, p.vx * 1.1))
+    const blocked = next?.kind === 'stone' || next?.kind === 'logs'
+    hud.classList.toggle('dark', p.distance % 800 > 205 && p.distance % 800 < 585)
+    byId('guide').classList.toggle('go', p.sweetSpot || p.canFlip)
+    let hint = ''
+    if (scene.waiting)
+      hint = matchMedia('(pointer:coarse)').matches
+        ? 'Zum Starten gedrückt halten'
+        : 'Maustaste oder Leertaste halten'
+    else if (p.grinding) hint = 'Grind · ' + Math.floor(p.grindMeters) + ' m'
+    else if (p.rotating) hint = p.grab > 0.8 ? 'Indy Grab' : 'Backflip'
+    else if (p.canFlip)
+      hint = p.turns
+        ? 'Tippen für ' + (p.turns + 1) + '×'
+        : p.totalFlips === 0
+          ? 'Tippen für Salto'
+          : 'Salto möglich'
+    else if (p.grounded) {
+      if (next?.kind === 'gate' && !p.boostLeft) hint = 'Halten zum Ducken'
+      else if (p.sweetSpot) hint = 'Jetzt loslassen'
+      else if (blocked && !p.boostLeft) hint = scene.held ? 'Loslassen' : 'Antippen zum Springen'
+      else if (p.distance < 20) hint = 'Im Tal loslassen'
+      else if (p.distance < 110 && !scene.held) hint = 'Bergab halten'
+    }
     byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
       message(advice, hint)
     }
   },
+  crossing(p) {
+    const item = p.encounter!
+    const label = byId('crossing')
+    const hit = item.result === 'hit'
+    label.classList.toggle('hit', hit)
+    const awards = {
+      ice: 'Eisspur',
+      spring: 'Schanze',
+      bell: 'Glocke  +5',
+      gate: 'Tor',
+      logs: 'Holzstapel',
+      stone: 'Fels',
+    }
+    if (!hit && (item.kind === 'stone' || item.kind === 'logs') && item.result !== 'smash') return
+    label.textContent = hit ? 'Treffer  −1,5 s' : item.result === 'smash' ? 'Durchbruch' : awards[item.kind]
+    label.getAnimations().forEach((a) => a.cancel())
+    label.animate(
+      [
+        { opacity: 0, translate: '0 8px' },
+        { opacity: 1, translate: '0 0', offset: 0.18 },
+        { opacity: 1, offset: 0.67 },
+        { opacity: 0, translate: '0 -12px' },
+      ],
+      { duration: 930, fill: 'forwards' },
+    )
+  },
   landing(p, crash) {
+    const tricks = []
+    if (p.flips) tricks.push((p.flips > 1 ? p.flips + '× ' : '') + 'Backflip')
+    if (p.grabbed) tricks.push('Indy')
+    if (p.landedGrinds) tricks.push('Grind')
     const trick =
-      (p.landedGrinds ? 'Grind' + (p.flips ? ' + ' : '') : '') +
-      (p.flips
-        ? (p.flips > 1 ? p.flips + '× ' : '') + 'Backflip'
-        : p.landedGrinds
-          ? ''
-          : p.hills >= 2
-            ? p.hills + ' Hügel'
-            : 'Perfekt')
+      tricks.join(' + ') ||
+      (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
     if (!crash) {
       const reward = document.createElement('span')
@@ -157,7 +188,17 @@ const scene = new HillScene({
     scene.audioFx.cue(record && !p.crashed ? 'record' : 'over')
     profiles.save(result)
     message(byId('best'), meters(profiles.best))
-    panels.result(result, record, p.coins, p.totalFlips, p.crashed, p.trickScore, p.bestTrick)
+    panels.result(
+      result,
+      record,
+      p.coins,
+      p.totalFlips,
+      p.crashed,
+      p.trickScore,
+      p.bestTrick,
+      p.passed,
+      p.hits,
+    )
   },
 })
 
@@ -177,6 +218,7 @@ function start() {
   home.hidden = true
   hud.hidden = false
   feedback.textContent = ''
+  byId('crossing').textContent = ''
   banked = 0
   scene.startRun(profiles.gear.levels)
 }
@@ -248,7 +290,21 @@ document.addEventListener('click', (e) => {
 })
 
 window.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return
+  if (panel.open) {
+    if (scene.run?.over && e.code === 'Space' && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      start()
+    }
+    return
+  }
+  if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else
+      void byId('stage')
+        .requestFullscreen?.()
+        .catch(() => {})
+    return
+  }
   if (e.code === 'ArrowDown' && scene.run && !scene.paused) {
     e.preventDefault()
     if (!e.repeat) {
@@ -344,6 +400,7 @@ if (import.meta.env.DEV) {
         obstacles: p?.course.items.filter((o) => o.x > p.x - 100 && o.x < p.x + 2200),
         pickups: p?.pickups.filter((c) => c.x < p.x + 1800),
         rider: p && {
+          waiting: scene.waiting,
           coins: p.coins,
           x: p.x,
           y: p.y,
