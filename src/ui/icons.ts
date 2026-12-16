@@ -1,4 +1,6 @@
 const icons = {
+  arrow:'<path d="M3 12h17m-7-7 7 7-7 7"/>',
+  bag:'<path d="M4.6 7.5h14.8l1 11.6a2 2 0 0 1-2 2.2H5.6a2 2 0 0 1-2-2.2zM8 9V6a4 4 0 0 1 8 0v3"/>',
   sound: '<path d="M3 9h4l5-4v14l-5-4H3Z M16 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13"/>',
   muted: '<path d="M3 9h4l5-4v14l-5-4H3Z M16 9l5.5 6m0-6L16 15"/>',
   help: '<path d="M8.2 8a3.84 3.84 0 1 1 6.1 3.1c-1.6 1-2.3 1.5-2.3 3.4"/><circle fill="currentColor" stroke="none" cx="12" cy="19" r="1.1"/>',

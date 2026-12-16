@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import './ui/game.css'
 import { HillScene } from './game/scene'
+import { regionIndex, regions } from './art/light'
 import { kmh } from './game/physics'
 import { Profiles } from './game/profiles'
 import { icon } from './ui/icons'
@@ -18,6 +19,7 @@ const advice = byId('advice'),
   feedback = byId('feedback')
 const pointers = new Set<number>()
 let space = false
+let banked = 0
 let tip = ''
 let timer = 0
 
@@ -38,8 +40,9 @@ function syncAudio() {
 }
 
 function refresh() {
-  scene.select(profiles.current)
-  paintAvatar(byId('portrait') as HTMLCanvasElement, profiles.current)
+  scene.select(profiles.current, profiles.gear)
+  message(byId('wallet'), String(profiles.coins))
+  paintAvatar(byId('portrait') as HTMLCanvasElement, profiles.current, false, profiles.gear)
   message(byId('best'), meters(profiles.best))
 }
 
@@ -63,29 +66,69 @@ const scene = new HillScene({
     home.hidden = false
   },
   hud(p) {
+    if (p.coins > banked) {
+      profiles.earn(p.coins - banked)
+      banked = p.coins
+      byId('coins').animate([{ scale: 1.26 }, { scale: 1 }], { duration: 170 })
+    }
+    message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
-    message(byId('speed'), kmh(p.speed) + ' km/h')
+    message(byId('speed'), (scene.waiting ? 0 : kmh(p.speed)) + ' km/h')
+    byId('speed').classList.toggle('boost', p.boostLeft > 0)
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
-    byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
-    const hint =
-      p.distance > 90
-        ? ''
-        : !p.grounded
-          ? p.vy >= 0
-            ? 'Drücken zum Sinken'
-            : ''
-          : p.vy < 0 || p.terrain.sample(p.x + 138).slope < 0
-            ? 'Loslassen zum Springen'
-            : 'Bergab gedrückt halten'
+    const clock = byId('seconds').parentElement!
+    clock.classList.toggle('low', p.timeLeft <= 12)
+    byId('warning').hidden = !p.features.avalanche
+    clock.classList.toggle('urgent', p.timeLeft <= 5)
+    message(byId('region'), regions[regionIndex(p.distance)])
+    hud.classList.toggle('dark', p.distance % 800 > 205 && p.distance % 800 < 585)
+    const release = p.sweetSpot && scene.held
+    byId('guide').classList.toggle('go', release)
+    let hint = ''
+    if (scene.waiting)
+      hint = matchMedia('(pointer:coarse)').matches
+        ? 'Zum Starten gedrückt halten'
+        : 'Maustaste oder Leertaste halten'
+    else if (p.distance < 100) {
+      if (release) hint = 'Jetzt loslassen'
+      else if (!p.grounded && !scene.held) hint = 'Drücken zum Sinken'
+      else if (p.grounded && p.vy > 0) hint = scene.held ? 'Im Tal loslassen' : 'Bergab halten'
+    }
+    byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
-      advice.innerHTML = hint ? icon(hint.startsWith('Los') ? 'uphill' : 'downhill') + hint : ''
+      message(advice, hint)
     }
   },
-  perfect(combo) {
-    message(feedback, 'Perfekt  ' + (combo > 1 ? '×' + combo + ' ' : '') + '+2 s')
+  crossing(p) {
+    const item = p.encounter!
+    const label = byId('crossing')
+    label.textContent = item.kind === 'ice' ? 'Eisspur' : 'Glocke  +5'
+    label.getAnimations().forEach((a) => a.cancel())
+    label.animate(
+      [
+        { opacity: 0, translate: '0 8px' },
+        { opacity: 1, translate: '0 0', offset: 0.18 },
+        { opacity: 1, offset: 0.67 },
+        { opacity: 0, translate: '0 -12px' },
+      ],
+      { duration: 930, fill: 'forwards' },
+    )
+  },
+  landing(p) {
+    feedback.replaceChildren(
+      p.flightMeters >= 22 ? 'Weitsprung · ' + Math.floor(p.flightMeters) + ' m' : 'Perfekt',
+    )
+    byId('seconds').parentElement!.animate([{ backgroundColor: '#287760da', scale: 1.09 }, { scale: 1 }], {
+      duration: 580,
+      easing: 'ease-out',
+    })
+    const reward = document.createElement('span')
+    const chain = p.combo > 1 ? ' · Serie ' + p.combo : ''
+    reward.textContent = '+' + Number(p.bonus.toFixed(1)).toLocaleString('de-DE') + ' s' + chain
+    feedback.append(reward)
     feedback.getAnimations().forEach((a) => a.cancel())
     feedback.animate(
       [
@@ -94,7 +137,7 @@ const scene = new HillScene({
         { opacity: 1, translate: '0 -3px', scale: 1, offset: 0.7 },
         { opacity: 0, translate: '0 -18px', scale: 1 },
       ],
-      { duration: 1060, easing: 'ease-out', fill: 'forwards' },
+      { duration: 1280, easing: 'ease-out', fill: 'forwards' },
     )
   },
   finish(p, speed) {
@@ -109,7 +152,7 @@ const scene = new HillScene({
     scene.audioFx.cue(record ? 'record' : 'over')
     profiles.save(result)
     message(byId('best'), meters(profiles.best))
-    panels.result(result, record)
+    panels.result(result, record, p.coins)
   },
 })
 
@@ -125,8 +168,9 @@ function start() {
   home.hidden = true
   hud.hidden = false
   feedback.textContent = ''
+  byId('crossing').textContent = ''
+  banked = 0
   scene.startRun()
-  scene.cameras.main.flash(180, 246, 232, 213)
 }
 
 function pause() {
@@ -145,6 +189,8 @@ function resume() {
 function menu() {
   clearControls()
   scene.home()
+  if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur()
+  refresh()
   panels.hide()
   home.hidden = false
   hud.hidden = true
@@ -194,7 +240,21 @@ document.addEventListener('click', (e) => {
 })
 
 window.addEventListener('keydown', (e) => {
-  if (document.querySelector('dialog[open]')) return
+  if (panel.open) {
+    if (scene.run?.over && e.code === 'Space' && !e.repeat && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      start()
+    }
+    return
+  }
+  if (e.code === 'KeyF' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else
+      void byId('stage')
+        .requestFullscreen?.()
+        .catch(() => {})
+    return
+  }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     e.preventDefault()
     if (!e.repeat) pause()
@@ -207,7 +267,7 @@ window.addEventListener('keydown', (e) => {
   if (!scene.run && !home.hidden) start()
   if (scene.run && !scene.paused) {
     space = true
-    scene.held = true
+    scene.press()
   }
 })
 window.addEventListener('keyup', (e) => {
@@ -221,7 +281,7 @@ game.addEventListener('pointerdown', (e) => {
   e.preventDefault()
   game.setPointerCapture(e.pointerId)
   pointers.add(e.pointerId)
-  scene.held = true
+  scene.press()
 })
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
   game.addEventListener(type, (e) => {
@@ -244,6 +304,9 @@ new Phaser.Game({
   width: window.innerWidth,
   height: window.innerHeight,
   scale: { mode: Phaser.Scale.NONE },
+  // We own the fixed-step accumulator. Phaser's startup smoothing would
+  // otherwise stretch the first descent on displays below its target rate.
+  fps: { smoothStep: false },
   banner: false,
   audio: { noAudio: true },
   input: { keyboard: false, mouse: false, touch: false },

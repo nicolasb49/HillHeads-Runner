@@ -74,7 +74,7 @@ test('each course mixes long descents, short ramps, deep bowls and gentle stretc
 test('the height profile does not repeat at a dominant hill spacing', () => {
   for (const seed of seeds) {
     const terrain = new Terrain(seed)
-    const heights = Array.from({ length: 3000 }, (_, i) => terrain.sample(i * 16).y)
+    const heights = Array.from({ length: 3000 }, (_, i) => terrain.sample(i * 16).relief)
     const mean = heights.reduce((sum, y) => sum + y, 0) / heights.length
     const centered = heights.map((y) => y - mean)
     // Scan periods from 400 to 1,600 px, including the old ~800 px rhythm.
@@ -86,6 +86,17 @@ test('the height profile does not repeat at a dominant hill spacing', () => {
         squares += centered[i] ** 2
       }
       assert.ok(product / squares < 0.6, `repeating terrain at ${lag * 16} px for seed ${seed}`)
+    }
+  }
+})
+
+test('the mean descent never distorts local relief', () => {
+  for (const seed of seeds) {
+    const t = new Terrain(seed)
+    for (const x of [0, 4000, 40000, 400000]) {
+      const p = t.sample(x)
+      assert.ok(Math.abs(p.y - 0.045 * x - p.relief) < 1e-8)
+      assert.ok(Math.abs(p.relief) < 240)
     }
   }
 })
