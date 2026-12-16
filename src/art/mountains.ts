@@ -112,7 +112,7 @@ export function paintMountains(c: Ctx, ridge: Ridge, layer: number, light: Light
   const { distant, rock, ridge: mid, sunlit, horizon } = light
   const base = [distant, mid, rock][layer]
   const foot = mix(base, horizon, [0.68, 0.57, 0.44][layer])
-  const snow = mix(base, sunlit, layer === 1 ? 0.7 : 0.82)
+  const snow = mix(base, sunlit, layer === 1 ? 0.38 : 0.54)
   c.save()
   c.clip(ridge.outline)
   c.fillStyle = gradient(c, 315, 700, base, foot)
@@ -120,10 +120,13 @@ export function paintMountains(c: Ctx, ridge: Ridge, layer: number, light: Light
   c.fillStyle = gradient(c, 320, 675, mix(base, rock, 0.45), foot)
   c.fill(ridge.shadow)
   c.fillStyle = gradient(c, 315, 630, mix(base, sunlit, 0.36), foot)
+  c.globalAlpha=0.23
   c.fill(ridge.rock)
+  c.globalAlpha=0.86
   c.fillStyle = gradient(c, 310, 585, snow, foot)
   c.fill(ridge.snow)
   c.fillStyle = gradient(c, 340, 540, sunlit, mix(foot, snow, 0.16))
+  c.globalAlpha=0.36
   c.fill(ridge.glint)
   c.restore()
 }

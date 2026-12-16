@@ -1,10 +1,10 @@
 // The sky, exposed rock, forests and snow share the same light cycle.
 // Colours are in sRGB, ordered from the zenith to the closest snow shadows.
 const day = {
-  zenith: '#486981', sky: '#aac6cf', horizon: '#fff1d6', glow: '#ffdfa8',
-  distant: '#adbbc3', ridge: '#7792a5', rock: '#506d85', sunlit: '#f5f2e6',
-  foothill: '#506f82', forest: '#354f66', tree: '#243d50',
-  rim: '#fff9e9', snow: '#dae7ed', shade: '#9ab3c9', deep: '#637e9e',
+  zenith: '#52649a', sky: '#f39489', horizon: '#ffe6ad', glow: '#ffb162',
+  distant: '#e69d8c', ridge: '#ba7d92', rock: '#74638c', sunlit: '#ffdbaf',
+  foothill: '#554878', forest: '#37395e', tree: '#252840',
+  rim: '#fff3d4', snow: '#e8cad4', shade: '#a494c1', deep: '#514d81',
 }
 const sunset = {
   zenith: '#454663', sky: '#df8c7c', horizon: '#ffd4a0', glow: '#ff9e50',
@@ -26,11 +26,9 @@ const dawn = {
 }
 
 export const titleLight = {
-  zenith: '#304866', sky: '#b8989d', horizon: '#ffdfbc', glow: '#ffb46c',
-  distant: '#cea9a2', ridge: '#8b8295', rock: '#525a74', sunlit: '#ffe1c1',
-  foothill: '#43546b', forest: '#293f54', tree: '#14283a',
-  rim: '#fff0d4', snow: '#b3b4c6', shade: '#697d9a', deep: '#2c405b',
-  night: 0, warmth: 1,
+  ...day, zenith:'#343b70',sky:'#ec8386',horizon:'#ffda96',
+  snow:'#a69bc4',shade:'#57558b',deep:'#202445',tree:'#191d39',
+  night: 0, warmth: 0.84,
 }
 
 export type Light = typeof titleLight
@@ -52,7 +50,7 @@ export function daylight(x: number): Light {
   const blend = t * t * (3 - 2 * t)
   const light = {
     night: i === 1 ? blend : i === 2 ? 1 - blend : 0,
-    warmth: i % 2 === 0 ? blend : 1 - blend,
+    warmth: [0.65,1,0,1][i]*(1-blend)+[1,0,1,0.65][i]*blend,
   } as Light
   for (const key of keys) light[key] = mix(cycle[i][key], cycle[i + 1][key], blend)
   return light

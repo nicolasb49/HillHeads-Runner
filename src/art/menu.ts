@@ -8,15 +8,15 @@ export type Outfit = { skin?: string; boardColor?: string; style: RiderStyle; fa
 // A fixed overlook on the first ridge. Only wind-driven details move here.
 export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit) {
   const narrow = w / h < 0.96
-  const size = Math.min(h * 0.202, w * 0.238)
-  const x = w * (narrow ? 0.31 : 0.235)
+  const size = Math.min(h * 0.177, w * 0.245)
+  const x = w * (narrow ? 0.285 : 0.246)
   const edge = (px: number) => {
     const u = px / w
     return (
       h *
       (narrow
         ? 0.565 + 0.116 * u - 0.019 * Math.cos(u * 5.2)
-        : 0.612 + 0.173 * u - 0.044 * Math.cos(u * 5.5) + 0.012 * Math.sin(u * 12))
+        : 0.575 + 0.214 * u - 0.044 * Math.cos(u * 5.5) + 0.012 * Math.sin(u * 12))
     )
   }
   const y = edge(x)
@@ -39,7 +39,7 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
   ]
   for (const [q, s] of groups) {
     const u = q * w
-    fir(c, u, edge(u) + 8, s * treeScale, Math.floor(rand() * 100), light.tree, '#485877')
+    fir(c, u, edge(u) + 8, s * treeScale, Math.floor(rand() * 100), light.tree, '#383158')
   }
 
   c.save()

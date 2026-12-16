@@ -25,7 +25,7 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
   c.fillRect(0, 0, w, 1000)
 
   const rand = random(3787)
-  const stars = menu ? 0.28 : night + warmth * 0.1
+  const stars = menu ? 0.54 : night + warmth * 0.1
   if (stars > 0) {
     for (let i = 0; i < 160; i++) {
       const x = rand() * w
@@ -36,13 +36,13 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
     c.globalAlpha = 1
   }
 
-  const x = w * (menu ? 0.675 : 0.73 - 0.07 * warmth)
-  const y = (menu ? 380 : 200 + warmth * 235) + night * 300
-  const r = menu ? 49 : 34 + warmth * 14
+  const x = w * (menu ? 0.71 : 0.74 - 0.05 * warmth)
+  const y = (menu ? 350 : 170 + warmth * 222) + night * 300
+  const r = menu ? 76 : 49 + warmth * 19
   c.globalAlpha = 1 - night
   glow(c, x, y, 510, warm + '9c')
   glow(c, x, y, 190, '#fff0bdad')
-  glow(c, x, y, r * 1.43, '#fff3cb')
+  for (const radius of [1.32,1.72,2.25]) oval(c,'#ffe9a817',x,y,r*radius)
   oval(c, '#fffbe2', x, y, r)
   const moonX = w * 0.6
   const moonY = 480 - night * 285
@@ -166,6 +166,44 @@ function tile(c: Ctx, width: number, span: number, offset: number, draw: () => v
   c.restore()
 }
 
+// Gondolas crossing the saddle behind the foreground pines.
+function cableway(c:Ctx,width:number,t:number,light:Light){
+  const narrow=width<980
+  const length= Math.min(width*0.52,850)
+  const start=width-length
+  const height=(u:number)=> 690- (narrow?289:414)*u+48*u*(1-u)
+  c.save()
+  c.translate(start,0)
+  c.strokeStyle=light.tree
+  c.globalAlpha=0.76
+  c.lineWidth=1.6
+  c.beginPath()
+  c.moveTo(0,height(0))
+  c.quadraticCurveTo(length/2,(height(0)+height(1))/2+24,length,height(1))
+  c.stroke()
+  for(let i=0;i<3;i++){
+    const u=wrap(0.69+i*0.4-t*0.009,1.2)
+    c.save()
+    c.translate(u*length,height(u))
+    c.scale(narrow?0.68:1,narrow?0.68:1)
+    c.rotate(0.048*Math.sin(t*1.7+i))
+    c.beginPath()
+    c.moveTo(-5,2)
+    c.lineTo(5,-2)
+    c.moveTo(0,0)
+    c.lineTo(0,14)
+    c.stroke()
+    c.fillStyle=light.tree
+    c.beginPath()
+    c.roundRect(-14,13,28,22,6)
+    c.fill()
+    c.fillStyle='#ffb377'
+    for(const x of [-10,1])c.fillRect(x,17,9,8)
+    c.restore()
+  }
+  c.restore()
+}
+
 export class Alps {
   private width = 0
   private ridges: ReturnType<typeof mountains>[] = []
@@ -198,6 +236,7 @@ export class Alps {
     c.globalAlpha = 1
     c.fillStyle = gradient(c, 396, 693, light.horizon + '00', light.horizon + '91')
     c.fillRect(0, 396, width, 310)
+    if(menu) cableway(c,width,t,light)
     const base = [mix(light.ridge, light.horizon, 0.24), light.foothill, light.forest]
     for (const [i, woods] of this.woods.entries()) {
       const offset = center + travel * [0.097, 0.17, 0.285][i]
