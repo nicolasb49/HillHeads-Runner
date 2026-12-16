@@ -160,7 +160,7 @@ export class Panels {
         <li>${icon('downhill')}<div><h3>Tippen zum Springen</h3>Du fährst von allein los. Tippe auf die Piste, klicke oder drücke die Leertaste. An einer Kuppe fliegst du besonders weit.</div></li>
         <li>${icon('star')}<div><h3>Halten für einen Salto</h3>Halte nach dem Absprung weiter gedrückt. Lass los, wenn der Bogen am Board gold aufleuchtet. Für einen zweiten Salto hältst du länger. Landest du verdreht, stürzt du.</div></li>
         <li>${icon('uphill')}<div><h3>Schwung holen</h3>Halte ↓, den Doppelpfeil oder die rechte Maustaste bergab und lass in der Mulde los. Damit duckst du dich auch unter Toren und sinkst im Flug schneller. Wimpelseile verlängern deine Kombo.</div></li>
-        <li>${icon('clock')}<div><h3>Der Lawine entkommen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Mit Schub kannst du Hindernisse durchbrechen. Unter zwölf Sekunden holt die Lawine auf.</div></li>
+        <li>${icon('clock')}<div><h3>Der Lawine entkommen</h3>Ein Treffer kostet Tempo und 1,5 Sekunden. Leuchtet die Spitze des Boards, kannst du Hindernisse durchbrechen. Unter zwölf Sekunden holt die Lawine auf.</div></li>
       </ol>
       ${button('start', 'Spielen', 'play', 'primary')}`,
       'help',

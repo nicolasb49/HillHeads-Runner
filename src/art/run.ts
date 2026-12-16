@@ -110,27 +110,62 @@ function snowfield(c: Ctx, terrain: Terrain, left: number, right: number, bottom
 type Burst = { x: number; y: number; angle: number; age: number; flips: number }
 const burstLife = 0.56
 
-// The rings stay on the contact patch while the board accelerates away.
+// A fan of powder continues along the tangent of the impact, catching
+// the light for half a second as the rider pulls ahead.
 function touchdown(c: Ctx, burst: Burst) {
   const u = burst.age / burstLife
   const rand = random(121)
   c.save()
   c.translate(burst.x, burst.y)
   c.rotate(burst.angle)
+  const reach = 1 - (1 - u) ** 3
+  const strength = Math.min(1.45, 0.8 + burst.flips * 0.25)
   c.globalAlpha = (1 - u) ** 1.5
   c.strokeStyle = '#fff9ce'
-  c.lineWidth = 4
-  for (const size of [1, 0.68]) {
-    const radius = size * (30 + 146 * (1 - (1 - u) ** 3))
-    c.beginPath()
-    c.ellipse(0, 0, radius, radius * 0.16, 0, 0, Math.PI * 2)
-    c.stroke()
+  c.lineWidth = 3.5
+  c.beginPath()
+  c.ellipse(0, 0, 36 + reach * 146, 6 + reach * 16, 0, 0, Math.PI * 2)
+  c.stroke()
+  for (let i = 0; i < 20; i++) {
+    const length = (38 + rand() * 134) * strength * reach
+    const h = Math.sin(u * Math.PI) * (8 + 65 * rand()) * strength
+    const r = (8 + 23 * rand()) * (1 - u * u)
+    oval(c, i % 3 ? '#fffbf180' : '#f5ffffa6', -length, -h, r * 1.8, r * 0.67, 0.44)
   }
   for (let i = 0; i < 10 + burst.flips * 10; i++) {
     const vx = (rand() - 0.34) * 360
     const vy = (0.32 + rand()) * (burst.flips ? 240 : 135)
     const size = (3 + rand() * 8) * (1 - u)
     sparkle(c, vx * u, -vy * u + 100 * u * u, size, i % 3 ? '#fff' : '#ffe076')
+  }
+  c.restore()
+}
+
+// Only a live boost lets the board break through an obstacle. Its leading
+// edge fades with the remaining protection, independently of the speed trail.
+function bowWave(c: Ctx, p: RunPhysics, size: number, t: number) {
+  c.save()
+  c.rotate(p.angle)
+  c.scale(size / 100, size / 100)
+  c.translate(0, -36)
+  const fade = Math.min(1, p.boostLeft * 3)
+  c.globalAlpha = fade * 0.94
+  const edge = c.createLinearGradient(36, 0, 74, 0)
+  edge.addColorStop(0, '#fff8c300')
+  edge.addColorStop(1, '#fffce9f7')
+  c.fillStyle = edge
+  c.beginPath()
+  c.moveTo(20, -58)
+  c.bezierCurveTo(84, -38, 88, 18, 42, 37)
+  c.bezierCurveTo(76, 11, 69, -32, 20, -58)
+  c.fill()
+  for (let i = 0; i < 7; i++) {
+    const phase = (i / 7 + t * 1.24) % 1
+    const angle = -0.85 + ((i * 13) % 7) * 0.26
+    c.globalAlpha = fade * Math.sin(Math.PI * phase)
+    const x = 70 * Math.cos(angle) - phase ** 2 * 72
+    const y = 44 * Math.sin(angle) - 6
+    line(c, '#fffae8', 2, x, y, x - 5 - phase * 10, y)
   }
   c.restore()
 }
@@ -331,7 +366,7 @@ export class TrackingView {
     if (p.rotating && !p.crashed) {
       // Keep the timing cue beside the deck. A warm segment marks the
       // upcoming release, even when the player's eyes track the rider.
-      const turn = p.turns - Math.floor(p.turns + p.landingTolerance)
+      const turn = p.turns % 1
       const release = !!p.releaseTurn
       const radius = playerSize * 0.79
       const top = -Math.PI * 0.5
@@ -349,8 +384,12 @@ export class TrackingView {
       c.globalAlpha = Math.min(1, p.spinRate * 4)
       sweep('#15364559', 0, 1, 3.8)
       sweep('#fffdf3cc', turn - 0.24, turn, 3.4)
-      const zone = p.landingTolerance - 0.045
-      sweep(release ? '#fff4bd' : '#ffc458', -zone, zone, release ? 6.5 : 4.2)
+      sweep(
+        release ? '#ffbd39' : '#ffecc2',
+        -p.landingTolerance + 0.01,
+        p.landingTolerance - 0.06,
+        release ? 7 : 4,
+      )
       const a = top - turn * turnAngle
       oval(c, release ? '#ffad28' : '#fff', radius * Math.cos(a), radius * Math.sin(a), 6.2)
       if (release) {
@@ -392,6 +431,7 @@ export class TrackingView {
       c.globalAlpha = 1
     }
     c.translate(x, y - 1)
+    if (p.boostLeft && this.motion && !p.rotating) bowWave(c, p, playerSize, t)
     c.rotate(angle)
     // Rotate around the tucked rider’s centre of mass.
     c.translate(0, -playerSize * 0.36)
