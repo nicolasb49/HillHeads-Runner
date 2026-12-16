@@ -126,8 +126,10 @@ const scene = new HillScene({
     message(sequence, current ? moves[current].name + (multiplier > 1 ? '  ×' + multiplier : '') : '')
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
-    message(byId('speed'), kmh(p.speed) + ' km/h')
-    byId('speed').classList.toggle('boost', p.boostLeft > 0)
+    message(byId('speed'), String(kmh(p.speed)))
+    const thrust = byId('thrust')
+    thrust.parentElement!.classList.toggle('boost', p.boostLeft > 0)
+    thrust.style.transform = 'scaleX(' + Math.min(1, p.boostLeft / 3) + ')'
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
@@ -138,7 +140,6 @@ const scene = new HillScene({
     pumpButton.style.setProperty('--charge', p.pump * 360 + 'deg')
     const next = p.course.items.find((o) => o.x > p.x && o.x - p.x < Math.max(340, p.vx * 1.15))
     const blocked = next?.kind === 'stone' || next?.kind === 'logs'
-    hud.classList.toggle('dark', p.distance % 800 > 182 && p.distance % 800 < 578)
     byId('guide').classList.toggle('go', p.sweetSpot || !!p.releaseTurn)
     let hint = ''
     if (p.grinding) hint = 'Grind · ' + Math.floor(p.grindMeters) + ' m'
@@ -192,6 +193,7 @@ const scene = new HillScene({
       (tricks.length > 2 ? tricks.length + ' Tricks' : tricks.join(' + ')) ||
       (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
+    feedback.classList.toggle('multi', tricks.length > 1)
     if (!crash) {
       byId('seconds').animate([{ color: '#fcbe43', scale: 1.22 }, { scale: 1 }], {
         duration: 580,

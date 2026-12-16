@@ -11,7 +11,7 @@ dialog {
   margin: auto;
   border: 1px solid rgb(255 249 235 / 20%);
   border-radius: 26px;
-  background: linear-gradient(155deg, #234b51ed, #0d2935f5 82%);
+  background: linear-gradient(155deg, #2a3559f5, #101c39f7 82%);
   color: var(--snow);
   font: inherit;
   font-size: 15px;
@@ -23,7 +23,7 @@ dialog {
   scrollbar-width: thin;
 }
 dialog::backdrop {
-  background: #0e203743;
+  background: #11193357;
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
 }
