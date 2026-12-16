@@ -589,3 +589,68 @@ h1 {
     bottom: 21%;
   }
 }
+
+.trick-controls {
+  position: absolute;
+  right: max(var(--pad), env(safe-area-inset-right));
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  text-align: right;
+  color: #fff;
+}
+#moves {
+  display: flex;
+  gap: 5px;
+}
+#moves button {
+  position: relative;
+  flex-direction: column;
+  border-radius: 15px;
+  min-width: 72px;
+  height: 54px;
+  background: #152944ab;
+  border: 1px solid #ffffff3b;
+  box-shadow: 0 4px 14px #10244114;
+  font-size: 11px;
+  font-weight: 580;
+  touch-action: none;
+}
+#moves kbd {
+  font: 600 21px/1.1 system-ui;
+}
+#moves button.done {
+  color: #ffe3a2;
+  border-color: #ffda88;
+}
+#moves button.active {
+  background: #ffe0a2;
+  transform: translateY(-4px);
+  color: var(--ink);
+  transition-duration: 55ms;
+}
+#sequence {
+  margin-bottom: 10px;
+  font-size: 1.15em;
+  font-weight: 750;
+  text-shadow:
+    0 1px 5px #0e193b,
+    0 0 20px #0e193b85;
+}
+@media (max-width: 1020px), (max-height: 540px) {
+  #moves button {
+    min-width: 44px;
+    height: 44px;
+  }
+  #moves button span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #guide {
+    bottom: max(75px, calc(env(safe-area-inset-bottom) + 60px));
+  }
+  #crossing {
+    bottom: max(132px, 21%);
+  }
+  .trick-controls {
+    bottom: max(1.6vh, env(safe-area-inset-bottom));
+  }
+}

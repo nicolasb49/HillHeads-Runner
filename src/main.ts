@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import './ui/game.css'
 import { HillScene } from './game/scene'
 import { regionIndex, regions } from './art/light'
+import { directions, moves, type Trick } from './game/tricks'
 import { kmh } from './game/physics'
 import { Profiles } from './game/profiles'
 import { icon } from './ui/icons'
@@ -21,6 +22,38 @@ const pointers = new Set<number>()
 const pumps = new Set<number>()
 let down = false
 const pumpButton = byId('pump')
+const sequence = byId('sequence')
+const moveKeys = directions.map((move) => {
+  const button = document.createElement('button')
+  const { arrow, name } = moves[move]
+  button.type = 'button'
+  button.title = arrow + ' ' + name
+  button.innerHTML = '<kbd>' + arrow + '</kbd><span>' + name + '</span>'
+  byId('moves').append(button)
+  button.addEventListener('pointerdown', (event) => {
+    if (!scene.run || scene.paused || event.button !== 0) return
+    event.preventDefault()
+    button.setPointerCapture(event.pointerId)
+    if (move === 'rocket' && scene.run.grounded) {
+      pumps.add(event.pointerId)
+      syncPump()
+    } else scene.move = move
+  })
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    button.addEventListener(type, (event) => {
+      if (pumps.delete(event.pointerId)) syncPump()
+    })
+  }
+  button.addEventListener('click', (event) => {
+    if (!event.detail && scene.run && !scene.paused) scene.move = move
+  })
+  return { move, button }
+})
+
+function moveNames(line: Trick[]) {
+  return line.map((move) => moves[move].name)
+}
+
 function syncPump() {
   scene.pumping = down || pumps.size > 0
   pumpButton.classList.toggle('active', scene.pumping)
@@ -78,6 +111,19 @@ const scene = new HillScene({
       banked = p.coins
       byId('coins').animate([{ scale: 1.26 }, { scale: 1 }], { duration: 170 })
     }
+    const line = p.line
+    for (const { button, move } of moveKeys) {
+      button.classList.toggle('active', line.active === move || (move === 'rocket' && scene.pumping))
+      button.classList.toggle('done', line.pending.includes(move))
+      if (move === 'rocket') {
+        const name = p.grounded ? 'Ducken' : moves.rocket.name
+        message(button.lastElementChild as HTMLElement, name)
+        if (button.title !== '↓ ' + name) button.title = '↓ ' + name
+      }
+    }
+    const current = line.active ?? line.pending.at(-1)
+    const multiplier = line.pending.length + p.pendingFlips + p.grinds
+    message(sequence, current ? moves[current].name + (multiplier > 1 ? '  ×' + multiplier : '') : '')
     message(byId('coins'), String(p.coins))
     message(byId('distance'), meters(p.distance))
     message(byId('speed'), kmh(p.speed) + ' km/h')
@@ -102,6 +148,8 @@ const scene = new HillScene({
     else if (p.grounded && blocked && !p.boostLeft && p.distance < 90) hint = 'Tippen zum Springen'
     else if (p.grounded && p.distance < 23 && !scene.pumping) hint = 'Tippen zum Springen · Halten für Salto'
     else if (p.rotating && !p.totalFlips && p.turns < 0.8) hint = 'Bei Gold loslassen'
+    else if (!p.grounded && p.airtimeLeft > 0.4 && !p.rotating && !current && !p.trickScore)
+      hint = 'Pfeile für Tricks'
     byId('guide').hidden = !hint
     if (hint !== tip) {
       tip = hint
@@ -137,10 +185,11 @@ const scene = new HillScene({
   landing(p, crash) {
     const tricks = []
     if (p.flips) tricks.push((p.flips > 1 ? p.flips + '× ' : '') + 'Backflip')
-    if (p.grabbed) tricks.push('Indy')
+    if (p.landedMoves.length) tricks.push(...moveNames(p.landedMoves))
+    else if (p.grabbed) tricks.push('Indy')
     if (p.landedGrinds) tricks.push('Grind')
     const trick =
-      tricks.join(' + ') ||
+      (tricks.length > 2 ? tricks.length + ' Tricks' : tricks.join(' + ')) ||
       (p.hills >= 2 ? p.hills + ' Hügel' : p.launch > 0.44 ? 'Perfekter Absprung' : 'Sanft gelandet')
     feedback.replaceChildren(crash ? 'Sturz' : trick)
     if (!crash) {
@@ -299,11 +348,14 @@ window.addEventListener('keydown', (e) => {
         .catch(() => {})
     return
   }
-  if (e.code === 'ArrowDown' && scene.run && !scene.paused) {
+  const move = directions.find((m) => e.code === moves[m].key)
+  if (move && scene.run && !scene.paused && !e.metaKey && !e.ctrlKey && !e.altKey) {
     e.preventDefault()
     if (!e.repeat) {
-      down = true
-      syncPump()
+      if (move === 'rocket' && scene.run.grounded && !space) {
+        down = true
+        syncPump()
+      } else scene.move = move
     }
     return
   }
@@ -416,6 +468,12 @@ if (import.meta.env.DEV) {
           sweetSpot: p.sweetSpot,
           airtimeLeft: p.airtimeLeft,
           grab: p.grab,
+          speedKmh: kmh(p.speed),
+          activeTrick: p.line.active ?? null,
+          pose: p.line.pose,
+          moves: p.line.pending,
+          landedMoves: p.landedMoves,
+          pendingScore: p.pendingScore,
           avalanche: p.avalanche,
           region: regions[regionIndex(p.distance)],
           grinding: p.grinding,
