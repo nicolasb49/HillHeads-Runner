@@ -1,77 +1,12 @@
+import { difficulty, Terrain } from './terrain.ts'
+
+export { Terrain }
+
 // Coordinates in world pixels, positive Y down. The boarder stands about 2 m tall.
 export const PX_PER_METER = 40
 export const kmh = (speed: number) => Math.round((speed / PX_PER_METER) * 3.6)
-const HALF_HILL = 402
-const START_OFFSET = 66
 const GRAVITY = 1_450
 const MIN_SPEED = 220
-
-function difficulty(x: number): number {
-  return Math.min(1, Math.max(0, x / 36_000))
-}
-
-// Hash an index rather than advancing an RNG. The camera can sample ahead
-// of the player or revisit a hill without changing the course.
-function noise(n: number): number {
-  n = Math.imul(n ^ (n >>> 16), 0x7feb352d)
-  n = Math.imul(n ^ (n >>> 15), 0x846ca68b)
-  return ((n ^ (n >>> 16)) >>> 0) / 0x80000000 - 1
-}
-
-type Knot = { index: number; x: number; y: number }
-type Profile = { y: number; slope: number; curvature: number }
-
-export class Terrain {
-  private readonly seed: number
-  private readonly knots: Knot[] = []
-
-  constructor(seed: number) {
-    this.seed = Math.imul(seed, 0x9e3779b9)
-  }
-
-  private knot(index: number): Knot {
-    const slot = index & 31
-    const cached = this.knots[slot]
-    if (cached?.index === index) return cached
-
-    const center = index * HALF_HILL - START_OFFSET
-    const level = difficulty(center)
-    const key = this.seed + 2 * index
-    const offset = noise(key) * (37 + 35 * level)
-    const height = 106 + 24 * level + noise(key + 1) * (14 + 10 * level)
-    // The opening descent is equally forgiving for every seed.
-    const opening = index === 0 || index === 1
-    const point = {
-      index,
-      x: center + (opening ? 0 : offset),
-      y: (index % 2 === 0 ? -1 : 1) * (opening ? 106 : height),
-    }
-    this.knots[slot] = point
-    return point
-  }
-
-  sample(x: number): Profile {
-    let i = Math.floor((x + START_OFFSET) / HALF_HILL)
-    // The jitter is smaller than half a cell, so at most one correction.
-    if (x < this.knot(i).x) i--
-    else if (x >= this.knot(i + 1).x) i++
-    const a = this.knot(i)
-    const b = this.knot(i + 1)
-
-    // Half cosines meet with horizontal tangents. Use their analytic slope
-    // and signed curvature for both riding and takeoff.
-    const w = Math.PI / (b.x - a.x)
-    const phase = (x - a.x) * w
-    const amplitude = (b.y - a.y) / 2
-    const cos = Math.cos(phase)
-    const slope = amplitude * w * Math.sin(phase)
-    return {
-      y: a.y + amplitude * (1 - cos),
-      slope,
-      curvature: (amplitude * w * w * cos) / (1 + slope * slope) ** 1.5,
-    }
-  }
-}
 
 export type RunEvent = 'perfect' | 'land' | 'jump'
 
@@ -120,7 +55,7 @@ export class RunPhysics {
     // Avoid leaving a fraction of a nanosecond on the clock after 6000 ticks.
     this.timeLeft = this.timeLeft > dt + 1e-9 ? this.timeLeft - dt : 0
     const level = difficulty(this.x)
-    const cap = 900 + level * 120
+    const cap = 865 + level * 65
     return this.grounded ? this.ride(dt, held, cap) : this.fly(dt, held, cap, level)
   }
 
@@ -130,25 +65,32 @@ export class RunPhysics {
     // Tucking increases the pull down the hill, but also costs momentum
     // when climbing. A little rolling resistance keeps speed in check.
     const gravity = GRAVITY + (held ? 930 : 0)
-    const acceleration = gravity * sin - 0.32 * (initial - MIN_SPEED)
-    const speed = Math.min(cap, Math.max(MIN_SPEED, initial + acceleration * dt))
-    this.x += (this.vx / initial) * (initial + speed) * 0.5 * dt
+    const drag = 0.24 * (initial - MIN_SPEED)
+    const midSpeed = initial + (gravity * sin - drag) * dt * 0.5
+    this.x += (this.vx / initial) * midSpeed * dt
     const ground = this.terrain.sample(this.x)
+    // Integrate over the actual change of height, even on a tight transition.
+    const drop = ground.y - this.y
+    const speedSquared = initial * initial + 2 * (gravity * drop - drag * midSpeed * dt)
+    const speed = Math.min(cap, Math.sqrt(Math.max(MIN_SPEED * MIN_SPEED, speedSquared)))
     this.y = ground.y
     this.align(speed, ground.slope)
 
     // Store compression during the descent. A release around the bottom
     // carries through to the steep part of the launch ramp.
     if (sin < 0 && this.vy >= 0) this.charge = 0
-    if (held && this.vy > 0) this.charge = Math.min(1, this.charge + (this.vy * dt) / 95)
+    if (held && drop > 0) this.charge = Math.min(1, this.charge + drop / 95)
     // Require a fresh tuck so grazing a crest can't cause a second jump.
-    if (held || ground.slope >= 0 || speed < 390 || this.charge < 0.1) return null
+    if (held || ground.slope >= 0 || speed < 390 || this.charge < 0.25) return null
 
     // At a convex crest the runner loses contact when following the arc
     // would require a negative normal force. A charged release helps lift.
     const support = (GRAVITY * this.vx) / speed - ground.curvature * speed * speed
     if (support > this.charge * 1_060) return null
-    this.vy -= this.charge * 215
+    // Scale the pop to the remaining climb. Subtract the vertical speed the
+    // ramp already supplied, so short rollers don't get a full bowl-sized kick.
+    const lift = Math.sqrt(2 * GRAVITY * ground.rise * 1.28) + this.vy
+    this.vy -= this.charge * Math.min(280, Math.max(65, lift))
     this.charge = 0
     this.grounded = false
     this.airTime = 0
@@ -157,7 +99,9 @@ export class RunPhysics {
 
   private fly(dt: number, held: boolean, cap: number, level: number): RunEvent | null {
     this.airTime += dt
-    const g = GRAVITY * (held ? 1.85 : 1)
+    // Ease in the dive so immediately pressing again still clears the lip.
+    const dive = held ? Math.min(1, this.airTime / 0.16) : 0
+    const g = GRAVITY * (1 + 0.85 * dive)
     this.x += this.vx * dt
     this.y += (this.vy + g * dt * 0.5) * dt
     this.vy += g * dt
@@ -166,7 +110,7 @@ export class RunPhysics {
 
     const slope = ground.slope
     const error = Math.abs(this.angle - Math.atan(slope))
-    const perfect = this.airTime >= 0.25 && slope > 0.22 && error < 0.48 - 0.17 * level
+    const perfect = this.airTime >= 0.25 && slope > 0.18 && error < 0.56 - 0.18 * level
     // Preserve the component along the surface. Steep impacts shed speed.
     const tangent = (this.vx + this.vy * slope) / Math.sqrt(1 + slope * slope)
     this.y = ground.y

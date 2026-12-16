@@ -24,7 +24,9 @@ pnpm dev
 3. **Lass in der Talsohle los.** Das Board nimmt den Schwung mit auf die nächste Kuppe. Mit ausreichend Geschwindigkeit hebst du ab.
 4. **Drücke im Flug erneut**, um schneller zu sinken. Ziele auf die abfallende Seite des nächsten Hügels. Je besser dein Flugwinkel zum Hang passt, desto weniger Tempo verlierst du.
 
-Eine perfekte Landung bringt einen Stern und Bonuszeit bis zum Maximum von 50 Sekunden. Mehrere perfekte Landungen in Folge bilden eine Serie. Im Verlauf der ersten 900 Meter werden die Hügel steiler und unregelmäßiger, das Höchsttempo steigt und das Zeitfenster für eine perfekte Landung wird enger.
+Auf kurzen, steilen Hügeln lohnt es sich oft, schon vor dem höchsten Punkt des Sprungs wieder zu drücken. So triffst du den kurzen Gegenhang. Wenn die nächste Abfahrt weit ausläuft, lass das Board länger gleiten. Auf flachen Talböden kannst du mit dem Loslassen bis kurz vor den Anstieg warten.
+
+Eine perfekte Landung bringt einen Stern und Bonuszeit bis zum Maximum von 50 Sekunden. Mehrere perfekte Landungen in Folge bilden eine Serie. Auf den ersten 900 Metern werden die steilsten Rampen anspruchsvoller, die Täler tiefer und der zulässige Landewinkel enger. Das Höchsttempo am Boden steigt von rund 78 auf 84 km/h.
 
 Mit **Esc**, **P** oder der Pausentaste hältst du an. Beim Fensterwechsel pausiert das Spiel automatisch. Nur zu Ende gefahrene Runden zählen für die Bestenliste. Sie zeigt die zehn längsten Abfahrten und die Zahl der perfekten Landungen.
 
@@ -50,7 +52,8 @@ Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränk
 
 ## Aufbau
 
-- [Physik und Gelände](src/game/physics.ts) laufen unabhängig von Phaser. Ein Startwert bestimmt die Höhen und Abstände der Kuppen. Ein Ringpuffer hält nur die zuletzt benötigten Stützpunkte. Die Simulation nutzt Hangneigung und Krümmung für die Fahrt am Boden, Schwerkraft für die Flugbahn und die Geschwindigkeitskomponente entlang des Hangs für die Landung.
+- Der [Geländegenerator](src/game/terrain.ts) mischt je nach Seed lange Abfahrten, kurze Hügelketten, tiefe Mulden, flache Passagen und Sprungrampen. Höhe, Neigung und Krümmung der Polynomkurven fünften Grades stimmen an den Übergängen überein. Ein Ringpuffer hält acht Streckenabschnitte vor. Die Kamera kann beliebig weit vorausschauen, ohne den Verlauf zu verändern.
+- Die [Fahrphysik](src/game/physics.ts) nutzt dieselbe Kurve wie die Grafik. Der Höhenunterschied bestimmt die Änderung der Bewegungsenergie. Krümmung, Tempo und gespeicherter Schwung bestimmen den Absprung. Wie viel zusätzlicher Auftrieb nötig ist, hängt von der verbleibenden Höhe bis zur Kuppe ab.
 - [Phaser-Szene](src/game/scene.ts) führt die Simulation in festen Schritten von 1/120 Sekunde aus. Ein eigenes Canvas-Spielobjekt zeichnet die Welt. Die Ansicht folgt der Figur und zoomt bei mehr Tempo heraus.
 - [Grafik](src/art/) enthält die gezeichnete Figur, Schneepartikel, die Piste und zwischengespeicherte Parallax-Ebenen. Der Himmel wechselt streckenabhängig zwischen Tag, Abend und Nacht.
 - [Oberfläche](src/ui/) enthält Menüs und Fotoeditor. [Profile](src/game/profiles.ts) verwaltet die lokalen Daten. [Sound](src/game/sound.ts) erzeugt die Geräusche über die Web Audio API.
