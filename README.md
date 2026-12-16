@@ -19,12 +19,13 @@ pnpm dev
 
 ## Erste Abfahrt
 
-1. Wähle **Spielen** oder starte mit der Leertaste.
-2. **Lass das Board laufen.** Es beschleunigt von allein. Drücke an einer ansteigenden Kuppe die Leertaste, klicke oder tippe auf die Piste. Du springst sofort.
-3. **Halte weiter gedrückt**, um einen Rückwärtssalto einzuleiten. Lass beim grünen Ring los. Für eine zweite Drehung hältst du bis zum nächsten grünen Signal.
-4. **Lande von oben auf einer Rail.** Spring erneut ab oder fahre bis ans Ende. Erst die Schneelandung sichert die Trickpunkte. Jeder Salto und jede neue aktiv genutzte Rail erhöhen den Multiplikator. Längere Grinds bringen mehr Punkte.
+1. Wähle **Abfahrt**. Erst wenn du auf der Piste gedrückt hältst, startet die Uhr. Touch, linke Maustaste und Leertaste funktionieren gleich.
+2. **Halte bergab gedrückt.** Lass los, wenn in der Mulde die goldenen Pfeile aufleuchten. Triffst du den richtigen Moment, führt der erste Sprung durch einen Bogen aus neun Münzen.
+3. **Tippe in der Luft einmal pro Salto.** Halte beim Salto weiter gedrückt, um nach dem Board zu greifen. Für einen zweiten Salto tippst du erneut. Achte auf den goldenen Hinweis zur verbleibenden Flugzeit.
+4. **Wähle deine Linie.** Ein kurzer Tipp am Boden springt über Felsen und Holzstapel. Ducke dich unter Toren. Eis beschleunigt dich, Schanzen lassen dich abheben und Glocken bringen fünf Münzen. Mit dem Doppelpfeil, ↓ oder der rechten Maustaste sinkst du im Flug schneller. Das verkürzt auch die Zeit für deinen Trick.
+5. **Lande von oben auf einem Wimpelseil.** Spring erneut ab oder fahre bis ans Ende. Erst die Schneelandung sichert die Trickpunkte und die Münzprämie für Saltos.
 
-**Schwung holen** · Halte bergab die Pfeiltaste ↓, die rechte Maustaste oder den Doppelpfeil unten links. Lass in der Mulde los. Das Board federt am Gegenhang nach oben. In der Luft kannst du mit derselben Taste schneller zur Piste zurückkehren.
+![Doppelsalto mit Indy Grab und Zeitgewinn](docs/landing.png)
 
 **Strecke und Zeitdruck** · Alle 200 Meter beginnt ein anderes Gebiet. Auf Alpenglühen folgen Eisfjord, Polarlicht und Goldgrat. Unter zwölf Sekunden Restzeit kommt die Lawine näher. Ein Zeitbonus verschafft dir wieder Abstand.
 
@@ -34,7 +35,7 @@ Lande passend zum Hang, überspringe mindestens zwei Kuppen oder lande einen Sal
 
 **Shop** · Sammle Münzen entlang der Piste und in der Luft. Jeder gelandete Salto bringt drei weitere Münzen. Unter „Upgrades“ verbesserst du Drehung, Balance, Sprungkraft, Wachs und Magnet in jeweils drei Stufen. Unter „Styles“ kannst du Outfits und Boards anprobieren, kaufen und wieder ablegen. Guthaben und Ausrüstung gelten für alle Figuren im selben Browserprofil.
 
-Mit **Esc**, **P** oder der Pausentaste hältst du an. Beim Fensterwechsel pausiert das Spiel automatisch. Nur zu Ende gefahrene Runden zählen für die Bestenliste. Sie zeigt die zehn längsten Abfahrten und die Zahl der perfekten Landungen.
+Mit **F** schaltest du auf unterstützten Geräten den Vollbildmodus um. Mit **Esc**, **P** oder der Pausentaste hältst du an. Beim Fensterwechsel pausiert das Spiel automatisch. Nur zu Ende gefahrene Runden zählen für die Bestenliste. Sie zeigt die zehn längsten Abfahrten und die Zahl der perfekten Landungen.
 
 ## Eigene Figuren
 
@@ -64,7 +65,7 @@ Die Offline-Datei kannst du direkt im Browser öffnen. Manche Browser beschränk
 - [Grafik](src/art/) enthält die gezeichnete Figur, Schneepartikel, die Piste und zwischengespeicherte Parallax-Ebenen. Die Landschaft wechselt mit der zurückgelegten Strecke.
 - [Oberfläche](src/ui/) enthält Menüs und Fotoeditor. [Profile](src/game/profiles.ts) verwaltet die lokalen Daten. [Sound](src/game/sound.ts) erzeugt die Geräusche über die Web Audio API.
 
-HillHeads verwendet Phaser 3, TypeScript und Vite. Die Schrift Manrope ist über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.
+HillHeads verwendet Phaser 3, TypeScript und Vite. Manrope und Fraunces sind über Fontsource lokal eingebunden. Für den Spielbetrieb sind kein Backend und keine externen Medienserver erforderlich.
 
 ## Entwicklung und Veröffentlichung
 

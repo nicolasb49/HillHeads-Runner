@@ -6,30 +6,28 @@ Auf dem Mac war *Alto’s Adventure – The Spirit of the Mountain* installiert.
 
 [Team Alto](https://altosadventure.com/press/spiritofthemountain/) beschreibt für die Arcade-Fassung eine endlose Fahrt, prozedurales Gelände, Ein-Tasten-Tricks, miteinander kombinierbare Aktionen und Figuren mit unterschiedlichen Fähigkeiten. Der [Spielguide von iMore](https://www.imore.com/altos-adventure-tips-tricks-and-pointers-get-you-past-triple-backflip-and-more) erklärt Sprünge, Grinds, Multiplikatoren und Temposchübe im ursprünglichen Spiel. Einzelheiten des Guides können in der Mac-Fassung abweichen.
 
-## Warum sich die Steuerung anders anfühlte
+## Die Abfahrt in HillHeads
 
-Bisher hatte ein Tastendruck am Boden zunächst nur das Board geduckt. Erst das Loslassen löste den Sprung aus. Ein Salto erforderte einen weiteren Druck. Dadurch musste man vor der Kuppe aufladen und anschließend zwei Eingaben koordinieren. Die entscheidende Änderung ist der Zeitpunkt, an dem das Board den Schnee verlässt.
+Der Takt eines Hügels bestimmt die Eingabe. In der Abfahrt baut Druck auf das Board Tempo auf. Das Loslassen in der Mulde löst den Sprung aus. Ein kurzer Tipp genügt für ein kleines Hindernis. Am Boden gibt es keinen getrennten Sprungknopf. Die Figur duckt sich auch dann, wenn du ein niedriges Tor durchfährst.
 
-| Situation | Entscheidung in HillHeads |
-| --- | --- |
-| Freie Abfahrt | Das Board rollt selbstständig. Die Hangneigung liefert Energie, Schneereibung und Luftwiderstand begrenzen das Tempo. |
-| Schwung holen | Bergab mit ↓, rechter Maustaste oder der Pfeiltaste auf dem Bildschirm Druck aufbauen. Beim Loslassen bleibt der Impuls 360 ms für den Absprung am Gegenhang erhalten. Zu langes Halten bremst bergauf. In der Luft erhöht der Druck die Fallbeschleunigung. |
-| Sprung | Der erste Druck löst den Absprung im nächsten Physikschritt aus. Selbst ein Klick zwischen zwei Bildern bleibt gespeichert. Die Leertaste im Hauptmenü startet nur die Runde. |
-| Kurzer Tastendruck | In den ersten 140 ms bleibt das Board stabil. Ein kurzer Tap löst keine Rotation aus. |
-| Gedrückt halten | Bei längerer Eingabe zieht die Figur die Beine an. Die Drehgeschwindigkeit nähert sich ohne Upgrade 0,85 Umdrehungen pro Sekunde. Nach jeder vollen Drehung bleibt das Board für 160 ms stabil. Weiterhalten leitet den nächsten Salto ein. |
-| Landung | Der grüne Ring berücksichtigt die erwartete Restdrehung. Beim Loslassen innerhalb von ±0,155 Umdrehungen um einen vollen Salto richtet sich das Board aus. Jede Balance-Stufe erweitert das Fenster um 9°. Eine verfehlte Drehung beim Kontakt mit Schnee oder Rail beendet die Fahrt. |
-| Rail | Die Oberkante fängt das Board nur beim Kreuzen von oben. Von unten ist sie durchlässig. Ein neuer Druck löst den nächsten Sprung aus. |
-| Trickkette | Ein Salto auf die Rail hält die Kette offen. Ein weiterer Sprung verlängert sie. Erst der Schnee sichert Punkte, Münzprämie und Schub. Ein Sturz löscht nur die offene Kette und beendet die Fahrt. |
-| Tempo | Eine gute Landung gibt einen kurzen Impuls. Bis zu drei Sekunden lang wirkt zusätzlich Vortrieb am Boden. Das hilft beim nächsten Absprung. Die goldene Geschwindigkeit und die Spur markieren diesen Zeitraum. |
+Die Hangneigung liefert Energie. Die Simulation berücksichtigt Schneereibung, Anpresskraft und quadratischen Luftwiderstand. Auf schnellen, engen Rampen kann sich die Streckbewegung beim Absprung um bis zu 240 ms verlängern. Das verhindert, dass das Board sofort an der Kante hängen bleibt. Beim Landen federn die Beine bis zu 380 ms ein. Du kannst direkt wieder abspringen. Die Physik läuft mit 120 Schritten pro Sekunde, die Kamera interpoliert dazwischen.
 
-## Zusammenspiel und Grenzen
+### Tricks
 
-Die Startposition eines Sprungs bestimmt, wie viel Zeit zum Drehen bleibt. Ein Gegenhang verkürzt die Flugbahn, ein abfallender Hang verlängert sie. Die Kamera blickt bei Tempo weiter voraus und zoomt zwischen rund 39 und 104 km/h stufenlos von 100 % auf 60 % heraus. Bei einem hohen Sprung begrenzt sie den Abstand zur Figur. Eine passende Flugrichtung bewahrt mehr Schwung als ein steiler Einschlag. Der Rotationsfehler entscheidet getrennt davon über den Sturz.
+Eine Eingabe in der Luft startet einen Salto. Die Figur zieht die Beine an, dreht in der Mitte schneller und öffnet sich vor der Landung. Beim Standardboard dauert das 1,16 Sekunden. Weiterhalten fügt einen Indy Grab hinzu. Ein zusätzlicher Tipp im letzten Viertel der Drehung merkt einen weiteren Salto vor. Damit entscheidest du bewusst, ob du das Risiko eingehen willst. Mit dem Drehupgrade steigt die Drehgeschwindigkeit um 15 Prozent pro Stufe.
 
-Die HillHeads-Wertung zählt 100 Punkte je Salto, 50 pro aktiv genutzter Rail und vier pro vollem Grind-Meter. Die Summe wird mit der Anzahl der Saltos und aktiven Rails multipliziert. Ein Salto, zehn Meter Grind und ein zweiter Salto ergeben 870 Punkte. Die Bestenliste bleibt nach Distanz sortiert. Trickpunkte und beste Kombo stehen im Rundenergebnis.
+Der goldene Hinweis für einen Salto folgt einer vorausberechneten Flugbahn bis zum Kontakt mit Schnee, Seil oder einem Hindernis. Der Hinweis gilt für die aktuelle Flugbahn. Drückst du beim Fliegen ↓, steigt die Fallbeschleunigung auf das 1,85-Fache und die Vorhersage ändert sich. Eine unvollständige Drehung außerhalb der Toleranz von rund 56° beendet den Lauf. Jede Balance-Stufe erweitert die Toleranz um 9°.
 
-Die 50-Sekunden-Uhr bleibt die Grundlage der Runde. Die Lawine bildet die letzten zwölf Sekunden ab. Jede gewonnene Sekunde verschiebt ihre Front zurück. Die vier Landschaften wechseln alle 200 Meter mit einer Überblendung auf den letzten 50 Metern. Das Gelände läuft an den Übergängen durch und das Board behält seinen Schwung.
+Ein Salto zählt 100 Punkte. Ein Indy Grab bringt einmal pro Trickkette 45 Punkte. Ein aktiv genutztes Seil zählt 50 Punkte plus vier pro vollem Grind-Meter. Die Summe wird mit der Anzahl der Saltos und aktiven Seile multipliziert. Ein Doppelsalto mit Grab ergibt 490 Punkte. Landest du auf einem Seil, bleibt die Kette bis zum nächsten Schneekontakt offen. Bei einem Sturz verfällt die offene Kette.
 
-## Nachspielen
+### Strecken und Rückmeldung
 
-Auf der ersten Rampe etwa 1,67 Sekunden rollen lassen und dann abspringen. Für einen einfachen Salto rund 1,3 Sekunden halten und loslassen. Im Test mit Seed 42 gelingt die Landung bei 137 bis 207 Physikschritten Haltedauer, also etwa 1,14 bis 1,73 Sekunden. Für einen Doppelsalto rund 2,62 Sekunden halten. Loslassen nach 0,75 Sekunden führt zum Sturz. Diese Zeiten gelten für das Standardboard ohne Drehupgrade. Die automatisierten Tests prüfen zusätzlich das Überqueren von Kuppen, das Passieren unter einer Rail, die Zwischenlandung, den erneuten Absprung und das Verwerfen einer offenen Kombo.
+Nach dem ersten Holzstapel und der Glocke mischt der Generator jeweils sechs Herausforderungen. Er prüft die lokale Neigung und lässt vor den Seilen Platz. Treffer kosten 1,5 Sekunden und bremsen das Board. Während des Temposchubs kannst du Hindernisse durchbrechen. Landungen verlängern die Uhr auf höchstens 50 Sekunden. Mit der Strecke sinkt der Zeitbonus.
+
+Die Lawine zeigt die letzten zwölf Sekunden an. Alle 200 Meter beginnt ein anderes Gebiet. Die Landschaft geht auf den letzten 50 Metern in das nächste Gebiet über. Die Kamera lässt bei hohem Tempo und in der Luft mehr Raum für die nächste Landung. Das Spiel speichert Münzen, Fotos, Ausrüstung und Rekorde im Browser.
+
+### Reproduzierbare Testfahrt
+
+Starte im Entwicklungsserver mit `/?seed=42`. Wähle „Abfahrt“, halte die erste Abfahrt ungefähr 1,25 Sekunden und lass los. Drücke nach rund 0,1 Sekunden Flugzeit für eine halbe Sekunde, um den ersten Salto mit Grab zu machen. Tippe ungefähr 1,2 Sekunden nach Beginn des ersten Saltos noch einmal. Das Board landet nach zwei Drehungen. Ein erster Salto erst 0,6 Sekunden vor Bodenkontakt führt dagegen zum Sturz.
+
+Die automatisierten Tests prüfen das gesamte angezeigte Absprungfenster der ersten Mulde auf sechs Strecken, die Münzlinie, verfehlte Drehungen, Seilenden, Tore, Schanzen und das Verhalten bei Abbrüchen. Die zusätzliche Streckenauswahl über die URL steht nur im Entwicklungsmodus zur Verfügung.
