@@ -16,9 +16,16 @@
       <div id="game"></div>
       <section id="home" hidden>
         <h1 aria-label="HillHeads">
-          <svg class="crest" viewBox="0 0 170 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="95" cy="10" r="5" fill="#ffcf99" stroke="none"/>
-          <path d="M1 30h53L77 4l21 26M77 30 95 14l21 16h53" />
+          <svg
+            class="crest"
+            viewBox="0 0 170 36"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          >
+            <circle cx="95" cy="10" r="5" fill="#ffcf99" stroke="none" />
+            <path d="M1 30h53L77 4l21 26M77 30 95 14l21 16h53" />
           </svg>
           <span class="wordmark">HillHeads</span>
         </h1>
@@ -28,7 +35,9 @@
             <div>Rekord<strong id="best">0 m</strong></div>
           </div>
           <div class="tools">
-            <button data-action="shop" class="shop-link"><i class="gold"></i><strong id="wallet">0</strong> Shop</button>
+            <button data-action="shop" class="shop-link">
+              <i class="gold"></i><strong id="wallet">0</strong> Shop
+            </button>
             <button data-action="sound" class="round"></button>
             <button
               data-action="help"
@@ -51,18 +60,26 @@
         <div class="instructions">
           <span class="desktop"><kbd>Leertaste</kbd><span data-icon="mouse"></span></span>
           <span data-icon="touch" class="mobile"></span>
-          <span>Tippen zum Springen</span><i></i><span>Halten für Backflips</span>
+          <span>Tippen zum Springen</span><i></i><span>Halten für Saltos</span>
+          <span class="desktop"><kbd>↓</kbd> Schwung holen</span>
         </div>
       </section>
       <section id="hud" hidden aria-label="Rundenstatistik">
         <div class="top">
           <div class="metrics badge">
             <div><strong id="distance">0 m</strong><span id="speed">0 km/h</span></div>
-            <span class="landings"><span data-icon="star"></span><b id="perfect">0</b><i class="gold"></i><b id="coins">0</b></span>
+            <span class="landings"
+              ><span data-icon="star"></span><b id="perfect">0</b><i class="gold"></i
+              ><b id="coins">0</b></span
+            >
           </div>
-          <div class="timer badge">
-            <span data-icon="clock"></span><span id="seconds">50</span>
-            <div><i id="progress"></i></div>
+          <div class="center">
+            <div class="timer">
+              <span data-icon="clock"></span><span id="seconds">50</span>
+              <div><i id="progress"></i></div>
+            </div>
+            <div class="location"><span data-icon="mountain"></span><span id="region"></span></div>
+            <div class="warning">Lawine</div>
           </div>
           <button
             class="round"
@@ -73,10 +90,21 @@
           ></button>
         </div>
         <button id="pump" aria-label="Schwung holen" title="Bergab halten, im Tal loslassen (↓)">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 6 7 6 7-6M5 13l7 6 7-6"/></svg>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m5 6 7 6 7-6M5 13l7 6 7-6" />
+          </svg>
         </button>
-        <div id="advice"></div>
-        <div id="rotation" hidden aria-hidden="true"><span></span></div>
+        <div id="guide">
+          <div id="rotation" hidden aria-hidden="true"><span></span></div>
+          <div id="advice"></div>
+        </div>
         <div id="feedback"></div>
       </section>
       <dialog id="panel" aria-labelledby="heading"></dialog>

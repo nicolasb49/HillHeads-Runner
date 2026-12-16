@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import './ui/game.css'
 import { HillScene } from './game/scene'
+import { regionIndex, regions } from './art/light'
 import { kmh } from './game/physics'
 import { Profiles } from './game/profiles'
 import { icon } from './ui/icons'
@@ -84,7 +85,10 @@ const scene = new HillScene({
     message(byId('perfect'), String(p.perfect))
     message(byId('seconds'), String(Math.ceil(p.timeLeft)))
     byId('progress').style.transform = 'scaleX(' + p.timeLeft / p.maxTime + ')'
-    byId('seconds').parentElement!.classList.toggle('low', p.timeLeft <= 10)
+    const clock = byId('seconds').parentElement!
+    clock.classList.toggle('low', p.avalanche > 0)
+    clock.classList.toggle('urgent', p.timeLeft <= 5)
+    message(byId('region'), regions[regionIndex(p.distance)])
     const release = Math.round(p.releaseTurns)
     const ready = p.releaseReady
     pumpButton.style.setProperty('--charge', p.pump * 360 + 'deg')
@@ -112,13 +116,16 @@ const scene = new HillScene({
             : p.turns > 0.15
               ? 'Weiterdrehen'
               : p.distance < 90 && p.vy < 0 && p.y + 55 < p.terrain.sample(p.x).y
-                ? 'Für Salto erneut halten'
+                ? 'Halten für Salto'
                 : ''
-          : p.distance > 90
+          : p.distance > 64
             ? ''
             : p.terrain.sample(p.x + 32).slope < -0.07
               ? 'Jetzt springen'
-              : 'Tippen zum Springen'
+              : p.distance < 15
+                ? '↓ halten für Schwung'
+                : 'Tippen zum Springen'
+    byId('guide').hidden = !hint && ring.hidden
     if (hint !== tip) {
       tip = hint
       advice.innerHTML =
@@ -368,6 +375,7 @@ if (import.meta.env.DEV) {
           zoom: scene.view.camera.zoom,
           ready: p.releaseReady,
           avalanche: p.avalanche,
+          region: regions[regionIndex(p.distance)],
           grinding: p.grinding,
           trickScore: p.trickScore,
           bestTrick: p.bestTrick,

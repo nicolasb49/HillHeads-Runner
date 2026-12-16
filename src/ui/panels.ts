@@ -157,9 +157,9 @@ export class Panels {
       `
       <p class="intro">Fahre in 50 Sekunden so weit wie möglich.</p>
       <ol class="guide">
-        <li>${icon('downhill')}<div><h3>Automatisch bergab</h3>Das Board nimmt von selbst Fahrt auf. Lande auf einem abfallenden Hang, um den Schwung mitzunehmen.</div></li>
+        <li>${icon('downhill')}<div><h3>Schwung holen</h3>Halte bergab ↓, die rechte Maustaste oder die Pfeiltaste unten links. Lass in der Mulde los, um am Gegenhang abzuheben. In der Luft ziehst du das Board damit zum Schnee.</div></li>
         <li>${icon('uphill')}<div><h3>Tippen zum Springen</h3>Tippe auf die Piste, klicke oder drücke die Leertaste. An der Kuppe hast du mehr Flugzeit.</div></li>
-        <li>${icon('star')}<div><h3>Backflips</h3>Halte beim Absprung weiter gedrückt. Für mehrere Saltos weiterdrehen. Der Ring zeigt den nächsten Salto. Lass los, sobald er grün wird. Ein misslungener Salto beendet die Abfahrt sofort.</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Lande passend zum Hang, spring über mehrere Hügel oder lande Saltos. Serien verlängern den Temposchub, mit der Strecke sinkt er.</div></li>
+        <li>${icon('star')}<div><h3>Backflips</h3>Halte nach dem Absprung gedrückt. Lass beim grünen Ring los, damit sich das Board ausrichtet. Für einen zweiten Salto halte weiter. Eine verdrehte Landung beendet die Fahrt.</div></li><li>${icon('clock')}<div><h3>Zeit und Tempo gewinnen</h3>Saubere Landungen, weite Sprünge und Tricks bringen Tempo und Zeit. Unter zwölf Sekunden holt die Lawine auf. Ein Zeitbonus drängt sie zurück.</div></li>
       </ol>
       <p>Lande von oben auf einer Rail und spring wieder ab. Die gesamte Trickkette zählt, sobald du im Schnee landest.</p>
       <p>Sammle Münzen für den Shop. Jeder gelandete Salto bringt drei weitere Münzen.</p>
@@ -323,7 +323,7 @@ export class Panels {
     best: number,
   ) {
     this.show(
-      crashed ? 'Salto misslungen' : record ? 'Neuer Rekord' : 'Zeit vorbei',
+      crashed ? 'Salto misslungen' : record ? 'Neuer Rekord' : 'Von der Lawine eingeholt',
       `
       ${crashed ? `<p>${record ? 'Neuer Rekord · ' : ''}Lass los, wenn der Ring grün wird.</p>` : ''}
       <div class="result-score">${format.format(Math.floor(s.distance))} <small>m</small></div>
