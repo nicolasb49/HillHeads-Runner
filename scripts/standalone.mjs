@@ -23,6 +23,7 @@ const licenses = await Promise.all(
 )
 const icon = await readFile('public/icon.svg', 'base64')
 const html = file('index.html')
+  .replace(/<div class="modes"[^>]*>[\s\S]*?<\/div>/, '')
   .replace('</body>', () => '<!--\n' + licenses.join('\n') + '\n-->\n</body>')
   .replace('/icon.svg', 'data:image/svg+xml;base64,' + icon)
   .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + file('.css') + '</style>')

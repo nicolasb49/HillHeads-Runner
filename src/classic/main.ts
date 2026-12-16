@@ -8,8 +8,8 @@ import { icon } from '../ui/icons'
 import { meters, paintAvatar, Panels } from '../ui/panels'
 
 const byId = (id: string) => document.getElementById(id)!
-const profiles = new Profiles()
-const panels = new Panels(profiles, refresh, 'classic')
+const profiles = new Profiles('classic')
+const panels = new Panels(profiles, refresh)
 const panel = document.querySelector<HTMLDialogElement>('#panel')!
 const home = byId('home'),
   hud = byId('hud')

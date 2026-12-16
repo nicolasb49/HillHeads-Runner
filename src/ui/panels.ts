@@ -18,6 +18,7 @@ import { type Profile, type Profiles, type Score } from '../game/profiles'
 import { icon } from './icons'
 import { cropPhoto } from './crop'
 import './panels.css'
+import './modes.css'
 
 const format = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
 export const meters = (n: number) => format.format(Math.floor(n)) + ' m'
@@ -87,11 +88,11 @@ export class Panels {
   private profiles: Profiles
   private onChange: () => void
 
-  constructor(
-    profiles: Profiles,
-    onChange: () => void,
-    private mode: 'classic' | 'freestyle' = 'freestyle',
-  ) {
+  constructor(profiles: Profiles, onChange: () => void) {
+    // A cached menu can hold an outdated wallet after playing the other mode.
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && !document.getElementById('home')!.hidden) location.reload()
+    })
     this.profiles = profiles
     this.onChange = onChange
     this.input.addEventListener('change', () => this.edit())
@@ -124,7 +125,7 @@ export class Panels {
   shop(preview?: Skin) {
     const g = this.profiles.gear
     const coin = '<i class="gold"></i>'
-    const classic = this.mode === 'classic'
+    const classic = this.profiles.mode === 'classic'
     if (classic) preview ??= g.suit ?? 'aurora'
     const upgrades = skillKeys
       .map((k) => {
@@ -159,7 +160,7 @@ export class Panels {
   }
 
   help() {
-    if (this.mode === 'classic') {
+    if (this.profiles.mode === 'classic') {
       return this.show(
         'So spielst du',
         `
@@ -263,7 +264,7 @@ export class Panels {
   handle(action: string, el: HTMLElement) {
     switch (action) {
       case 'upgrade':
-        if (this.mode === 'classic') break
+        if (this.profiles.mode === 'classic') break
         this.profiles.upgrade(el.dataset.key as Skill)
         this.onChange()
         this.shop()

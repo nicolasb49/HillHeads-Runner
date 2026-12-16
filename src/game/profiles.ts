@@ -72,15 +72,23 @@ export class Profiles {
       ),
   )
   current = this.find(read('.selected', 'sunset', (id) => typeof id === 'string')) ?? defaults[0]
-  scores = read<Score[]>(
-    '.scores',
-    [],
-    (list) =>
-      Array.isArray(list) &&
-      list.every(
-        (s) => typeof s.rider === 'string' && [s.distance, s.speed, s.perfect].every(Number.isFinite),
-      ),
-  )
+  scores: Score[]
+  private readonly scoresKey: string
+  readonly mode: 'classic' | 'freestyle'
+  constructor(mode: Profiles['mode'] = 'freestyle') {
+    this.mode = mode
+    // Records from the live one-finger game remain with its physics and scoring.
+    this.scoresKey = mode === 'classic' ? '.scores' : '.freestyle.scores'
+    this.scores = read<Score[]>(
+      this.scoresKey,
+      [],
+      (list) =>
+        Array.isArray(list) &&
+        list.every(
+          (s) => typeof s.rider === 'string' && [s.distance, s.speed, s.perfect].every(Number.isFinite),
+        ),
+    )
+  }
   sound = read('.sound', true, (state) => typeof state === 'boolean')
   onStorageError: () => void = () => {}
 
@@ -139,6 +147,6 @@ export class Profiles {
 
   save(score: Score) {
     this.scores = [...this.scores, score].sort((a, b) => b.distance - a.distance).slice(0, 10)
-    this.write('.scores', this.scores)
+    this.write(this.scoresKey, this.scores)
   }
 }
