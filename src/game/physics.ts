@@ -17,6 +17,16 @@ const DRAG = 0.00015
 const AIR_DRAG = 0.000078
 const SNOW_FRICTION = 0.024
 const FLIP_SECONDS = 1.16
+const railLength = 960
+
+function advanceFlight(body: { x: number; y: number; vx: number; vy: number }, dt: number, gravity: number) {
+  const drag = Math.max(0, 1 - AIR_DRAG * Math.hypot(body.vx, body.vy) * dt)
+  body.vx *= drag
+  body.vy *= drag
+  body.x += body.vx * dt
+  body.y += (body.vy + gravity * dt * 0.5) * dt
+  body.vy += gravity * dt
+}
 
 /** `lift` is leaving the ground by speed alone, `touch` a hop too short to score. */
 export type RunEvent = 'perfect' | 'land' | 'touch' | 'jump' | 'lift' | 'crash' | 'grind'
@@ -56,7 +66,6 @@ export class RunPhysics {
   grabbed = false
   launch = 0
   landingQuality = 0
-  private forecast = 0
   airtimeLeft = 0
   private climbing = false
   perfect = 0
@@ -72,7 +81,7 @@ export class RunPhysics {
   encounter?: Obstacle
   railStart = railOffset
   get railEnd() {
-    return this.railStart + 960
+    return this.railStart + railLength
   }
   railY(x: number) {
     return FALL * x - 183
@@ -135,7 +144,9 @@ export class RunPhysics {
     return here < 0.06 || (here < 0.37 && next < 0.04)
   }
   cancelInput() {
-    this.armed = this.loading = this.wasHeld = false
+    // Keep the last flight input until the first resumed step so releasing
+    // a dive during a pause invalidates its contact prediction.
+    this.armed = this.wasHeld = false
     this.pump = this.holdTime = this.extending = 0
   }
   get avalanche() {
@@ -164,6 +175,7 @@ export class RunPhysics {
     const releaseDive = this.loading && !pump && !held && this.pump > 0.22 && this.grounded
     this.collected.length = 0
     this.wasHeld = held
+    const wasDiving = this.loading
     this.loading = pump || (this.armed && held)
     this.holdTime = held ? this.holdTime + dt : 0
     this.boostLeft = Math.max(0, this.boostLeft - dt)
@@ -175,12 +187,10 @@ export class RunPhysics {
       if (item && this.cross(item, !event)) event = 'jump'
     }
     if (!this.grounded) {
-      this.forecast -= dt
-      this.airtimeLeft = Math.max(0, this.airtimeLeft - dt)
-      if (this.forecast <= 0) {
-        this.forecast = 0.08
-        this.airtimeLeft = this.forecastContact()
-      }
+      this.airtimeLeft =
+        event === 'jump' || event === 'lift' || this.loading !== wasDiving || this.encounter
+          ? this.forecastContact(dt)
+          : Math.max(0, this.airtimeLeft - dt)
     } else this.airtimeLeft = 0
     if (this.crashed) return event
     if (this.x > this.railEnd + 1600) this.railStart += railSpacing
@@ -209,7 +219,6 @@ export class RunPhysics {
       this.timeLeft = Math.max(0, this.timeLeft - 1.5)
       this.vx *= 0.64
       if (this.grounded) this.vy *= 0.64
-      this.forecast = 0
       return false
     }
     this.passed++
@@ -267,27 +276,28 @@ export class RunPhysics {
     }
   }
 
-  // Sample the same ballistic arc at coarser intervals for a conservative
-  // second-trick cue. Contact itself is always resolved at 120 Hz.
-  private forecastContact() {
-    let { x, y, vx, vy } = this
-    const dt = 1 / 40
+  // Predict once at takeoff and when an input or a collision changes the
+  // trajectory. Use the actual integration step: a coarse sample can miss
+  // the last few pixels of a rail. A likely hit ends the safe trick window.
+  private forecastContact(dt: number) {
+    const flight = { x: this.x, y: this.y, vx: this.vx, vy: this.vy }
+    let rail = this.railStart
+    let index = this.course.items.findIndex((o) => o.x > this.x)
     const gravity = GRAVITY * (this.loading ? 1.85 : 1)
-    for (let i = 1; i <= 140; i++) {
-      const above = y < this.railY(x)
-      const drag = 1 - AIR_DRAG * Math.hypot(vx, vy) * dt
-      vx *= drag
-      vy *= drag
-      x += vx * dt
-      y += (vy + gravity * dt * 0.5) * dt
-      vy += gravity * dt
-      if (
-        y >= this.terrain.sample(x).y ||
-        (above && x >= this.railStart && x < this.railEnd && y >= this.railY(x))
-      )
-        return (i - 1) * dt
+    for (let i = 1; i * dt <= 5; i++) {
+      const above = flight.y < this.railY(flight.x)
+      advanceFlight(flight, dt, gravity)
+      const { x, y } = flight
+      const clearance = this.terrain.sample(x).y - y
+      if (clearance <= 0 || (above && x >= rail && x < rail + railLength && y >= this.railY(x))) return i * dt
+      if (x > rail + railLength + 1600) rail += railSpacing
+      const item = this.course.items[index]
+      if (item && x >= item.x) {
+        if (crossing(item, clearance, this.loading, this.boostLeft > i * dt) === 'hit') return i * dt
+        index++
+      }
     }
-    return 3.5
+    return 5
   }
 
   private takeOff(jump: boolean): void {
@@ -299,7 +309,7 @@ export class RunPhysics {
     this.grinding = this.armed = false
     this.climbing = this.vy < 0
     this.turns = this.spun = this.phase = this.hills = this.flips = this.bonus = 0
-    this.grab = this.holdTime = this.forecast = 0
+    this.grab = this.holdTime = 0
     this.spinning = this.queued = false
     const speed = this.speed
     if (jump) {
@@ -408,13 +418,7 @@ export class RunPhysics {
     this.airTime += dt
 
     this.rotate(dt, pressed)
-    const drag = Math.max(0, 1 - AIR_DRAG * this.speed * dt)
-    this.vx *= drag
-    this.vy *= drag
-    this.x += this.vx * dt
-    const gravity = GRAVITY * (this.loading ? 1.85 : 1)
-    this.y += (this.vy + gravity * dt * 0.5) * dt
-    this.vy += gravity * dt
+    advanceFlight(this, dt, GRAVITY * (this.loading ? 1.85 : 1))
     const ground = this.terrain.sample(this.x)
     if (this.climbing && ground.slope >= 0) this.hills++
     this.climbing = ground.slope < 0

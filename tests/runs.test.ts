@@ -79,3 +79,17 @@ test('a missed rotation ends the run even with time left', () => {
   assert.equal(r.step(1 / hz, true), null)
   assert.deepEqual([r.x, r.y, r.timeLeft, r.coins], final)
 })
+
+test('the trick cue accounts for gate collisions and the last tick of a high line', () => {
+  for (const seed of [36, 37, 51, 64, 99]) {
+    const gear = seed < 64 ? undefined : { wax: 3, pop: 3, spin: 3, magnet: 3, balance: 3 }
+    const r = new RunPhysics(new Terrain(seed), gear)
+    let held = false
+    for (let i = 0; i < 120 * 220 && !r.over; i++) {
+      if (i % 12 === 0) held = r.grounded ? !r.sweetSpot && !r.grinding : r.canFlip
+      assert.notEqual(r.step(1 / 120, held), 'crash', 'unexpected rotation on seed ' + seed)
+    }
+    assert.equal(r.timeLeft, 0)
+    assert.ok(r.totalFlips > 5)
+  }
+})
