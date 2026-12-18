@@ -1,0 +1,52 @@
+.modes {
+  display: flex;
+  padding: 3px;
+  background: #12244359;
+  border: 1px solid #fff9ec42;
+  border-radius: 100px;
+  color: #fffaf0;
+  pointer-events: auto;
+  font-size: clamp(12px, 1.65vmin, 16px);
+  font-weight: 720;
+  line-height: 1;
+}
+.modes > * {
+  padding: 0 clamp(12px, 2vmin, 22px);
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  white-space: nowrap;
+}
+.modes [aria-current] {
+  background: #fffaf0;
+  color: var(--ink);
+  box-shadow: 0 1px 5px #0e23441c;
+}
+.modes a {
+  color: inherit;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.modes a:hover,
+.modes a:focus-visible {
+  background: #ffffff26;
+  outline-color: var(--snow);
+}
+@media (min-width: 560px) {
+  .modes {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 390px) {
+  #home .brand {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  .modes > * {
+    min-height: 30px;
+  }
+}

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#23354d" />
+    <meta
+      name="description"
+      content="Surfe mit deinem eigenen Gesicht über endlose Schneehügel und knacke den Distanzrekord."
+    />
+    <link rel="icon" href="/icon.svg" />
+    <title>HillHeads · Ein Finger</title>
+  </head>
+  <body>
+    <main id="stage" aria-label="HillHeads">
+      <div id="game"></div>
+      <section id="home" hidden>
+        <div class="top">
+          <div class="brand" aria-hidden="true">
+            <svg viewBox="0 0 64 40" fill="none">
+              <circle cx="43" cy="11" r="8" fill="#ed6041" />
+              <path
+                d="M2 32 23 5l21 27M17 32l14-17M39 25l8-10 15 17"
+                stroke="currentColor"
+                stroke-width="3.25"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <div class="modes" role="group" aria-label="Spielmodus">
+            <a href="../">Freestyle</a><span aria-current="page">Ein Finger</span>
+          </div>
+          <div class="tools">
+            <button data-action="sound" class="round"></button>
+            <button
+              data-action="help"
+              class="round"
+              title="Spielanleitung"
+              aria-label="Spielanleitung"
+              data-icon="help"
+            ></button>
+          </div>
+        </div>
+        <div class="intro">
+          <h1>HillHeads</h1>
+          <button data-action="start" class="start">Abfahrt<span data-icon="arrow"></span></button>
+        </div>
+        <footer>
+          <nav aria-label="Hauptmenü">
+            <button data-action="riders">
+              <canvas id="portrait" width="100" height="100"></canvas>Figuren
+            </button>
+            <button data-action="shop">
+              <span data-icon="bag"></span>Shop
+              <b class="purse"><i class="gold"></i><span id="wallet">0</span></b>
+            </button>
+            <button data-action="scores"><span data-icon="podium"></span>Bestenliste</button>
+          </nav>
+          <div class="record"><span data-icon="cup"></span> Rekord <strong id="best">0 m</strong></div>
+        </footer>
+      </section>
+      <section id="hud" hidden aria-label="Rundenstatistik">
+        <div class="top">
+          <div class="metrics badge">
+            <div><strong id="distance">0 m</strong><span id="speed">0 km/h</span></div>
+            <span class="landings"
+              ><span data-icon="star"></span><b id="perfect">0</b><i class="gold"></i
+              ><b id="coins">0</b></span
+            >
+          </div>
+          <div class="center">
+            <div class="timer">
+              <span data-icon="clock"></span><span id="seconds">50</span>
+              <div><i id="progress"></i></div>
+            </div>
+            <div class="location"><span data-icon="mountain"></span><span id="region"></span></div>
+            <div id="warning" class="warning">Lawine</div>
+          </div>
+          <button
+            class="round"
+            data-action="pause"
+            data-icon="pause"
+            aria-label="Pause"
+            title="Pause (Esc)"
+          ></button>
+        </div>
+        <div id="guide">
+          <div id="advice"></div>
+        </div>
+        <div id="feedback"></div>
+        <div id="crossing"></div>
+      </section>
+      <dialog id="panel" aria-labelledby="heading"></dialog>
+      <input id="upload" type="file" accept="image/*" hidden />
+      <div id="toast" role="status" hidden></div>
+      <noscript>Bitte aktiviere JavaScript, um HillHeads zu spielen.</noscript>
+    </main>
+    <script type="module" src="/src/classic/main.ts"></script>
+  </body>
+</html>

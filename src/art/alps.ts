@@ -1,5 +1,5 @@
 import { PX_PER_METER } from '../game/physics'
-import { type Ctx, gradient, oval, polygon, random } from './shapes'
+import { type Ctx, box, gradient, line, oval, polygon, random, sparkle } from './shapes'
 import { daylight, regionLength, regions, transition, type Light, mix } from './light'
 import { aurora, balloons } from './weather'
 import { mountains, paintMountains } from './mountains'
@@ -21,28 +21,36 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
   const narrow = w < 960
   const g = c.createLinearGradient(0, 0, 0, 680)
   g.addColorStop(0, zenith)
-  g.addColorStop(0.28, mix(zenith, sky, 0.68))
-  g.addColorStop(0.63, sky)
+  g.addColorStop(0.29, mix(zenith, sky, menu ? 0.27 : 0.42))
+  g.addColorStop(0.66, sky)
   g.addColorStop(1, horizon)
   c.fillStyle = g
   c.fillRect(0, 0, w, 1000)
   aurora(c, w, t, night)
   const rand = random(3787)
-  if (night > 0) {
-    for (let i = 0; i < 180; i++) {
+  const stars = Math.max(night, menu ? 0.85 : warmth * 0.76)
+  if (stars > 0) {
+    for (let i = 0; i < 164; i++) {
       const x = rand() * w,
-        y = rand() * 540
-      c.globalAlpha = night * (0.66 + 0.3 * Math.sin(t * 0.87 + i)) * (1 - y / 610)
-      oval(c, '#f3f6ff', x, y, 0.4 + rand() ** 3 * 1.6)
+        y = rand() * (320 + 220 * night)
+      c.globalAlpha = stars * (0.63 + 0.36 * Math.sin(t * 0.87 + i)) * (1 - y / (320 + 290 * night))
+      oval(c, '#f3f6ff', x, y, 0.4 + rand() ** 3 * 1.3)
+      if (i % 23 === 0) sparkle(c, x, y, 4.2)
     }
   }
   const x = w * (menu ? (narrow ? 0.72 : 0.686) : 0.55 + 0.052 * Math.cos(travel / 4900))
-  const y = menu ? (narrow ? 399 : 300) : 268 + warmth * 115 + night * 260
-  const r = menu ? (narrow ? 60 : 92) : 36 + warmth * 19
+  const y = menu ? (narrow ? 398 : 332) : 268 + warmth * 115 + night * 260
+  const r = menu ? (narrow ? 64 : 102) : 42 + warmth * 21
   c.globalAlpha = 1 - night
-  glow(c, x, y, 560, warm + 'ae')
-  glow(c, x, y, 340, '#fff3ce97')
-  glow(c, x, y, 225, '#ffe7a9cd')
+  glow(c, x, y, 635, warm + 'bf')
+  glow(c, x, y, 348, '#ffb460bf')
+  glow(c, x, y, 180, '#ffed99cd')
+  if (warmth) {
+    c.save()
+    c.globalAlpha *= warmth
+    for (const scale of [1.32, 1.75, 2.45]) oval(c, '#fff3cf12', x, y, scale * r)
+    c.restore()
+  }
   const disk = c.createLinearGradient(x, y - r, x, y + r)
   disk.addColorStop(0, '#ffffed')
   disk.addColorStop(1, '#fffae2')
@@ -63,7 +71,7 @@ function sky(c: Ctx, w: number, t: number, travel: number, light: Light, menu: b
     const b = 148 + wind() * 360
     const h = 2 + wind() * 13
     c.fillStyle = light.sunlit
-    c.globalAlpha = (0.06 + wind() * 0.21) * (1 - 0.69 * night)
+    c.globalAlpha = (0.04 + wind() * 0.16) * (1 - 0.69 * night)
     c.beginPath()
     c.moveTo(a - length * 0.6, b)
     for (let j = 0; j < 18; j++) {
@@ -106,6 +114,48 @@ function birds(c: Ctx, w: number, t: number, travel: number, light: Light, menu:
     c.restore()
   }
   c.restore()
+}
+
+// A pair of cabins crosses the pass behind the riding line. Space
+// neighbouring spans far enough apart for quiet stretches between them.
+function tramway(c: Ctx, width: number, travel: number, t: number, light: Light) {
+  const offset = travel * 0.21
+  const gap = 4300
+  const length = 1760
+  const x = 1830 - wrap(offset + 130, gap) + 130
+  const cable = (u: number) => 660 - 340 * u + 67 * Math.sin(Math.PI * u)
+  const ink = light.foothill
+  for (let start = x; start < width; start += gap) {
+    if (start + length < 0) continue
+    c.save()
+    c.translate(start, 0)
+    c.globalAlpha = 0.68
+    c.strokeStyle = ink
+    c.lineWidth = 2
+    c.beginPath()
+    for (let i = 0; i <= 56; i++) c.lineTo((length * i) / 56, cable(i / 56))
+    c.stroke()
+    for (const u of [0, 0.62, 1]) {
+      const px = u * length
+      const py = cable(u)
+      polygon(c, ink, px - 3, py, px + 3, py, px + 12, 1000, px - 12, 1000)
+      line(c, ink, 5, px - 14, py + 4, px + 14, py - 4)
+    }
+    for (let i = 0; i < 4; i++) {
+      const u = wrap(t * 0.024 + i * 0.25, 1)
+      c.save()
+      c.translate(u * length, cable(u))
+      c.rotate(0.048 * Math.sin(t * 1.98 + i))
+      line(c, ink, 3, 0, 0, -6, 12, 0, 19)
+      box(c, ink, -21, 17, 42, 30, 8)
+      for (let j = -1; j <= 1; j++)
+        box(c, mix(light.sunlit, '#ffc364', light.night), -5 + j * 12, 21, 10, 13, 2)
+      line(c, light.rim, 2, -15, 17, 15, 17)
+      if (light.night) glow(c, 0, 27, 38, '#ffba6f5c')
+      c.restore()
+    }
+    c.restore()
+  }
 }
 
 // Compact silhouettes for the hundreds of trees in the valley. The forest
@@ -290,13 +340,12 @@ export class Alps {
     }
 
     // Scattered light falls across both the sky and the mountain silhouettes.
-    c.globalAlpha = (1 - light.night) * (0.22 + 0.38 * light.warmth)
+    c.globalAlpha = (1 - light.night) * (0.11 + 0.2 * light.warmth)
     glow(c, sun.x, sun.y + 44, 377, light.glow + 'cf')
     c.globalAlpha = 1
-    c.fillStyle = gradient(c, 396, 693, light.horizon + '00', light.horizon + '91')
+    c.fillStyle = gradient(c, 396, 693, light.horizon + '00', light.horizon + '76')
     c.fillRect(0, 396, width, 310)
     inversion(c, width, travel, t, light)
-    if (menu || light.ice > 0) cableway(c, width, t, light, menu ? 0.65 : light.ice * 0.56)
     for (const [i, woods] of this.woods.entries()) {
       const offset = center + travel * [0.097, 0.17, 0.25][i]
       const shift = -elevation * (0.14 + i * 0.07)
@@ -308,19 +357,20 @@ export class Alps {
       })
     }
     if (!menu) {
+      tramway(c, width, travel, t, light)
       // The light carries down through the valley. Keep the distant pines
       // lower in contrast than the silhouette of the board and its landing.
-      c.globalAlpha = 0.54 - 0.23 * light.night
+      c.globalAlpha = 0.35 - 0.2 * light.night
       c.fillStyle = gradient(c, 360, 960, light.horizon + '00', light.horizon + 'b8', light.rock + '34')
       c.fillRect(0, 360, width, 610)
-      c.globalAlpha = light.warmth * 0.72
+      c.globalAlpha = light.warmth * 0.38
       glow(c, sun.x, sun.y + 110, 475, '#fff0beac')
     }
     c.restore()
   }
 }
 
-export function flurries(c: Ctx, w: number, h: number, t: number, travel: number) {
+export function flurries(c: Ctx, w: number, h: number, t: number, travel: number, rush = 0) {
   const rand = random(183)
   c.save()
   c.fillStyle = '#fff9ec'
@@ -330,45 +380,13 @@ export function flurries(c: Ctx, w: number, h: number, t: number, travel: number
     const y = (rand() * h + t * (3 + depth * 17)) % h
     c.globalAlpha = 0.25 + 0.43 * rand()
     c.beginPath()
-    c.arc(x, y, Math.max(0.42, depth * 1.43), 0, Math.PI * 2)
+    const size = Math.max(0.42, depth * 1.43)
+    // Taper the flakes into streaks at the edges of the frame. Leave
+    // the rider and the oncoming section clear.
+    const streak = rush * depth ** 2 * Math.max(0, Math.abs(y / h - 0.5) - 0.18)
+    c.globalAlpha *= 1 - rush * 0.32
+    c.ellipse(x, y, size + 72 * streak, size * (1 - rush * 0.48), -0.035, 0, Math.PI * 2)
     c.fill()
-  }
-  c.restore()
-}
-
-function cableway(c: Ctx, width: number, t: number, light: Light, opacity: number) {
-  const narrow = width < 980
-  const length = Math.min(width * (narrow ? 0.32 : 0.45), 850)
-  const start = width - length
-  const height = (u: number) => 810 - (narrow ? 339 : 514) * u + 48 * u * (1 - u)
-  c.save()
-  c.translate(start, 0)
-  c.strokeStyle = light.tree
-  c.globalAlpha = opacity
-  c.lineWidth = 1.6
-  c.beginPath()
-  c.moveTo(0, height(0))
-  c.quadraticCurveTo(length / 2, (height(0) + height(1)) / 2 + 24, length, height(1))
-  c.stroke()
-  for (let i = 0; i < 3; i++) {
-    const u = wrap(0.69 + i * 0.4 - t * 0.009, 1.2)
-    c.save()
-    c.translate(u * length, height(u))
-    c.scale(narrow ? 0.68 : 1, narrow ? 0.68 : 1)
-    c.rotate(0.048 * Math.sin(t * 1.7 + i))
-    c.beginPath()
-    c.moveTo(-5, 2)
-    c.lineTo(5, -2)
-    c.moveTo(0, 0)
-    c.lineTo(0, 14)
-    c.stroke()
-    c.fillStyle = light.tree
-    c.beginPath()
-    c.roundRect(-14, 13, 28, 22, 6)
-    c.fill()
-    c.fillStyle = '#ffb377'
-    for (const x of [-10, 1]) c.fillRect(x, 17, 9, 8)
-    c.restore()
   }
   c.restore()
 }

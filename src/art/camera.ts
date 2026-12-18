@@ -1,4 +1,5 @@
-import { FALL, type RunPhysics } from '../game/physics.ts'
+import { directions, type Pose } from '../game/tricks.ts'
+import { FALL, MAX_SPEED, type RunPhysics } from '../game/physics.ts'
 
 const LOOK_AHEAD = 210
 const blend = (from: number, to: number, amount: number) => from + (to - from) * amount
@@ -24,7 +25,18 @@ class Spring {
 }
 
 export class RideCamera {
-  private previous = { x: 0, y: 0, grounded: true, angle: 0 }
+  private previous = {
+    x: 0,
+    y: 0,
+    grounded: true,
+    angle: 0,
+    turns: 0,
+    grab: 0,
+    pose: { tail: 0, nose: 0, rocket: 0, method: 0 },
+  }
+  readonly pose: Pose = { tail: 0, nose: 0, rocket: 0, method: 0 }
+  turns = 0
+  grab = 0
   // Height is tracked relative to the mean descent. Following the absolute
   // position would make the spring lag behind further the faster you ride.
   private height = new Spring(-32)
@@ -50,6 +62,9 @@ export class RideCamera {
   }
 
   beforeStep(run: RunPhysics) {
+    this.previous.turns = run.turns
+    this.previous.grab = run.grab
+    for (const move of directions) this.previous.pose[move] = run.line.pose[move]
     this.previous.x = run.x
     this.previous.y = run.y
     this.previous.angle = run.angle
@@ -60,9 +75,13 @@ export class RideCamera {
     // The accumulator's remainder locates the render pose between fixed ticks.
     // Reproject on contact to follow even the tightest lip exactly.
     const prev = this.previous
+    // Clearing a landed turn must not interpolate 360° back to zero.
+    this.turns = p.grounded ? p.turns : blend(prev.turns, p.turns, alpha)
+    this.grab = blend(prev.grab, p.grab, alpha)
+    for (const move of directions) this.pose[move] = blend(prev.pose[move], p.line.pose[move], alpha)
     this.x = blend(prev.x, p.x, alpha)
     const ground = p.terrain.sample(this.x)
-    const riding = prev.grounded && p.grounded
+    const riding = prev.grounded && p.grounded && !p.grinding
     this.y = riding ? ground.y : Math.min(ground.y, blend(prev.y, p.y, alpha))
     const speed = p.zoomSpeed
     const clearance = Math.min(1, (ground.y - this.y) / 340)
@@ -77,11 +96,13 @@ export class RideCamera {
     // Look down the mountain, so the rider sits above the middle of the screen.
     const reach = 258 + altitude * 94
     this.focusY = Math.min(this.y + reach, this.elevation + FALL * (this.x + LOOK_AHEAD) + altitude * 88)
-    this.anchor = this.lead.follow(0.31 - speed * 0.036 - clearance * 0.009, 3.8, dt)
-    this.zoom = this.scale.follow(1 - 0.205 * speed - clearance * 0.045 - altitude * 0.085, 3.6, dt)
+    this.anchor = this.lead.follow(0.25 - speed * 0.036 - clearance * 0.009, 3.8, dt)
+    const fast = Math.max(0, (p.speed - 1400) / (MAX_SPEED - 1400))
+    const framing = 1 - 0.34 * speed - fast * 0.14 - clearance * 0.045 - altitude * 0.085
+    this.zoom = this.scale.follow(Math.max(0.44, framing), 4.2 + fast * 1.8, dt)
 
     const flight = blend(prev.angle, p.angle, alpha)
-    const tangent = Math.atan(ground.slope)
+    const tangent = Math.atan(p.grinding ? FALL : ground.slope)
     // The undulating surface under a jump must not steer the board.
     // Aim into the landing only during the last part of the descent.
     const approach = p.vy > 0 ? Math.max(0, 1 - clearance * 2.4) : 0

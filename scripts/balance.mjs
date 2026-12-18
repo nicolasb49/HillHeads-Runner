@@ -1,5 +1,5 @@
-import { Descent } from '../src/game/descent.ts'
-import { Terrain, PX_PER_METER, kmh } from '../src/game/physics.ts'
+import { Descent } from '../src/classic/game/descent.ts'
+import { Terrain, PX_PER_METER, kmh } from '../src/classic/game/physics.ts'
 import assert from 'node:assert/strict'
 
 const count = Number(process.argv[2] ?? 100)
