@@ -5,7 +5,7 @@ import { titleLight as light } from './light'
 
 export type Outfit = { skin?: string; boardColor?: string; style: RiderStyle; face?: HTMLImageElement }
 
-const ink = '#173742'
+const ink = '#141e3b'
 function chalet(c: Ctx, x: number, y: number, scale: number, t: number) {
   c.save()
   c.translate(x, y)
@@ -20,11 +20,20 @@ function chalet(c: Ctx, x: number, y: number, scale: number, t: number) {
   c.fillRect(16, -121, 13, 60)
   c.fillRect(13, -122, 20, 7)
   c.fillRect(-97, -62, 168, 88)
-  polygon(c, '#2b4d51', -97, -65, -52, -105, -6, -64, -6, 9, -97, 9)
+  polygon(c, '#353654', -97, -65, -52, -105, -6, -64, -6, 9, -97, 9)
   polygon(c, ink, -115, -56, -53, -115, 40, -112, 96, -55, -12, -55, -52, -94, -98, -54)
-  polygon(c, '#f0e2bf', -118, -63, -53, -119, 39, -116, 97, -62, 3, -65, -53, -111)
-  polygon(c, '#b3c5b5', -49, -109, 4, -66, 96, -61, 81, -74, 31, -81)
+  polygon(c, '#ffe4cd', -118, -63, -53, -119, 39, -116, 97, -62, 3, -65, -53, -111)
+  polygon(c, '#cca0ad', -49, -109, 4, -66, 96, -61, 81, -74, 31, -81)
+  for (let i = 0; i < 18; i++) {
+    const x = -98 + i * 10
+    const y = x < -52 ? -71 - (x + 98) * 0.82 : Math.min(-61, -108 + (x + 52) * 0.87)
+    oval(c, '#ffbd6d', x, y, 1.6)
+  }
   for (const wx of [-79, -38, 15, 46]) {
+    const halo = c.createRadialGradient(wx + 8, -36, 1, wx + 8, -36, 35)
+    halo.addColorStop(0, '#ff96339c')
+    halo.addColorStop(1, '#ff733000')
+    oval(c, halo, wx + 8, -36, 35)
     c.fillStyle = '#ffae52'
     c.fillRect(wx, -46, 16, 19)
     c.fillStyle = '#fff4a8'
@@ -77,7 +86,7 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
     )
   }
   const rand = random(613)
-  const size = Math.min(h * 0.147, w * 0.226)
+  const size = Math.min(h * 0.17, w * 0.248)
   const x = w * (narrow ? 0.587 : 0.608),
     y = edge(x)
   c.save()
@@ -102,8 +111,8 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
         edge(a) + 16 * s,
         height * s * (0.42 + 0.54 * rand()),
         Math.floor(rand() * 100),
-        '#254e58',
-        '#56737b',
+        '#302e53',
+        '#746084',
       )
     }
   }
@@ -123,7 +132,7 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
     [0.945, 310],
     [0.903, 162],
   ]) {
-    fir(c, w * u, edge(w * u) + s * 12, height * s, Math.floor(rand() * 80), ink, '#426776')
+    fir(c, w * u, edge(w * u) + s * 12, height * s, Math.floor(rand() * 80), ink, '#555074')
   }
   const field = new Path2D()
   field.moveTo(-2, h)
@@ -131,7 +140,7 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
   field.lineTo(w + 5, h)
   field.closePath()
   c.clip(field)
-  c.fillStyle = gradient(c, h * 0.61, h, light.rim, '#9cc0bf', '#315966', '#142f3e')
+  c.fillStyle = gradient(c, h * 0.61, h, light.rim, '#a6a4ce', '#454779', '#171e38')
   c.fill(field)
   for (let j = 0; j < 3; j++) {
     c.beginPath()
@@ -144,7 +153,7 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
       )
     }
     c.lineTo(w + 4, h)
-    c.fillStyle = ['#42768c49', '#1e475b64', '#15384891'][j]
+    c.fillStyle = ['#4f5c9d49', '#2c397064', '#1c295391'][j]
     c.fill()
   }
   for (let i = 0; i < 22; i++) {
@@ -152,7 +161,7 @@ export function drawMenu(c: Ctx, w: number, h: number, t: number, outfit: Outfit
       y = edge(a)
     polygon(
       c,
-      '#21465843',
+      '#292d5543',
       a - 8 * s,
       y,
       a + 7 * s,

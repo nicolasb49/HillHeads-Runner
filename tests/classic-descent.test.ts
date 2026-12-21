@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Descent, defaults } from '../src/game/descent.ts'
-import { Terrain, RunPhysics } from '../src/game/physics.ts'
+import { Descent, defaults } from '../src/classic/game/descent.ts'
+import { Terrain, RunPhysics } from '../src/classic/game/physics.ts'
 
 test('the opening line is reachable, time gains respect the cap, pickups expire', () => {
   const r = new Descent(new Terrain(42))
